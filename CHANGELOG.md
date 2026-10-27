@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- Erneuerung des TLS-Zertifikats umgestellt
 - Deutschen Gesang automatisch per Whisper erkennen (füttert den Deutsch-Skip)
 - Automatische Prüfung per GitHub Actions (Python, Shellcheck, Docker-Build, Android-Build)
 - Manuelle Song-Kennzeichnung ("✏️ Manuell benennen"-Button, gewinnt dauerhaft gegen AcoustID)
@@ -37,6 +38,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
   Logging/-Skript (`check_song_calibration.py`)
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
+
+## 2026-10-27
+
+- Erneuerung des TLS-Zertifikats umgestellt
 
 ## 2026-10-17
 

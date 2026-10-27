@@ -76,7 +76,7 @@
 - [License](#license)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.2.57%20%C2%B7%202026-10-17%2014:30%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.3.0%20%C2%B7%202026-10-27%2016:15%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1250,6 +1250,10 @@ beim eigenen Start, siehe `ARCHITECTURE.md`). Ohne diesen Timer läuft
 das Zertifikat nach ~90 Tagen kommentarlos ab: Web-Interface meldet
 dann "Verbindung zum Server verloren", der Stream bleibt stumm.
 
+Bei Zertifikaten anderer Aussteller muss die Erneuerung entsprechend selbst
+eingerichtet werden: Zertifikat und Schlüssel kopieren und danach **beide**
+Container neu starten.
+
 ## Deploy-Befehle
 
 ```bash
@@ -1546,7 +1550,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.2.57%20%C2%B7%202026-10-17%2014:30%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.3.0%20%C2%B7%202026-10-27%2016:15%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
