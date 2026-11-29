@@ -10733,3 +10733,62 @@ in dieser kleinen Stichprobe.
 **Bewusst NICHT gemacht**: kein "nicht deutsch"-Cache (siehe oben), keine
 Wiederholung mit längerem Snippet bei unsicherem Ergebnis, Android-App
 unverändert.
+
+## 2026-11-29 — v1.4.0: Echte Titel für RADIO BOB! und R.SH
+
+**Auslöser**: "Jetzt läuft" zeigte bei BOB nur den Sendernamen/Eigenwerbung;
+geplant war die Titelschnittstelle `flow.json`, samt Messung des Zeitversatzes
+zum gehörten Ton (Vorarbeit für eine Interpreten-Schutzliste).
+
+**Messung**: je 2 h `bob-bestofrock` und `bob-live` mitgeschnitten, nur lokal,
+nach der Auswertung gelöscht. `flow.json` eilt dem Ton voraus: frisch verbunden
+47 s bzw. 75 s, im Verlauf bis ca. 120 s. Belege: Streuung innerhalb der
+Songsegmente über den Versatz, gesungene Titelzeilen im Whisper-Transkript,
+ICY-Mitschrift. Die erste Methode (Neuheitsspitzen an den Übergängen) war
+unbrauchbar. Nebenbefund: Der ICY-Titel enthält sehr wohl echte Songs, nur
+nicht im ersten Block nach dem Verbinden.
+
+**Umsetzung** (nach Rücksprache, ersetzt den `flow.json`-Ansatz, der nie
+deployt wurde): `stream_source.py` liest BOB/R.SH selbst, trennt die
+ICY-Metadaten ab und füttert ffmpeg über stdin. Abweichend vom zuerst
+vorgeschlagenen Mithören über eine zweite Verbindung, weil die Verzögerung je
+Verbindung wächst. `flow.json` liefert nur noch die Songdauer; ohne Treffer
+gilt 5 Minuten. Der loverad-Sonderweg für R.SH entfällt. `now_playing.py` neu,
+`webui.py` nutzt es. `skip_german_enabled` ist seit heute aus (Fingerprint-
+Schwelle 0,65 liegt im Zufallsbereich; wird später bereinigt).
+
+**Verifiziert**: `python3 -m unittest discover -s tests` (7 Tests), compileall,
+ruff, Docker-Build. Isolierter Container mit eigenem Mount: Titel ca. 2 s nach
+dem Umschalten (BOB und R.SH, frisch und vorgepuffert), Titelwechsel im
+laufenden Betrieb, 24 Umschaltungen ohne zusätzliche Threads (47) oder
+ffmpeg-Prozesse (5), kein Traceback.
+
+**Bewusst NICHT gemacht**: kein Einrechnen von Playout-Delay/Hörer-Puffer;
+andere Sender weiter über die kurze ICY-Abfrage (wird beim Titel-Check geprüft);
+Android-App unverändert.
+
+## 2026-11-29 — v1.4.0: "Läuft gerade"-Box zweizeilig
+
+**Auslöser**: Nutzerwunsch — Zeile 1 immer der rohe Senderstext, Zeile 2 der
+tatsächlich erkannte Song, Lupe weg; echte Songs dürfen nicht an
+Werbewörtern hängen bleiben ("Queen - Radio Ga Ga").
+
+**Umsetzung**: `radio_text` und `now_playing` getrennt in `/api/status`;
+`split_song_title()` in `now_playing.py` mit Testfällen aus den echten Texten
+der 21 aktiven Sender. Cache-/AcoustID-/manuelle Titel im Radio-Modus nicht
+angezeigt (kommt nach Kalibrierung des Caches). Statusmeldungen und die
+Knöpfe "Deutsch!"/"Manuell benennen" bleiben. Nachrichten-Pause und
+Musikmodus unverändert. Die Box gibt es nur auf der Hauptseite.
+
+**Beobachtet**: NDR2, NDR 90,3 und NDR 1 senden "Titel - Interpret" —
+wichtig für die geplante Interpreten-Schutzliste.
+
+**Verifiziert**: 8 Unit-Tests, compileall, ruff, Build; Testcontainer
+(Status für BOB, R.SH, ffn), `node --check` auf dem Seitenskript und die
+Zeilenlogik mit Minimal-DOM. Nicht in einem echten Browser angesehen.
+
+## 2026-11-29 — v1.4.0: Abnahme und Commit
+
+Nutzer hat die Seite im Browser geprüft: Anzeige besser als vorher, Song wird
+korrekt erkannt und angezeigt. `CLAUDE.md` nennt jetzt die Unit-Tests unter
+`tests/` als Pflicht vor dem Commit (die CI führt sie noch nicht aus).

@@ -25,9 +25,12 @@ radiosabbelnich.py)."""
 import os
 import select
 import subprocess
+import threading
 import time
 
 import numpy as np
+
+import now_playing
 
 STREAM_READ_TIMEOUT = 8.0    # max. Wartezeit pro Analysefenster, bevor eine Quelle als tot gilt
                               # (verhindert, dass ein hängender Sender den Loop für immer blockiert)
@@ -45,6 +48,12 @@ class StreamSource:
         self.sample_rate = sample_rate
         self.proc = None
         self._stereo_read_fd = None
+        # Nur bei Sendern mit Titeln im Stream (siehe now_playing.py): der zur
+        # laufenden Verbindung gehörende Song. Wandert beim Befördern eines
+        # Vorpuffers mit der Quelle mit.
+        self.song = None
+        self.radio_text = None  # roher StreamTitle, reine Anzeige
+        self._feed_stop = None
 
     def start(self, url: str, realtime: bool = False):
         """`realtime=True` fügt ffmpegs `-re` ein (Input in "nativer"
@@ -62,13 +71,14 @@ class StreamSource:
         seine echte Spieldauer verteilt zu werden (gemessen: 35s Audio in
         0,1s statt 35s Wall-Clock ohne -re; mit -re exakt 35s)."""
         self.stop()
+        in_stream_titles = not realtime and now_playing.has_stream_titles(url)
         stereo_read_fd, stereo_write_fd = os.pipe()
         os.set_inheritable(stereo_write_fd, True)
         cmd = ["ffmpeg", "-loglevel", "error"]
         if realtime:
             cmd += ["-re"]
         cmd += [
-            "-i", url,
+            "-i", "pipe:0" if in_stream_titles else url,
             "-map", "0:a", "-f", "s16le", "-acodec", "pcm_s16le",
             "-ar", str(self.sample_rate), "-ac", "1",
             "pipe:1",
@@ -78,12 +88,39 @@ class StreamSource:
         ]
         self.proc = subprocess.Popen(
             cmd,
+            stdin=subprocess.PIPE if in_stream_titles else None,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             pass_fds=(stereo_write_fd,),
         )
         os.close(stereo_write_fd)
         self._stereo_read_fd = stereo_read_fd
+        if in_stream_titles:
+            self._start_feed(url, self.proc.stdin)
+
+    def _start_feed(self, url: str, pipe):
+        stop = self._feed_stop = threading.Event()
+
+        def publish(song):
+            # Nach stop()/start() darf der alte Thread nichts mehr überschreiben.
+            if not stop.is_set():
+                self.song = song
+
+        def refine(song):
+            refined = now_playing.with_duration(url, song)
+            if self.song is song:
+                publish(refined)
+
+        def on_title(raw, icy_name):
+            song = now_playing.song_from_stream_title(raw, icy_name, time.time())
+            if not stop.is_set():
+                self.radio_text = raw
+            publish(song)
+            if song:  # eigener Thread: die Abfrage darf das Audio nicht anhalten
+                threading.Thread(target=refine, args=(song,), daemon=True).start()
+
+        threading.Thread(target=now_playing.feed, args=(url, pipe, on_title, stop.is_set),
+                         daemon=True, name="icy-feed").start()
 
     def read_window(self, seconds: float, timeout: float = STREAM_READ_TIMEOUT):
         """Liest ein Analysefenster aus beiden Pipes parallel (via select),
@@ -126,6 +163,11 @@ class StreamSource:
         return mono, stereo
 
     def stop(self):
+        if self._feed_stop:
+            self._feed_stop.set()
+            self._feed_stop = None
+        self.song = None
+        self.radio_text = None
         if self.proc:
             self.proc.kill()
             self.proc.wait()

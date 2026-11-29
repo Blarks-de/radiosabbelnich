@@ -1779,6 +1779,9 @@ def main():
 
             stream_failures = 0
 
+            if not news_break_active:
+                state.set_stream_song(current["id"], source.song, source.radio_text)
+
             # push_and_drain() statt write_audio(): normalerweise (primed)
             # geht pcm/pcm_stereo NUR in die Playout-Deque, ausgegeben wird
             # das ältere Fenster vom Deque-Kopf -- die Klassifikation

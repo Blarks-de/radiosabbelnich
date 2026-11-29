@@ -100,9 +100,11 @@ Details und Abwägung in `android-app/SESSION.md`.
 
 ## Betrieb und Deployment
 
-Es gibt **kein Test-Framework und keine Verhaltens-Tests**. Verifikation
-läuft über die unten beschriebenen manuellen Muster und wird in SESSION.md
-protokolliert.
+Unit-Tests (`unittest`, ohne Zusatzpakete) gibt es seit v1.4.0 für neue
+Logik unter `tests/`; sie müssen vor jedem Commit grün sein:
+`python3 -m unittest discover -s tests`. Für alles andere läuft die
+Verifikation weiter über die unten beschriebenen manuellen Muster und wird in
+SESSION.md protokolliert.
 
 Seit 2026-10-17 gibt es aber eine **CI** (GitHub Actions,
 `.github/workflows/checks.yml`) mit reinen Build-/Lint-Checks: Python

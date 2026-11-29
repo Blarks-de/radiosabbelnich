@@ -40,6 +40,7 @@ import music_library
 import music_query
 import music_scan
 import night_scan
+import now_playing as station_titles
 import resource_monitor
 import settings_store
 import song_fingerprint
@@ -164,6 +165,7 @@ class SwitcherState:
 
     def __init__(self):
         self._lock = threading.Lock()
+        self._stream_song = (None, None, None)  # (station_id, now_playing.Song, Rohtext)
         # Versionszähler + Condition fürs Long-Polling (siehe wait_for_change()):
         # bumped bei allem, was die Web-UI zeitnah sehen soll (Senderwechsel,
         # News-Break-Start/Ende, Filter-Toggle) -- NICHT bei speech_probability/
@@ -325,6 +327,23 @@ class SwitcherState:
     def current_id(self):
         with self._lock:
             return self._current_id
+
+    def set_stream_song(self, station_id, song, radio_text):
+        """Vom Hauptloop pro Fenster: geprüfter Song und roher StreamTitle der
+        Verbindung, die gerade zu hören ist (None, wenn sie keine liefert)."""
+        with self._lock:
+            if (station_id, song, radio_text) != self._stream_song:
+                self._stream_song = (station_id, song, radio_text)
+                self._version += 1
+                self._version_cond.notify_all()
+
+    def stream_title(self, station_id):
+        """(Rohtext, noch nicht abgelaufener Song) dieses Senders."""
+        with self._lock:
+            sid, song, radio_text = self._stream_song
+        if sid != station_id:
+            return None, None
+        return radio_text, song if song and song.is_running(time.time()) else None
 
     def set_current(self, station_id):
         with self._lock:
@@ -1302,115 +1321,12 @@ def _fetch_listeners(admin_url, user, password, mount, timeout=3):
     return listeners
 
 
-# Cache für "Jetzt läuft"-Metadaten: eine eigene ICY-Verbindung pro
-# Sender-URL kostet eine kurze zusätzliche Verbindung zum jeweiligen
-# Radiosender-Server (unabhängig von der laufenden ffmpeg-Wiedergabe) —
-# bei mehreren offenen Browser-Tabs, die alle /api/status pollen, soll
-# das nicht bei jedem einzelnen Poll erneut passieren.
 # Obergrenze für /api/status/wait (Long-Poll, siehe SwitcherState.wait_for_change()).
 # ThreadingHTTPServer startet pro Request einen eigenen Thread -- ein
 # hängender Long-Poll blockiert also keine anderen Requests, hält aber
 # einen Thread offen, deshalb hier begrenzt statt unbegrenzt zu warten
 # (u.a. falls ein Client/Proxy dazwischen die Verbindung sonst nie beendet).
 _STATUS_WAIT_TIMEOUT = 25.0
-
-_NOW_PLAYING_TTL = 15.0
-_now_playing_cache = {}  # url -> (timestamp, titel_oder_None)
-_now_playing_lock = threading.Lock()
-
-
-def _read_exact(resp, n: int) -> bytes:
-    buf = b""
-    while len(buf) < n:
-        chunk = resp.read(n - len(buf))
-        if not chunk:
-            break
-        buf += chunk
-    return buf
-
-
-def _fetch_icy_title(url: str, timeout: float = 3) -> str | None:
-    """Öffnet kurz eine eigene Verbindung zum Stream mit `Icy-MetaData: 1`
-    und liest das erste eingebettete Metadaten-Paket (StreamTitle=...) aus.
-    Nicht jeder Sender füllt das mit echten Song/Interpret-Daten (manche
-    zeigen nur den Sendernamen oder gar nichts) — das ist serverseitig
-    entschieden, nicht etwas, das wir beeinflussen können."""
-    req = urllib.request.Request(url, headers={"Icy-MetaData": "1", "User-Agent": "RadioSabbelNich/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            metaint = resp.headers.get("icy-metaint")
-            if not metaint:
-                return None
-            metaint = int(metaint)
-            _read_exact(resp, metaint)  # Audio-Bytes bis zum Metadaten-Block verwerfen
-            length_byte = _read_exact(resp, 1)
-            if not length_byte:
-                return None
-            meta_len = length_byte[0] * 16
-            if meta_len == 0:
-                return None
-            meta = _read_exact(resp, meta_len).decode("utf-8", errors="replace")
-    except (urllib.error.URLError, OSError, ValueError):
-        return None
-    match = re.search(r"StreamTitle='([^']*)'", meta)
-    title = match.group(1).strip() if match else None
-    return title or None
-
-
-# Für die meisten Sender ist ICY-StreamTitle (siehe oben) die einzige
-# realistische Quelle. Für einzelne Sender, deren eigene Website eine
-# stabile, öffentlich erreichbare JSON-API für "Jetzt läuft" hat, lohnt
-# sich ein gezielter Fallback statt ICY-Branding-Text anzuzeigen — kein
-# genereller Website-Scraper (die meisten Sender-Homepages rendern das
-# clientseitig per JS, die jeweilige API pro Sender zu reverse-engineeren
-# wäre pro Sender eigener, fragiler Wartungsaufwand). Bisher recherchiert
-# und bestätigt: R.SH läuft über die "loverad.io"-Plattform (Regiocast),
-# stream-service.loverad.io/v4/<slug> liefert artist_name/song_title als
-# sauberes JSON. Weitere Sender können hier ergänzt werden, sobald jemand
-# deren API-Muster gefunden hat.
-_LOVERAD_STREAM_SERVICE_SLUGS = {
-    "r-sh": "rsh",
-}
-
-
-def _fetch_loverad_now_playing(slug: str, timeout: float = 3) -> str | None:
-    url = f"https://stream-service.loverad.io/v4/{slug}"
-    req = urllib.request.Request(url, headers={"User-Agent": "RadioSabbelNich/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read())
-    except (urllib.error.URLError, OSError, ValueError):
-        return None
-    channel = data.get("1") if isinstance(data, dict) else None
-    if not channel:
-        return None
-    artist = (channel.get("artist_name") or "").strip()
-    title = (channel.get("song_title") or "").strip()
-    if artist and title:
-        return f"{artist} - {title}"
-    return title or artist or None
-
-
-def _fetch_now_playing(station: dict, timeout: float = 3):
-    if not station:
-        return None
-    cache_key = station["id"]
-    now = time.time()
-    with _now_playing_lock:
-        cached = _now_playing_cache.get(cache_key)
-        if cached and now - cached[0] < _NOW_PLAYING_TTL:
-            return cached[1]
-
-    slug = _LOVERAD_STREAM_SERVICE_SLUGS.get(station["id"])
-    if slug:
-        title = _fetch_loverad_now_playing(slug, timeout=timeout)
-    else:
-        title = _fetch_icy_title(station["url"], timeout=timeout)
-
-    with _now_playing_lock:
-        _now_playing_cache[cache_key] = (now, title)
-    return title
-
 
 # Wie lange ein Fingerprint-Ereignis (Treffer/gelernt) in der Live-Anzeige
 # sichtbar bleibt, bevor sie auf "idle" zurückfällt -- ohne das würde ein
@@ -1502,6 +1418,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         icecast_cfg.get("password"), icecast_cfg.get("mount"),
     )
     music = state.music_status
+    radio_text = None  # reine Anzeige -- nie für Schutzliste/Logbuch/Lernen
+    radio_box = False
     if state.news_break_active:
         # now_playing (Dateiname-Fallback) tritt seit der Tag-Anzeige
         # (2026-08-15) hinter now_playing_tags zurück -- kein Grund mehr,
@@ -1518,11 +1436,20 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         now_playing = None
         now_playing_tags = music["tags"]
     else:
-        now_playing = _fetch_now_playing(current) if current else None
+        radio_box = state.mode != "music"
+        song = None
+        if current and station_titles.has_stream_titles(current["url"]):
+            radio_text, song = state.stream_title(current["id"])
+        elif current:
+            radio_text, song = station_titles.current_icy(current)
+        if not radio_box:
+            radio_text = song = None
+        now_playing = song.text if song else None
         # Song-Erkennung Phase 2 (song_fingerprint.py, AcoustID-Cloud-Lookup):
         # dritter Fall, in dem now_playing_tags gesetzt wird (Kommentar oben
         # bezog sich nur auf News-Break/Musiksammlung, bevor es diesen Fall
-        # gab). Ergänzt den ICY-now_playing-Text oben, ersetzt ihn nicht.
+        # gab). Im Radio-Modus zeigt die Box davon nur Statusmeldungen und Knöpfe,
+        # keine Titel (siehe applyStatus()).
         # Debug-Zwischenzustände (Nutzer-Wunsch, siehe SESSION.md): solange
         # das Feature aus ist, bleibt es bei None wie bisher (kein
         # Anzeige-Rauschen für alle, die Song-Erkennung nie eingeschaltet
@@ -1584,8 +1511,10 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
     return {
         "current_id": current["id"] if current else None,
         "current_name": current["name"] if current else None,
-        "now_playing": now_playing,
+        "now_playing": now_playing,  # erkannter Song, im Radio-Modus nur vom Sender
         "now_playing_tags": now_playing_tags,
+        "radio_box": radio_box,
+        "radio_text": radio_text,
         "stations": [{"id": s["id"], "name": s["name"]} for s in active],
         "listeners": listeners,
         "stream_port": icecast_cfg.get("public_port"),
@@ -1640,10 +1569,11 @@ _PAGE_HTML = """<!doctype html>
   #current {
     font-size: 1.1rem; padding: .75rem 1rem 0 1rem;
   }
-  #now-playing, #now-playing-title, #now-playing-subtitle {
+  #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle {
     font-size: .9rem; padding: .15rem 1rem 0 1rem; color: #555; min-height: 1.1em;
   }
-  #now-playing:empty, #now-playing-title:empty, #now-playing-subtitle:empty { display: none; }
+  #now-playing:empty, #now-playing-song:empty, #now-playing-title:empty, #now-playing-subtitle:empty { display: none; }
+  .np-source { font-size: .7rem; color: #888; margin-left: .4rem; }
   #address-row { display: flex; gap: .6rem; margin-top: .6rem; }
   #address-row button {
     flex: 1; padding: .5rem; font-size: 1.3rem; border-radius: .5rem;
@@ -1655,7 +1585,7 @@ _PAGE_HTML = """<!doctype html>
   #address-row .icon-label { font-size: .65rem; color: #888; }
   @media (prefers-color-scheme: dark) {
     #now-playing-box { background: #2a2a2a; }
-    #now-playing, #now-playing-title, #now-playing-subtitle { color: #aaa; }
+    #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle { color: #aaa; }
   }
   .modal-overlay {
     position: fixed; inset: 0; background: #0009; display: flex;
@@ -1806,6 +1736,7 @@ _PAGE_HTML = """<!doctype html>
 <div id="now-playing-box">
   <div id="current" data-i18n="common_loading">Lade …</div>
   <div id="now-playing"></div>
+  <div id="now-playing-song"></div>
   <!-- Zwei-Zeilen-Tag-Anzeige (News-Break/Musik-Player, seit 2026-08-15,
        siehe audio_tags.py): Titel & Interpret / Album & Jahr. Bleiben
        für Live-Radio (ICY-now_playing-Fall) immer leer -> per :empty
@@ -2056,7 +1987,19 @@ function applyStatus(data) {
   document.getElementById('current').textContent = musicMode
     ? t('idx_music_mode_active')
     : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active'));
-  document.getElementById('now-playing').textContent = data.now_playing ? '🎵 ' + data.now_playing : '';
+  // Radio-Modus: Zeile 1 📻 roher Text des Senders, Zeile 2 🎵 erkannter Song
+  // mit Quellenhinweis. Titel aus Fingerprint-Cache/AcoustID/manueller
+  // Eingabe werden dort bewusst (noch) nicht gezeigt, bis der Cache
+  // bereinigt und kalibriert ist.
+  document.getElementById('now-playing').textContent = data.radio_text ? '📻 ' + data.radio_text : '';
+  const songLine = document.getElementById('now-playing-song');
+  songLine.textContent = data.radio_box ? '🎵 ' + (data.now_playing || t('idx_song_pending')) : '';
+  if (data.radio_box && data.now_playing) {
+    const hint = document.createElement('span');
+    hint.className = 'np-source';
+    hint.textContent = t('idx_song_source_sender');
+    songLine.appendChild(hint);
+  }
 
   // Zwei-Zeilen-Tag-Anzeige (News-Break/Musik-Player, seit 2026-08-15;
   // Radio-Song-Erkennung seit Phase 2) -- now_playing_tags ist nur in
@@ -2074,8 +2017,9 @@ function applyStatus(data) {
   // _build_status()) -- Zeile 1 zeigt dann einen i18n-Platzhalter statt
   // leer zu bleiben, Zeile 2 bleibt in dem Fall leer (kein Album/Jahr).
   const npTags = data.now_playing_tags;
+  const showTags = npTags && npTags.title && !data.radio_box;
   let npTitleText = '';
-  if (npTags && npTags.title) {
+  if (showTags) {
     npTitleText = npTags.artist ? `${npTags.artist} – ${npTags.title}` : npTags.title;
   } else if (npTags && npTags.paused_no_listeners) {
     npTitleText = t('idx_song_paused_no_listeners');
@@ -2085,12 +2029,10 @@ function applyStatus(data) {
     npTitleText = t('idx_song_acoustid_network');
   } else if (npTags && npTags.acoustid_problem === 'acoustid_error') {
     npTitleText = t('idx_song_acoustid_error', {code: npTags.acoustid_error_code ?? '?'});
-  } else if (npTags && npTags.pending) {
-    npTitleText = t('idx_song_pending');
   }
   document.getElementById('now-playing-title').textContent = npTitleText;
   let npSubtitleText = '';
-  if (npTags && npTags.title) {
+  if (showTags) {
     const parts = [];
     if (npTags.album && npTags.year) parts.push(`${npTags.album} (${npTags.year})`);
     else if (npTags.album) parts.push(npTags.album);
@@ -2346,6 +2288,7 @@ function applyOptimistic(station) {
   if (!station) return;
   document.getElementById('current').textContent = t('idx_current_playing', {name: station.name});
   document.getElementById('now-playing').textContent = '';
+  document.getElementById('now-playing-song').textContent = '';
   document.getElementById('now-playing-title').textContent = '';
   document.getElementById('now-playing-subtitle').textContent = '';
   if (lastStatus) lastStatus.current_id = station.id;

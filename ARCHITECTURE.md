@@ -8,6 +8,7 @@
 - [Watchdog gegen tote Sender](#watchdog-gegen-tote-sender)
 - [Sprache-Erkennung (VAD, speech_detector.py)](#sprache-erkennung-vad-speech_detectorpy)
 - [Fingerprinting](#fingerprinting)
+- [Sender-Titel (now_playing.py)](#sender-titel-now_playingpy)
 - [Song-Erkennung (song_fingerprint.py)](#song-erkennung-song_fingerprintpy)
 - [Logging](#logging)
 - [Sender-Import](#sender-import)
@@ -293,6 +294,50 @@ Hauptloop; `delete_clip()`/`clear_all()` öffnen aus dem Webserver-Thread
 bewusst eigene kurzlebige Connections, weil sqlite3-Connections nicht
 thread-übergreifend sicher sind — dasselbe Muster wie bei
 `music_query.py`/`music_scan.py` (siehe Musik-Library-Baukasten unten).
+
+## Sender-Titel (now_playing.py)
+
+```mermaid
+flowchart LR
+  S[Stream BOB / R.SH] -->|HTTP + Icy-MetaData| F[icy-feed-Thread<br/>in StreamSource]
+  F -->|Audio, stdin| FF[ffmpeg]
+  F -->|StreamTitle| T[source.song]
+  T --> H[Hauptloop] --> W[SwitcherState / WebUI]
+  B[flow.json] -.nur Songdauer.-> T
+  O[andere Sender] -.kurze Abfrage des ersten ICY-Blocks.-> W
+```
+
+**Warum Python den Stream selbst holt** (nur `STREAM_TITLE_HOSTS`, alle
+anderen liest ffmpeg wie bisher direkt von der URL):
+
+- Der erste ICY-Block nennt bei diesen Sendern nur den Sendernamen, echte
+  Titel kommen erst im laufenden Stream. Eine kurze Abfrage sieht nie einen.
+- `flow.json` taugt nicht als "läuft gerade": gemessen am 2026-11-29 eilt es
+  dem Ton einer frischen Verbindung um 47 s bzw. 75 s voraus, nach zwei
+  Stunden um bis zu 120 s. Kein fester Versatz kann das ausgleichen.
+- Die Verzögerung wächst je Verbindung. Eine zweite Mithör-Verbindung kann
+  deshalb von einem älteren Vorpuffer abweichen; Titel und Ton aus derselben
+  Verbindung nicht. Nebenbei kostet es keine zusätzliche Bandbreite.
+
+**Invarianten**: `source.song` gehört zur Quelle und wandert beim Befördern
+eines Vorpuffers mit. Ein alter Feed-Thread darf nach `stop()`/`start()`
+nichts mehr überschreiben. Die Dauerabfrage läuft in einem eigenen Thread,
+damit sie das Audio nie anhält. Bricht der Feed ab, schließt er ffmpegs stdin;
+den Rest erledigt der vorhandene Watchdog.
+
+**Rohtext und geprüfter Song sind getrennt**: `/api/status` liefert
+`radio_text` (reine Anzeige) und `now_playing` (nur was `split_song_title()`
+als "A - B" durchlässt). Schutzliste, Logbuch und Lernen dürfen nie
+`radio_text` lesen. Der Filter verwirft nur eindeutige Fälle, weil Wörter
+wie "Radio", "Live" oder "Hit" in echten Titeln vorkommen. Die Reihenfolge
+der beiden Teile ist nicht verlässlich (NDR sendet "Titel - Interpret").
+Cache-, AcoustID- und manuelle Titel zeigt die Radio-Box nicht, solange der
+Fingerprint-Cache unkalibriert ist.
+
+**Grenzen**: Der erste Titel nach dem Verbinden gehört zu einem schon
+laufenden Song, sein Verfall liegt entsprechend zu spät (der nächste
+Titelwechsel ersetzt ihn). Playout-Delay und Hörer-Puffer werden nicht
+eingerechnet; maßgeblich ist das Audio, das die Erkennung gerade analysiert.
 
 ## Song-Erkennung (song_fingerprint.py)
 

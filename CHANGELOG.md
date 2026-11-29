@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.4.0: echte Titel für RADIO BOB! und R.SH in "Jetzt läuft".
 - Erneuerung des TLS-Zertifikats umgestellt
 - Deutschen Gesang automatisch per Whisper erkennen (füttert den Deutsch-Skip)
 - Automatische Prüfung per GitHub Actions (Python, Shellcheck, Docker-Build, Android-Build)
@@ -38,6 +39,12 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
   Logging/-Skript (`check_song_calibration.py`)
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
+
+## 2026-11-29
+
+- v1.4.0: "Jetzt läuft" zeigt bei RADIO BOB! und R.SH echte, zum Ton passende Titel (aus derselben Verbindung gelesen); Vorrang vor AcoustID/Cache. Neues Modul `now_playing.py`, erste Unit-Tests unter `tests/`.
+- v1.4.0: "Läuft gerade"-Box zweizeilig (📻 roher Radiotext, 🎵 erkannter Song mit Quellenhinweis); Lupe entfällt; Filter gegen Sendernamen/Werbung; Cache-/manuelle Titel dort vorerst ausgeblendet.
+- Betrieb: "Deutschsprachige Songs überspringen" abgeschaltet (Fingerprint-Cache liefert Fehltreffer).
 
 ## 2026-10-27
 
