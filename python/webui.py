@@ -43,6 +43,7 @@ import night_scan
 import now_playing as station_titles
 import resource_monitor
 import settings_store
+import song_info
 import song_fingerprint
 import station_import
 import stations_store
@@ -1420,6 +1421,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
     music = state.music_status
     radio_text = None  # reine Anzeige -- nie für Schutzliste/Logbuch/Lernen
     radio_box = False
+    release_info = None  # Album/Jahr zum Song, kommt ggf. erst beim nächsten Abruf
     if state.news_break_active:
         # now_playing (Dateiname-Fallback) tritt seit der Tag-Anzeige
         # (2026-08-15) hinter now_playing_tags zurück -- kein Grund mehr,
@@ -1445,6 +1447,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         if not radio_box:
             radio_text = song = None
         now_playing = song.text if song else None
+        if song and song.artist:
+            release_info = song_info.get(song.artist, song.title, order_uncertain=song.source == "icy")
         # Song-Erkennung Phase 2 (song_fingerprint.py, AcoustID-Cloud-Lookup):
         # dritter Fall, in dem now_playing_tags gesetzt wird (Kommentar oben
         # bezog sich nur auf News-Break/Musiksammlung, bevor es diesen Fall
@@ -1515,6 +1519,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "now_playing_tags": now_playing_tags,
         "radio_box": radio_box,
         "radio_text": radio_text,
+        "release_info": release_info,
         "stations": [{"id": s["id"], "name": s["name"]} for s in active],
         "listeners": listeners,
         "stream_port": icecast_cfg.get("public_port"),
@@ -1573,7 +1578,6 @@ _PAGE_HTML = """<!doctype html>
     font-size: .9rem; padding: .15rem 1rem 0 1rem; color: #555; min-height: 1.1em;
   }
   #now-playing:empty, #now-playing-song:empty, #now-playing-title:empty, #now-playing-subtitle:empty { display: none; }
-  .np-source { font-size: .7rem; color: #888; margin-left: .4rem; }
   #address-row { display: flex; gap: .6rem; margin-top: .6rem; }
   #address-row button {
     flex: 1; padding: .5rem; font-size: 1.3rem; border-radius: .5rem;
@@ -1987,19 +1991,19 @@ function applyStatus(data) {
   document.getElementById('current').textContent = musicMode
     ? t('idx_music_mode_active')
     : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active'));
-  // Radio-Modus: Zeile 1 📻 roher Text des Senders, Zeile 2 🎵 erkannter Song
-  // mit Quellenhinweis. Titel aus Fingerprint-Cache/AcoustID/manueller
+  // Radio-Modus: Zeile 1 📻 roher Text des Senders, Zeile 2 🎵 erkannter Song.
+  // Titel aus Fingerprint-Cache/AcoustID/manueller
   // Eingabe werden dort bewusst (noch) nicht gezeigt, bis der Cache
   // bereinigt und kalibriert ist.
   document.getElementById('now-playing').textContent = data.radio_text ? '📻 ' + data.radio_text : '';
   const songLine = document.getElementById('now-playing-song');
-  songLine.textContent = data.radio_box ? '🎵 ' + (data.now_playing || t('idx_song_pending')) : '';
-  if (data.radio_box && data.now_playing) {
-    const hint = document.createElement('span');
-    hint.className = 'np-source';
-    hint.textContent = t('idx_song_source_sender');
-    songLine.appendChild(hint);
+  // Album/Jahr hängen, sobald bekannt, hinten am Titel.
+  let songText = data.now_playing || t('idx_song_pending');
+  const info = data.release_info;
+  if (data.now_playing && info) {
+    songText += ' - ' + (info.album ? `${info.album} (${info.year})` : t('idx_song_released', {year: info.year}));
   }
+  songLine.textContent = data.radio_box ? '🎵 ' + songText : '';
 
   // Zwei-Zeilen-Tag-Anzeige (News-Break/Musik-Player, seit 2026-08-15;
   // Radio-Song-Erkennung seit Phase 2) -- now_playing_tags ist nur in

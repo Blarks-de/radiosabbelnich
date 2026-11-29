@@ -76,7 +76,7 @@
 - [License](#license)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.4.0%20%C2%B7%202026-11-29%2016:12%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.5.0%20%C2%B7%202026-11-29%2017:15%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -931,12 +931,17 @@ Erreichbar unter `http://<host>:5000/`:
   (dort liegen die zugehörigen Bedienelemente).
 - **Aktueller Sender + "Läuft gerade"** — zwei Zeilen: 📻 der rohe Text,
   den der Sender gerade mitschickt (auch Eigenwerbung oder Moderationsname),
-  und 🎵 der erkannte Song "laut Sender" bzw. "noch nicht erkannt".
+  und 🎵 der erkannte Song bzw. "noch nicht erkannt".
   Sendernamen, Werbewendungen, Webadressen und Telefonnummern gelten nicht
   als Song. Bei RADIO BOB! und R.SH stammen Text und Titel aus derselben
   Verbindung wie der Ton; der Titel verschwindet nach Songende (BOB) bzw.
   spätestens nach 5 Minuten. Titel aus dem Fingerprint-Cache, von AcoustID
   oder manuell vergebene werden in dieser Box vorerst nicht angezeigt.
+- **Album und Jahr** — hinter dem Titel stehen, sofern auffindbar,
+  Originalalbum und Erscheinungsjahr (oder nur das Jahr). Dafür gehen Interpret und Titel an
+  [MusicBrainz](https://musicbrainz.org/); abgefragt wird nur, solange jemand
+  die Seite offen hat. Die Angaben können fehlen, verspätet kommen oder bei
+  Neuauflagen um ein Jahr danebenliegen.
 - **Eingebetteter Player** — direkt im Browser mithören, ohne extra
   App/Client
 - **▶️ VLC / 📱 Handy** — zwei Icons unter der "Läuft gerade"-Box öffnen
@@ -1101,6 +1106,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/radiosabbelnich.py` | Hauptprozess: Stream holen, klassifizieren, umschalten, Icecast-Output |
 | `python/stream_source.py` | ffmpeg-Wrapper (Mono-Analyse- + Stereo-Playback-Pipe aus einer Quelle) |
 | `python/now_playing.py` | Sender-Titel: liest BOB/R.SH-Streams selbst mit, kurze ICY-Abfrage für alle anderen |
+| `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (MusicBrainz) |
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
 | `python/ad_skip_prebuffer.py` | Hintergrund-VAD-Detector fürs Werbeblock-Vorbuffering nach der Nachrichten-Pause |
 | `python/fingerprint.py` | Audio-Fingerprinting (Constellation-Map-Hashing) in SQLite |
@@ -1557,7 +1563,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.4.0%20%C2%B7%202026-11-29%2016:12%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.5.0%20%C2%B7%202026-11-29%2017:15%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2374,12 +2380,17 @@ Reachable at `http://<host>:5000/`:
   where the corresponding controls live).
 - **Current station + "now playing"** — two lines: 📻 the raw text the
   station currently sends (including self-promotion or show names), and 🎵
-  the recognized song "from station", or "not recognized yet". Station
+  the recognized song, or "not recognized yet". Station
   names, ad phrases, web addresses and phone numbers do not count as songs.
   For RADIO BOB! and R.SH text and title come from the same connection as
   the audio; the title disappears after the song ends (BOB) or after 5
   minutes at the latest. Titles from the fingerprint cache, AcoustID or
   manual naming are not shown in this box for now.
+- **Album and year** — appended to the title, if found: original album and release year
+  (or the year only). For this, artist and title are sent to
+  [MusicBrainz](https://musicbrainz.org/); queries only happen while someone
+  has the page open. Data may be missing, arrive late or be off by a year for
+  reissues.
 - **Embedded player** — listen right in the browser, no extra
   app/client needed
 - **▶️ VLC / 📱 Phone** — two icons below the "now playing" box each
@@ -2540,6 +2551,7 @@ beyond the debug signing (see above).
 | `python/radiosabbelnich.py` | Main process: fetch stream, classify, switch, Icecast output |
 | `python/stream_source.py` | ffmpeg wrapper (mono analysis + stereo playback pipe from one source) |
 | `python/now_playing.py` | Station titles: reads BOB/R.SH streams itself, short ICY query for all others |
+| `python/song_info.py` | Album and release year for the current song (MusicBrainz) |
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |
 | `python/ad_skip_prebuffer.py` | Background VAD detector for the post-news-break ad-skip prebuffer |
 | `python/fingerprint.py` | Audio fingerprinting (constellation-map hashing) in SQLite |

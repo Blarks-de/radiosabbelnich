@@ -129,7 +129,7 @@ _BASE_STRINGS = {
     'idx_listeners_unavailable': 'Listener info unavailable.',
     'idx_listeners_none': 'No listeners currently connected.',
     'idx_song_pending': 'not recognized yet',
-    'idx_song_source_sender': 'from station',
+    'idx_song_released': 'Released {year}',
     'idx_song_paused_no_listeners': '⏸ song recognition paused (no listeners)',
     'idx_song_acoustid_rate_limited': '⚠️ AcoustID rate limit reached',
     'idx_song_acoustid_network': '⚠️ AcoustID unreachable',

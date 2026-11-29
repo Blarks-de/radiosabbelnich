@@ -10792,3 +10792,28 @@ Zeilenlogik mit Minimal-DOM. Nicht in einem echten Browser angesehen.
 Nutzer hat die Seite im Browser geprüft: Anzeige besser als vorher, Song wird
 korrekt erkannt und angezeigt. `CLAUDE.md` nennt jetzt die Unit-Tests unter
 `tests/` als Pflicht vor dem Commit (die CI führt sie noch nicht aus).
+
+## 2026-11-29 — v1.5.0: Album und Erscheinungsjahr zum laufenden Song
+
+**Auslöser**: Nutzerwunsch, vor der Schutzliste.
+
+**Umsetzung**: `song_info.py` (MusicBrainz, Hintergrund-Thread, Cache im
+Speicher), Anzeige in der dritten Zeile der "Läuft gerade"-Box. Quellenwahl
+gemessen: iTunes nannte bei 20 Titeln mehrfach Sammelalben/Soundtracks;
+MusicBrainz traf das Originalalbum deutlich öfter, wies aber 21 von 32
+Anfragen mit 503 ab. Zukunftsdaten nach einem Livefund ausgeschlossen
+(angekündigtes Album ergab "2027").
+
+**Verifiziert**: Unit-Tests, ruff, Build; Echtabfragen (u.a. Oasis -> Morning
+Glory 1995, Bonnie Tyler in "Titel - Interpret"-Reihenfolge -> 1977); live
+"Smash Mouth - All Star" -> Astro Lounge (1999) nach höchstens 85 s.
+
+**Grenzen**: Angaben kommen teils erst nach Sekunden bis Minuten oder gar
+nicht; Neuauflagen können das Jahr verschieben (HIM "Join Me": 2001 statt
+2000). **Bewusst NICHT gemacht**: kein Ein-/Ausschalter, kein Cache auf Platte,
+keine Speicherung in der Datenbank.
+
+**Nachtrag (Nutzerwunsch nach Ansicht im Browser)**: Quellenhinweis "laut
+Sender" entfernt (störte optisch); `now_playing`/Quelle im Status unverändert.
+Außerdem stehen Album und Jahr jetzt in derselben Zeile hinter dem Titel
+statt darunter (Nutzerwunsch).

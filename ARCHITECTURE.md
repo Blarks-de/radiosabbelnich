@@ -9,6 +9,7 @@
 - [Sprache-Erkennung (VAD, speech_detector.py)](#sprache-erkennung-vad-speech_detectorpy)
 - [Fingerprinting](#fingerprinting)
 - [Sender-Titel (now_playing.py)](#sender-titel-now_playingpy)
+- [Album und Jahr (song_info.py)](#album-und-jahr-song_infopy)
 - [Song-Erkennung (song_fingerprint.py)](#song-erkennung-song_fingerprintpy)
 - [Logging](#logging)
 - [Sender-Import](#sender-import)
@@ -338,6 +339,17 @@ Fingerprint-Cache unkalibriert ist.
 laufenden Song, sein Verfall liegt entsprechend zu spät (der nächste
 Titelwechsel ersetzt ihn). Playout-Delay und Hörer-Puffer werden nicht
 eingerechnet; maßgeblich ist das Audio, das die Erkennung gerade analysiert.
+
+## Album und Jahr (song_info.py)
+
+Reine Anzeige zum Sender-Titel. `get()` blockiert nie, ein einzelner
+Hintergrund-Thread fragt MusicBrainz ab und bricht ab, sobald ein anderer Song
+gefragt ist. **Nicht iTunes**: lieferte im Test oft Sammelalben/Soundtracks.
+MusicBrainz weist unter Last viele Suchen mit 503 ab (21 von 32 am
+2026-11-29), daher gestaffelte Wiederholungen; nur Antworten werden gecacht,
+nach Aufgabe 5 Minuten Ruhe. Albumregel: frühestes offizielles Studioalbum,
+keine Zukunftsdaten, höchstens 8 Jahre nach der Erstveröffentlichung, sonst nur
+das Jahr. Bei "Titel - Interpret"-Sendern wird auch die Gegenrichtung probiert.
 
 ## Song-Erkennung (song_fingerprint.py)
 

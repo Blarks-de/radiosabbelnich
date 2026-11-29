@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.5.0: Album und Erscheinungsjahr zum laufenden Song.
 - v1.4.0: echte Titel für RADIO BOB! und R.SH in "Jetzt läuft".
 - Erneuerung des TLS-Zertifikats umgestellt
 - Deutschen Gesang automatisch per Whisper erkennen (füttert den Deutsch-Skip)
@@ -42,6 +43,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-11-29
 
+- v1.5.0: Quellenhinweis "laut Sender" in der "Läuft gerade"-Box entfernt.
+- v1.5.0: Hinter dem laufenden Song stehen Originalalbum und Erscheinungsjahr, soweit bei MusicBrainz auffindbar (neues Modul `song_info.py`).
 - v1.4.0: "Jetzt läuft" zeigt bei RADIO BOB! und R.SH echte, zum Ton passende Titel (aus derselben Verbindung gelesen); Vorrang vor AcoustID/Cache. Neues Modul `now_playing.py`, erste Unit-Tests unter `tests/`.
 - v1.4.0: "Läuft gerade"-Box zweizeilig (📻 roher Radiotext, 🎵 erkannter Song mit Quellenhinweis); Lupe entfällt; Filter gegen Sendernamen/Werbung; Cache-/manuelle Titel dort vorerst ausgeblendet.
 - Betrieb: "Deutschsprachige Songs überspringen" abgeschaltet (Fingerprint-Cache liefert Fehltreffer).
