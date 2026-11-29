@@ -22,6 +22,7 @@ drin — kein Zugriff auf SwitcherState/Hauptloop-Zustand, kein
 Ausgabe-/Wiedergabe-Handling (das macht der Output, siehe
 radiosabbelnich.py)."""
 
+import logging
 import os
 import select
 import subprocess
@@ -31,6 +32,8 @@ import time
 import numpy as np
 
 import now_playing
+
+log = logging.getLogger("radiozapper")
 
 STREAM_READ_TIMEOUT = 8.0    # max. Wartezeit pro Analysefenster, bevor eine Quelle als tot gilt
                               # (verhindert, dass ein hängender Sender den Loop für immer blockiert)
@@ -48,14 +51,17 @@ class StreamSource:
         self.sample_rate = sample_rate
         self.proc = None
         self._stereo_read_fd = None
-        # Nur bei Sendern mit Titeln im Stream (siehe now_playing.py): der zur
-        # laufenden Verbindung gehörende Song. Wandert beim Befördern eines
+        # Nur wenn Python den Stream selbst liest (reads_titles, siehe
+        # now_playing.py): der zur laufenden Verbindung gehörende Song. Wandert beim Befördern eines
         # Vorpuffers mit der Quelle mit.
         self.song = None
         self.radio_text = None  # roher StreamTitle, reine Anzeige
         self._feed_stop = None
+        self.reads_titles = False
+        self._url = None
+        self._needs_direct = False
 
-    def start(self, url: str, realtime: bool = False):
+    def start(self, url: str, realtime: bool = False, direct: bool = False):
         """`realtime=True` fügt ffmpegs `-re` ein (Input in "nativer"
         Wall-Clock-Geschwindigkeit lesen, statt so schnell wie CPU/Disk
         erlauben). Für echte Radio-URLs unnötig und deshalb NICHT der
@@ -71,7 +77,10 @@ class StreamSource:
         seine echte Spieldauer verteilt zu werden (gemessen: 35s Audio in
         0,1s statt 35s Wall-Clock ohne -re; mit -re exakt 35s)."""
         self.stop()
-        in_stream_titles = not realtime and now_playing.has_stream_titles(url)
+        self._url = url
+        self._needs_direct = False
+        in_stream_titles = not realtime and not direct and now_playing.can_feed(url)
+        self.reads_titles = in_stream_titles
         stereo_read_fd, stereo_write_fd = os.pipe()
         os.set_inheritable(stereo_write_fd, True)
         cmd = ["ffmpeg", "-loglevel", "error"]
@@ -111,18 +120,35 @@ class StreamSource:
             if self.song is song:
                 publish(refined)
 
+        certain = now_playing.order_certain(url)
+
+        def on_fallback():
+            if not stop.is_set():
+                self._needs_direct = True
+
         def on_title(raw, icy_name):
-            song = now_playing.song_from_stream_title(raw, icy_name, time.time())
+            song = now_playing.song_from_stream_title(raw, icy_name, time.time(), certain)
             if not stop.is_set():
                 self.radio_text = raw
             publish(song)
             if song:  # eigener Thread: die Abfrage darf das Audio nicht anhalten
                 threading.Thread(target=refine, args=(song,), daemon=True).start()
 
-        threading.Thread(target=now_playing.feed, args=(url, pipe, on_title, stop.is_set),
+        threading.Thread(target=now_playing.feed,
+                         args=(url, pipe, on_title, stop.is_set, on_fallback),
                          daemon=True, name="icy-feed").start()
 
     def read_window(self, seconds: float, timeout: float = STREAM_READ_TIMEOUT):
+        """Wie _read_window(); schaltet unbemerkt auf "ffmpeg liest selbst" um,
+        wenn Python den Stream nicht lesen konnte."""
+        mono, stereo = self._read_window(seconds, timeout)
+        if not mono.size and self._needs_direct:
+            log.info("🔌 Stream wird von ffmpeg direkt gelesen (ohne Titel aus dem Stream): %s", self._url)
+            self.start(self._url, direct=True)
+            mono, stereo = self._read_window(seconds, timeout)
+        return mono, stereo
+
+    def _read_window(self, seconds: float, timeout: float):
         """Liest ein Analysefenster aus beiden Pipes parallel (via select),
         damit keine Pipe volllaufen und ffmpeg blockieren kann, während wir
         auf die andere warten. Gibt (mono, stereo) als int16-Arrays zurück;

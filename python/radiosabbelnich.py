@@ -61,7 +61,6 @@ import logging_setup
 import music_library
 import music_scan
 import news_break
-import now_playing
 import protection
 import settings_store
 import song_fingerprint
@@ -950,8 +949,8 @@ def main():
         return "fresh"
 
     # Interpreten-Schutzliste ("hier wird nicht gezappt", protection.py).
-    # BOB/R.SH liefern den Titel mit der Quelle (source.song), alle anderen
-    # fragt der Watcher im Hintergrund ab -- hier wird nur gelesen.
+    # Der Titel kommt mit der Quelle (source.song); liest ffmpeg direkt, fragt
+    # der Watcher im Hintergrund ab -- hier wird nur gelesen.
     icy_watcher = protection.IcyWatcher()
     protect_logged = set()  # eine Logzeile pro verhindertem Zap, nicht pro Fenster
 
@@ -968,8 +967,7 @@ def main():
         Während der Nachrichten-Pause nie -- die ist kein Zappen."""
         if news_break_active:
             return None
-        song = (source.song if now_playing.has_stream_titles(current["url"])
-                else icy_watcher.song(current["id"]))
+        song = source.song if source.reads_titles else icy_watcher.song(current["id"])
         name = protection.check(song, state.artist_protection_cfg, time.time())
         return (name, song) if name else None
 
@@ -1818,10 +1816,10 @@ def main():
             stream_failures = 0
 
             if not news_break_active:
-                state.set_stream_song(current["id"], source.song, source.radio_text)
+                state.set_stream_song(current["id"], source.reads_titles, source.song, source.radio_text)
 
             icy_watcher.watch(current if state.artist_protection_cfg["enabled"]
-                              and not news_break_active else None)
+                              and not news_break_active and not source.reads_titles else None)
 
             # push_and_drain() statt write_audio(): normalerweise (primed)
             # geht pcm/pcm_stereo NUR in die Playout-Deque, ausgegeben wird

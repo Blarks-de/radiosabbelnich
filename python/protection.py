@@ -77,8 +77,8 @@ def check(song, cfg: dict, now: float) -> str | None:
 
 
 class IcyWatcher:
-    """Fragt für Sender OHNE Titel in der Audio-Verbindung den ICY-Titel im
-    Hintergrund ab (alle POLL_SECONDS und sofort nach einem Wechsel), damit der
+    """Notweg für Quellen ohne Titel in der Audio-Verbindung: fragt den ICY-Titel
+    im Hintergrund ab (alle POLL_SECONDS und sofort nach einem Wechsel), damit der
     Hauptloop nie auf das Netz wartet."""
 
     def __init__(self):
@@ -90,8 +90,6 @@ class IcyWatcher:
 
     def watch(self, station: dict | None):
         """Pro Schleifendurchlauf aufrufbar; None = nichts abfragen."""
-        if station and now_playing.has_stream_titles(station["url"]):
-            station = None
         if (station or {}).get("id") == (self._station or {}).get("id"):
             return
         self._station = station

@@ -166,7 +166,7 @@ class SwitcherState:
 
     def __init__(self):
         self._lock = threading.Lock()
-        self._stream_song = (None, None, None)  # (station_id, now_playing.Song, Rohtext)
+        self._stream_song = (None, False, None, None)  # (station_id, liest selbst, Song, Rohtext)
         # Versionszähler + Condition fürs Long-Polling (siehe wait_for_change()):
         # bumped bei allem, was die Web-UI zeitnah sehen soll (Senderwechsel,
         # News-Break-Start/Ende, Filter-Toggle) -- NICHT bei speech_probability/
@@ -336,22 +336,25 @@ class SwitcherState:
         with self._lock:
             return self._current_id
 
-    def set_stream_song(self, station_id, song, radio_text):
-        """Vom Hauptloop pro Fenster: geprüfter Song und roher StreamTitle der
-        Verbindung, die gerade zu hören ist (None, wenn sie keine liefert)."""
+    def set_stream_song(self, station_id, reads_titles, song, radio_text):
+        """Vom Hauptloop pro Fenster: ob die gerade gehörte Quelle Titel selbst
+        mitliest, dazu geprüfter Song und roher StreamTitle."""
         with self._lock:
-            if (station_id, song, radio_text) != self._stream_song:
-                self._stream_song = (station_id, song, radio_text)
+            value = (station_id, reads_titles, song, radio_text)
+            if value != self._stream_song:
+                self._stream_song = value
                 self._version += 1
                 self._version_cond.notify_all()
 
     def stream_title(self, station_id):
-        """(Rohtext, noch nicht abgelaufener Song) dieses Senders."""
+        """(liest selbst, Rohtext, noch nicht abgelaufener Song). Solange der
+        Hauptloop den Sender noch nicht gemeldet hat: (True, None, None) --
+        also warten statt eine eigene Abfrage zu starten."""
         with self._lock:
-            sid, song, radio_text = self._stream_song
+            sid, reads_titles, song, radio_text = self._stream_song
         if sid != station_id:
-            return None, None
-        return radio_text, song if song and song.is_running(time.time()) else None
+            return True, None, None
+        return reads_titles, radio_text, song if song and song.is_running(time.time()) else None
 
     def set_current(self, station_id):
         with self._lock:
@@ -1447,10 +1450,10 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
     else:
         radio_box = state.mode != "music"
         song = None
-        if current and station_titles.has_stream_titles(current["url"]):
-            radio_text, song = state.stream_title(current["id"])
-        elif current:
-            radio_text, song = station_titles.current_icy(current)
+        if current:
+            reads_titles, radio_text, song = state.stream_title(current["id"])
+            if not reads_titles:
+                radio_text, song = station_titles.current_icy(current)
         if not radio_box:
             radio_text = song = None
         now_playing = song.text if song else None
@@ -3589,7 +3592,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 
 <h2 data-i18n="cfg_protect_heading">🛡 Hier wird nicht gezappt</h2>
 <form id="protect-form">
-  <p class="hint" data-i18n="cfg_protect_hint">Läuft laut Sender gerade einer dieser Interpreten, wird nicht automatisch weitergeschaltet. Der ZAPPEN!-Knopf wirkt immer.</p>
+  <p class="hint" data-i18n="cfg_protect_hint">Damit nicht gezappt wird, wenn der Moderator meint, in den Song sabbeln zu müssen: Läuft laut Sender gerade einer dieser Interpreten, wird nicht automatisch weitergeschaltet. Der ZAPPEN!-Knopf wirkt immer.</p>
   <label class="checkbox">
     <input type="checkbox" id="protect-enabled"> <span data-i18n="cfg_protect_checkbox">Schutzliste aktiv</span>
   </label>

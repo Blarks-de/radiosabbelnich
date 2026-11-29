@@ -131,7 +131,7 @@ _BASE_STRINGS = {
     'idx_song_pending': 'not recognized yet',
     'idx_song_released': 'Released {year}',
     'cfg_protect_heading': '🛡 No zapping here',
-    'cfg_protect_hint': 'If the station reports that one of these artists is playing, there is no automatic switching. The ZAP! button always works.',
+    'cfg_protect_hint': 'So there is no zapping when the presenter feels the need to talk over the song: if the station reports that one of these artists is playing, there is no automatic switching. The ZAP! button always works.',
     'cfg_protect_checkbox': 'Protection list active',
     'cfg_protect_artists_label': 'Artists, one per line',
     'cfg_protect_minutes_label': 'Maximum minutes if the song length is unknown',

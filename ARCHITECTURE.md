@@ -301,31 +301,39 @@ thread-übergreifend sicher sind — dasselbe Muster wie bei
 
 ```mermaid
 flowchart LR
-  S[Stream BOB / R.SH] -->|HTTP + Icy-MetaData| F[icy-feed-Thread<br/>in StreamSource]
+  S[Stream] -->|HTTP + Icy-MetaData| F[icy-feed-Thread<br/>in StreamSource]
   F -->|Audio, stdin| FF[ffmpeg]
   F -->|StreamTitle| T[source.song]
   T --> H[Hauptloop] --> W[SwitcherState / WebUI]
-  B[flow.json] -.nur Songdauer.-> T
-  O[andere Sender] -.kurze Abfrage des ersten ICY-Blocks.-> W
+  B[flow.json] -.nur Songdauer, BOB.-> T
+  F -.kein Audio erhalten.-> D[ffmpeg liest die URL selbst]
+  D -.kurze ICY-Abfrage.-> W
 ```
 
-**Warum Python den Stream selbst holt** (nur `STREAM_TITLE_HOSTS`, alle
-anderen liest ffmpeg wie bisher direkt von der URL):
+**Warum Python den Stream selbst holt** (alle http/https-Adressen ohne
+Playlist-Endung):
 
-- Der erste ICY-Block nennt bei diesen Sendern nur den Sendernamen, echte
-  Titel kommen erst im laufenden Stream. Eine kurze Abfrage sieht nie einen.
-- `flow.json` taugt nicht als "läuft gerade": gemessen am 2026-11-29 eilt es
-  dem Ton einer frischen Verbindung um 47 s bzw. 75 s voraus, nach zwei
-  Stunden um bis zu 120 s. Kein fester Versatz kann das ausgleichen.
-- Die Verzögerung wächst je Verbindung. Eine zweite Mithör-Verbindung kann
-  deshalb von einem älteren Vorpuffer abweichen; Titel und Ton aus derselben
-  Verbindung nicht. Nebenbei kostet es keine zusätzliche Bandbreite.
+- Viele Sender nennen direkt nach dem Verbinden nur ihren Namen (BOB, R.SH,
+  ANTENNE BAYERN, 80s80s, Spreeradio, Rockland ...), der Song folgt erst
+  danach. Beim Titel-Check am 2026-11-29 fand die Kurzabfrage bei 11 von 21
+  Sendern in 0 von 3 Versuchen einen Song, mitgehört lieferten 20 von 21.
+- `flow.json` (BOB) taugt nicht als "läuft gerade": es eilt dem Ton einer
+  frischen Verbindung um 47 s bzw. 75 s voraus, nach zwei Stunden um bis zu
+  120 s.
+- Die Verzögerung wächst je Verbindung. Titel und Ton aus derselben
+  Verbindung passen trotzdem, und es kostet keine zusätzliche Bandbreite.
+
+**Rückfall**: Kam über Python gar kein Audio (Playlist/HLS ohne passende
+Endung, TLS-/Verbindungsfehler, "ICY 200 OK"-Server), startet
+`read_window()` dieselbe Adresse mit ffmpeg direkt (`direct=True`) -- ohne
+Wartezeit für den Watchdog. `reads_titles` sagt dem Rest, welcher Weg läuft.
+urllib prüft TLS-Zertifikate strenger als ffmpeg; auch das fängt der Rückfall.
 
 **Invarianten**: `source.song` gehört zur Quelle und wandert beim Befördern
 eines Vorpuffers mit. Ein alter Feed-Thread darf nach `stop()`/`start()`
-nichts mehr überschreiben. Die Dauerabfrage läuft in einem eigenen Thread,
-damit sie das Audio nie anhält. Bricht der Feed ab, schließt er ffmpegs stdin;
-den Rest erledigt der vorhandene Watchdog.
+nichts mehr überschreiben. Die BOB-Dauerabfrage läuft in einem eigenen Thread,
+damit sie das Audio nie anhält. Bricht der Feed später ab, schließt er ffmpegs
+stdin; den Rest erledigt der vorhandene Watchdog.
 
 **Rohtext und geprüfter Song sind getrennt**: `/api/status` liefert
 `radio_text` (reine Anzeige) und `now_playing` (nur was `split_song_title()`
@@ -354,6 +362,9 @@ das Jahr. Bei "Titel - Interpret"-Sendern wird auch die Gegenrichtung probiert.
 
 ## Interpreten-Schutzliste (protection.py)
 
+Zweck: Redet die Moderation in einen Song eines Lieblingsinterpreten hinein,
+soll nicht weggeschaltet werden.
+
 ```mermaid
 flowchart TD
   T[Zap-Auslöser: Moderation / Jingle / Deutsch-Skip] --> P{geschützter Interpret<br/>laut Sender?}
@@ -374,8 +385,8 @@ Nachrichten-Pause blockiert die Liste nicht (kein Zappen).
 Auftauchen. Der Watcher merkt sich das Auftauchen je Sender, ein stehender
 Titel wird durch Zurückschalten nicht wieder frisch.
 
-**Grenzen**: Nach dem Wechsel auf einen Sender mit Kurzabfrage ist der Titel
-erst nach der ersten Antwort bekannt; bis dahin wird normal gezappt. Die
+**Grenzen**: Bis der Titel nach dem Wechsel bekannt ist (meist wenige
+Sekunden, vereinzelt bis ~20 s), wird normal gezappt. Die
 Kandidatensuche von `do_switch()` selbst berücksichtigt die Liste nicht (ein
 Sender mit Sprache wird übersprungen, auch wenn dort ein geschützter Song
 läuft). Bei Sendern mit offener Reihenfolge zählt auch der Titelteil, ein Song

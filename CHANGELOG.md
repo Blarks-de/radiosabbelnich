@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.7.0: echte Songtitel für alle Sender (Mitlesen im Audiostrom).
 - v1.6.0: Interpreten-Schutzliste "Hier wird nicht gezappt".
 - v1.5.0: Album und Erscheinungsjahr zum laufenden Song.
 - v1.4.0: echte Titel für RADIO BOB! und R.SH in "Jetzt läuft".
@@ -44,6 +45,9 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-11-29
 
+- v1.7.0: Alle Sender werden selbst gelesen (Titel aus derselben Verbindung), mit Rückfall auf ffmpeg direkt; Fehler bei "ICY 200 OK"-Servern in der Kurzabfrage behoben. Schutzfunktion in Doku/Config erklärt.
+- Neues Prüfskript `scripts/titel_check.py`; ICY-Filter lehnt NDR-Trailer, -Kennungen und den Welle-Nord-Slogan ab.
+- README: Einleitung, Nutzungshinweis und Namensänderung stehen jetzt vor dem Inhaltsverzeichnis.
 - v1.6.0: Config-Seite öffnet als Fenster über der Hauptseite, der Stream im Browser läuft dabei weiter.
 - v1.6.0: Interpreten-Schutzliste ("Hier wird nicht gezappt"), pflegbar auf der Config-Seite, Standard aus; neues Modul `protection.py`.
 - v1.5.0: Quellenhinweis "laut Sender" in der "Läuft gerade"-Box entfernt.

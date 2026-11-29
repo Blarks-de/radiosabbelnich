@@ -10840,3 +10840,46 @@ Nicht live an einem echten Queen-Song bei BOB beobachtet.
 Hauptseite, damit das `<audio>`-Element nicht entladen wird. Zurück-Links und
 Browser-Zurück schließen es. Seitenskripte mit `node --check` geprüft, das
 Verhalten selbst nicht in einem Browser. Musikseite ("Pfad ändern") unverändert.
+
+## 2026-11-29 — README-Anfang neu geordnet
+
+**Auslöser**: Nutzerwunsch. Reihenfolge jetzt: Was ist es, Nur-privat-Hinweis,
+kurze Namensänderung, dann Inhaltsverzeichnis. Einleitung auf den heutigen
+Funktionsstand gebracht (veralteter Satz zur Cloud-Anzeige entfernt), englischer
+Teil entsprechend. Keine Versionsänderung (nur Doku).
+
+## 2026-11-29 — Titel-Check der 21 aktiven Sender (Phase 3a)
+
+**Auslöser**: Phase 3a. `scripts/titel_check.py`: alle Sender 16 min parallel
+mitgehört, Kurzabfragen bei 0/5/10 min, Reihenfolge gegen die iTunes-Suche.
+
+**Ergebnis**: 20 von 21 senden echte "Interpret - Titel"-Angaben (LBC UK nur
+"Sendung - Moderator"). Die drei NDR-Wellen senden "Titel - Interpret". Die
+Kurzabfrage (erster ICY-Block) fand bei 11 Sendern in 0 von 3 Versuchen einen
+Song, weil dort zuerst der Sendername steht; davon sind BOB/R.SH (5) schon
+gelöst, 6 nicht (Hamburg Zwei, 80s80s, beide Spreeradio, ANTENNE BAYERN,
+Rockland). Alle 21 liefern `icy-metaint`. Suche nach öffentlichen
+Titel-Schnittstellen damit unnötig.
+
+**Geändert**: Filter um drei echte NDR-Fehltreffer ergänzt (Unit-Tests grün,
+noch nicht deployt). **Bewusst NICHT gemacht**: Umstellung weiterer Sender auf
+das Mitlesen im Audiostrom -- erst nach Rücksprache.
+
+## 2026-11-29 — v1.7.0: Titel aus dem Audiostrom für alle Sender
+
+**Auslöser**: Titel-Check (siehe oben), vom Nutzer freigegeben. Außerdem
+Nutzerwunsch für die Doku: Zweck der Schutzliste ist, dass nicht gezappt wird,
+wenn der Moderator in den Song hineinredet.
+
+**Umsetzung**: `can_feed()` statt fester Hostliste; Rückfall `direct=True`,
+wenn kein Audio ankommt; Reihenfolge nur bei BOB/R.SH als sicher
+(`order_certain()`), sonst gelten beide Teile; Anzeige verfällt nur bei den
+sicheren; Latin-1-Titel; `fetch_icy_title()` fängt HTTPException.
+
+**Verifiziert**: Unit-Tests, ruff, Build. Testcontainer mit allen 21 aktiven
+Sendern plus nachgebautem "ICY 200 OK"-Server: 20 Musiksender mit Titel und
+Audio-Pegel, Altserver per Rückfall hörbar, kein Traceback, nach rund 30
+Umschaltungen unverändert 30 Threads und 7 ffmpeg-Prozesse, CPU ~3 %.
+
+**Bewusst NICHT gemacht**: kein echter HLS-Sender getestet (keiner aktiv);
+nächtlicher Scan und Import unverändert.

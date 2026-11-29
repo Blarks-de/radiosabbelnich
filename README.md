@@ -4,9 +4,75 @@
 
 # RadioSabbelNich
 
+<p align="center">
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.7.0%20%C2%B7%202026-11-29%2018:23%20Uhr&color=blue" alt="Release"></a>
+  <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
+  <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
+  <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg" alt="License"></a>
+  <img src="https://img.shields.io/badge/Windows-Docker%20Desktop-0078D6?logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/Linux-supported-FCC624?logo=linux&logoColor=black" alt="Linux">
+  <img src="https://img.shields.io/badge/macOS-Docker%20Desktop-000000?logo=apple&logoColor=white" alt="macOS">
+</p>
+
+*[🇬🇧 English version further below](#radiosabbelnich-english-version)*
+
+## Neu
+
+**v1.7.0 (29.11.2026):** Echte Songtitel jetzt auch bei Sendern, die zuerst nur
+ihren Namen senden; neues Prüfskript für die Titelangaben deiner Sender.
+Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
+
+## Was ist RadioSabbelNich?
+
+Ein kleiner Dienst für Leute, die Radio hören wollen, aber kein Gerede:
+RadioSabbelNich hört mehrere Internetradio-Sender gleichzeitig für dich mit
+und schaltet automatisch weiter, sobald irgendwo gesprochen wird — bei
+Moderation, Nachrichten, Werbung und Jingles. Übrig bleibt (möglichst) nur
+Musik.
+
+**Was es macht:**
+
+- erkennt Sprache laufend im Audio und zappt zum nächsten Sender, auf dem
+  Musik läuft; wiederkehrende Werbespots und Jingles erkennt es am
+  Audio-Fingerabdruck sofort wieder
+- strahlt das Ergebnis per Icecast neu aus, hörbar im Heimnetz mit VLC, im
+  Browser oder jedem anderen Streaming-Client
+- zeigt im Web-Interface, was gerade läuft, wenn möglich mit Album und
+  Erscheinungsjahr
+- lässt auf Wunsch bestimmte Interpreten in Ruhe ("Hier wird nicht gezappt")
+- kann während der Nachrichten eigene MP3s spielen und deine Musiksammlung
+  als Player wiedergeben
+
+## ⚠️ Nur privat, nur im eigenen Netz — kein öffentlicher Betrieb
+
+**RadioSabbelNich ist ausdrücklich nicht für den öffentlichen Betrieb
+gedacht.** Icecast-Port (8000) und Web-Interface-Port (5000) gehören
+niemals direkt ins offene Internet (kein Port-Forwarding, kein
+öffentlicher Reverse-Proxy) — RadioSabbelNich läuft immer nur im eigenen
+vertrauten Heimnetz, erreichbar ausschließlich für Geräte in diesem
+lokalen Netz. Zwei konkrete Gründe:
+
+- **Ressourcen**: Ein offen erreichbarer Icecast-Mountpoint wird früher
+  oder später gefunden (Scanner, Streaming-Aggregatoren, Hotlinking) —
+  und dann zieht potenziell das halbe Internet unkontrolliert Bandbreite
+  und Rechenzeit, ohne dass man das je wieder eingefangen bekommt.
+- **Urheberrecht**: RadioSabbelNich streamt fremde, lizenzierte
+  Radioprogramme neu aus. Für den privaten Eigenbedarf im eigenen
+  lokalen Netz ist das eine Sache — öffentlich zugänglich gemacht, ist es
+  eine unlizenzierte öffentliche Wiedergabe urheberrechtlich geschützter
+  Inhalte. Es gibt reichlich Kanzleien, für die genau das ein
+  Geschäftsmodell ist.
+
+Web-Interface und Config-Seite haben zudem keinerlei Authentifizierung
+(siehe unten) — ein weiterer Grund, warum "kurz mal öffentlich
+erreichbar machen" keine gute Idee ist.
+
+**Namensänderung:** Das Projekt hieß erst *RadioZapper*, dann kurz
+*KeinSabbelRadio* und heißt jetzt *RadioSabbelNich* — dabei bleibt es.
+
 ## Inhaltsverzeichnis
 
-- [⚠️ Nur privat, nur im eigenen Netz — kein öffentlicher Betrieb](#️-nur-privat-nur-im-eigenen-netz--kein-öffentlicher-betrieb)
 - [Wie die Erkennung funktioniert](#wie-die-erkennung-funktioniert)
 - [Umgang mit toten Sendern (Watchdog)](#umgang-mit-toten-sendern-watchdog)
 - [Vorausschauendes Puffern & Playout-Delay](#vorausschauendes-puffern--playout-delay)
@@ -36,7 +102,6 @@
 - [Bekannte Einschränkungen](#bekannte-einschränkungen)
 - [Zukünftige Features](#zukünftige-features)
   - [Eigene Musik-Library & Kategorisierung (geplant)](#eigene-musik-library--kategorisierung-geplant)
-  - [Automatische Song-Erkennung: Cloud-Erweiterung (geplant)](#automatische-song-erkennung-cloud-erweiterung-geplant)
   - [iOS-App (Idee, noch nicht terminiert)](#ios-app-idee-noch-nicht-terminiert)
 - [Verwendete Open-Source-Software](#verwendete-open-source-software)
 - [Lizenz](#lizenz)
@@ -70,64 +135,9 @@
 - [Known limitations](#known-limitations)
 - [Future features](#future-features)
   - [Own music library & categorization (planned)](#own-music-library--categorization-planned)
-  - [Automatic song recognition: cloud extension (planned)](#automatic-song-recognition-cloud-extension-planned)
   - [iOS app (idea, not yet scheduled)](#ios-app-idea-not-yet-scheduled)
 - [Third-Party Open Source Components](#third-party-open-source-components)
 - [License](#license)
-
-<p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.6.0%20%C2%B7%202026-11-29%2017:43%20Uhr&color=blue" alt="Release"></a>
-  <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
-  <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg" alt="License"></a>
-  <img src="https://img.shields.io/badge/Windows-Docker%20Desktop-0078D6?logo=windows&logoColor=white" alt="Windows">
-  <img src="https://img.shields.io/badge/Linux-supported-FCC624?logo=linux&logoColor=black" alt="Linux">
-  <img src="https://img.shields.io/badge/macOS-Docker%20Desktop-000000?logo=apple&logoColor=white" alt="macOS">
-</p>
-
-*[🇬🇧 English version further below](#radiosabbelnich-english-version)*
-
-# Namensänderung: von RadioZapper über KeinSabbelRadio zu --> RadioSabbelNich
-Zweiter Anlauf: KeinSabbelRadio war als Name auch nicht der große Wurf,
-deswegen heisst das Ding jetzt RadioSabbelNich. Diesmal soll es dabei
-bleiben.
-
-RadioSabbelNich hört mehrere Internetradio-Sender gleichzeitig für dich mit
-und schaltet automatisch weiter, sobald irgendwo geredet wird.
-Moderation, Nachrichten, Werbung, Jingles. Übrig bleibt (möglichst) nur
-Musik. Der ausgewählte Sender wird per Icecast neu ausgestrahlt, sodass
-man ihn im eigenen (Heim-)Netzwerk mit VLC, im Browser oder sonst einem
-Streaming-Client hören kann.
-
-Zusätzlich erkennt RadioSabbelNich automatisch wiederkehrende Songs per
-Audio-Fingerprinting (Chromaprint) und merkt sich, wie oft ein Song schon
-lief — Grundlage für eine spätere Titel-/Interpret-Anzeige per
-Cloud-Abgleich (siehe [Song-Erkennung](#song-erkennung)).
-
-## ⚠️ Nur privat, nur im eigenen Netz — kein öffentlicher Betrieb
-
-**RadioSabbelNich ist ausdrücklich nicht für den öffentlichen Betrieb
-gedacht.** Icecast-Port (8000) und Web-Interface-Port (5000) gehören
-niemals direkt ins offene Internet (kein Port-Forwarding, kein
-öffentlicher Reverse-Proxy) — RadioSabbelNich läuft immer nur im eigenen
-vertrauten Heimnetz, erreichbar ausschließlich für Geräte in diesem
-lokalen Netz. Zwei konkrete Gründe:
-
-- **Ressourcen**: Ein offen erreichbarer Icecast-Mountpoint wird früher
-  oder später gefunden (Scanner, Streaming-Aggregatoren, Hotlinking) —
-  und dann zieht potenziell das halbe Internet unkontrolliert Bandbreite
-  und Rechenzeit, ohne dass man das je wieder eingefangen bekommt.
-- **Urheberrecht**: RadioSabbelNich streamt fremde, lizenzierte
-  Radioprogramme neu aus. Für den privaten Eigenbedarf im eigenen
-  lokalen Netz ist das eine Sache — öffentlich zugänglich gemacht, ist es
-  eine unlizenzierte öffentliche Wiedergabe urheberrechtlich geschützter
-  Inhalte. Es gibt reichlich Kanzleien, für die genau das ein
-  Geschäftsmodell ist.
-
-Web-Interface und Config-Seite haben zudem keinerlei Authentifizierung
-(siehe unten) — ein weiterer Grund, warum "kurz mal öffentlich
-erreichbar machen" keine gute Idee ist.
 
 ## Wie die Erkennung funktioniert
 
@@ -933,15 +943,20 @@ Erreichbar unter `http://<host>:5000/`:
   den der Sender gerade mitschickt (auch Eigenwerbung oder Moderationsname),
   und 🎵 der erkannte Song bzw. "noch nicht erkannt".
   Sendernamen, Werbewendungen, Webadressen und Telefonnummern gelten nicht
-  als Song. Bei RADIO BOB! und R.SH stammen Text und Titel aus derselben
-  Verbindung wie der Ton; der Titel verschwindet nach Songende (BOB) bzw.
-  spätestens nach 5 Minuten. Titel aus dem Fingerprint-Cache, von AcoustID
+  als Song. Text und Titel stammen aus derselben Verbindung wie der Ton,
+  passen also zum Gehörten. Bei RADIO BOB! und R.SH verschwindet der Titel
+  nach Songende (BOB) bzw. spätestens nach 5 Minuten, sonst bleibt er, bis der
+  Sender ihn ersetzt. Lässt sich ein Stream nicht selbst lesen (Playlist, HLS,
+  alter Server), spielt ffmpeg ihn direkt und die App fragt die Titel kurz
+  separat ab. Titel aus dem Fingerprint-Cache, von AcoustID
   oder manuell vergebene werden in dieser Box vorerst nicht angezeigt.
 - **Config ohne Unterbrechung** — ⚙ öffnet die Config-Seite als Fenster
   über der Hauptseite, das Radio spielt weiter; "zurück" (Link oder
   Browser-Taste) schließt das Fenster.
-- **Hier wird nicht gezappt** — Schutzliste für Interpreten (Config-Seite,
-  Standard: aus, vorbelegt mit Queen und Freddie Mercury, einer pro Zeile).
+- **Hier wird nicht gezappt** — die Schutzfunktion sorgt dafür, dass nicht
+  weggezappt wird, wenn der Moderator meint, in den Song sabbeln zu müssen.
+  Schutzliste für Interpreten (Config-Seite, Standard: aus, vorbelegt mit
+  Queen und Freddie Mercury, einer pro Zeile).
   Läuft laut Sender einer davon, wird bei Moderation, bekanntem Jingle und
   Deutsch-Skip nicht weitergeschaltet; der ZAPPEN!-Knopf und die
   Watchdogs für tote Sender wirken weiter. Verglichen wird der ganze Name
@@ -1121,6 +1136,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/now_playing.py` | Sender-Titel: liest BOB/R.SH-Streams selbst mit, kurze ICY-Abfrage für alle anderen |
 | `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (MusicBrainz) |
 | `python/protection.py` | Interpreten-Schutzliste: Namensvergleich, Verfall, Titelabfrage im Hintergrund |
+| `scripts/titel_check.py` | Prüft, welche aktiven Sender brauchbare Titelangaben senden |
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
 | `python/ad_skip_prebuffer.py` | Hintergrund-VAD-Detector fürs Werbeblock-Vorbuffering nach der Nachrichten-Pause |
 | `python/fingerprint.py` | Audio-Fingerprinting (Constellation-Map-Hashing) in SQLite |
@@ -1577,7 +1593,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.6.0%20%C2%B7%202026-11-29%2017:43%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.7.0%20%C2%B7%202026-11-29%2018:23%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1587,17 +1603,31 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
   <img src="https://img.shields.io/badge/macOS-Docker%20Desktop-000000?logo=apple&logoColor=white" alt="macOS">
 </p>
 
-RadioSabbelNich listens to several internet radio stations at once and
-automatically switches away the moment someone starts talking —
-presenting, news, ads, jingles. What's left (ideally) is just music.
-The currently selected station is re-streamed via Icecast, so you can
-listen to it on your own home network with VLC, in the browser, or
-any other streaming client.
+## What's new
 
-It also automatically recognizes recurring songs via audio fingerprinting
-(Chromaprint) and keeps track of how often a song has played — the
-groundwork for a later title/artist display via a cloud lookup (see
-[Song recognition](#song-recognition)).
+**v1.7.0 (2026-11-29):** Real song titles now also for stations that first
+send only their name; new script to check the title data of your stations.
+All changes: [CHANGELOG.md](CHANGELOG.md) (German)
+
+## What is RadioSabbelNich?
+
+A small service for people who want radio without the chatter:
+RadioSabbelNich listens to several internet radio stations at once and
+switches away as soon as someone starts talking — presenting, news, ads and
+jingles. What's left (ideally) is just music.
+
+**What it does:**
+
+- continuously detects speech in the audio and zaps to the next station that
+  is playing music; recurring ads and jingles are recognized right away by
+  their audio fingerprint
+- re-streams the result via Icecast, to be heard on your home network with
+  VLC, in the browser or any other streaming client
+- shows what is playing in the web interface, with album and release year
+  where possible
+- optionally leaves chosen artists alone ("No zapping here")
+- can play your own MP3s during the news and your music collection as a
+  player
 
 ## ⚠️ Private use only, local network only — no public deployment
 
@@ -1621,6 +1651,9 @@ Two concrete reasons:
 The web interface and config page also have no authentication
 whatsoever (see below) — another reason "briefly making it publicly
 reachable" is a bad idea.
+
+**Name change:** the project started as *RadioZapper*, was briefly called
+*KeinSabbelRadio* and is now *RadioSabbelNich* — and that's what it stays.
 
 ## How detection works
 
@@ -2396,15 +2429,20 @@ Reachable at `http://<host>:5000/`:
   station currently sends (including self-promotion or show names), and 🎵
   the recognized song, or "not recognized yet". Station
   names, ad phrases, web addresses and phone numbers do not count as songs.
-  For RADIO BOB! and R.SH text and title come from the same connection as
-  the audio; the title disappears after the song ends (BOB) or after 5
-  minutes at the latest. Titles from the fingerprint cache, AcoustID or
+  Text and title come from the same connection as the audio, so they match
+  what you hear. For RADIO BOB! and R.SH the title disappears after the song
+  ends (BOB) or after 5 minutes at the latest, otherwise it stays until the
+  station replaces it. If a stream cannot be read directly (playlist, HLS, old
+  server), ffmpeg plays it itself and the titles are queried separately.
+  Titles from the fingerprint cache, AcoustID or
   manual naming are not shown in this box for now.
 - **Config without interruption** — ⚙ opens the config page as an overlay on
   the main page, the radio keeps playing; "back" (link or browser button)
   closes it.
-- **No zapping here** — protection list for artists (config page, default:
-  off, pre-filled with Queen and Freddie Mercury, one per line). If the
+- **No zapping here** — the protection keeps the station on when the presenter
+  feels the need to talk over the song. Protection list for artists (config
+  page, default: off, pre-filled with Queen and Freddie Mercury, one per
+  line). If the
   station reports one of them, there is no switching on moderation, known
   jingles or the German-song skip; the ZAP! button and the dead-station
   watchdogs still work. The whole name is compared case-insensitively, also
@@ -2579,6 +2617,7 @@ beyond the debug signing (see above).
 | `python/now_playing.py` | Station titles: reads BOB/R.SH streams itself, short ICY query for all others |
 | `python/song_info.py` | Album and release year for the current song (MusicBrainz) |
 | `python/protection.py` | Artist protection list: name matching, expiry, background title polling |
+| `scripts/titel_check.py` | Checks which active stations send usable title data |
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |
 | `python/ad_skip_prebuffer.py` | Background VAD detector for the post-news-break ad-skip prebuffer |
 | `python/fingerprint.py` | Audio fingerprinting (constellation-map hashing) in SQLite |

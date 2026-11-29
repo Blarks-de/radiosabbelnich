@@ -97,6 +97,8 @@ Details und Abwägung in `android-app/SESSION.md`.
   Das Release-Badge am Kopf der `README.md` (beide Sprachteile, statisches
   shields.io-Badge) trägt dieselbe Version samt Datum/Uhrzeit und wird bei
   jedem Bump mitgezogen.
+  Ebenso der Abschnitt "Neu"/"What's new" direkt über der Einleitung (beide
+  Sprachteile): 1-3 Zeilen zu den letzten Änderungen mit Version und Datum.
 
 ## Betrieb und Deployment
 

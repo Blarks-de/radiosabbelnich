@@ -8,12 +8,14 @@ now_playing.py — "Was läuft gerade?" laut Sender-Metadaten.
 
 Zwei Wege:
 
-- RADIO BOB! und R.SH (Regiocast): Die Titel stehen im ICY-StreamTitle, aber
-  erst ab dem ersten Songwechsel nach dem Verbinden -- der erste Block nennt
-  nur den Sendernamen, eine kurze Abfrage sieht deshalb nie einen Titel.
-  stream_source.py liest diese Streams darum selbst (feed()) und reicht nur
-  das Audio an ffmpeg weiter: Ton und Titel kommen aus DERSELBEN Verbindung.
-- Alle anderen: kurze eigene Abfrage des ersten ICY-Blocks (current_icy()).
+- Normalfall: stream_source.py holt den Stream selbst (feed()), trennt die
+  ICY-Titel ab und reicht nur das Audio an ffmpeg weiter: Ton und Titel kommen
+  aus DERSELBEN Verbindung. Nötig, weil viele Sender (RADIO BOB!, R.SH,
+  ANTENNE BAYERN, 80s80s ...) direkt nach dem Verbinden nur ihren Namen senden
+  und den Song erst danach -- eine kurze Abfrage sieht dort nie einen.
+- Notweg: Kann Python den Stream nicht selbst lesen (Playlist/HLS,
+  Verbindungsfehler, eigenwilliger Server), liest ffmpeg wie früher direkt von
+  der Adresse, und die Titel holt eine kurze eigene Abfrage (current_icy()).
 
 Die BOB-Titelschnittstelle (flow.json) liefert nur noch die Songdauer. Als
 Quelle für "läuft gerade" taugt sie nicht: gemessen am 2026-11-29 eilt sie dem
@@ -21,6 +23,7 @@ Ton einer frischen Verbindung um 47 s (Best of Rock) bzw. 75 s (bob-live)
 voraus, nach zwei Stunden um bis zu 120 s.
 """
 
+import http.client
 import json
 import re
 import threading
@@ -33,14 +36,19 @@ from dataclasses import dataclass, replace
 CACHE_TTL = 15.0
 USER_AGENT = "RadioSabbelNich/1.0"
 
-# Server, deren ICY-StreamTitle erst im laufenden Stream echte Titel trägt.
-STREAM_TITLE_HOSTS = ("streams.radiobob.de", "streams.rsh.de")
+# Server, bei denen "Interpret - Titel" verlässlich ist. Bei allen anderen
+# bleibt die Reihenfolge offen (NDR sendet "Titel - Interpret").
+ORDER_CERTAIN_HOSTS = ("streams.radiobob.de", "streams.rsh.de")
+# Das sind keine Audiodaten -- solche Adressen löst nur ffmpeg selbst auf.
+PLAYLIST_SUFFIXES = (".m3u8", ".m3u", ".pls", ".mpd", ".xspf", ".asx")
+PLAYLIST_TYPES = ("mpegurl", "scpls", "dash+xml", "xspf", "ms-asf", "text/", "xml")
+
 # "Echter Song" statt Sendername/Werbung: verworfen wird NUR bei eindeutigen
 # Zeichen. Einzelne Wörter wie "Radio", "Live" oder "Hit" sperren nichts
 # ("Queen - Radio Ga Ga", "Live - I Alone" sind Songs). Namen und Slogans
 # zählen nur, wenn ein Teil (oder der ganze Text) vollständig daraus besteht.
 STATION_NAMES = ("radio bob", "r.sh")
-SLOGANS = ("leading britain's conversation",)
+SLOGANS = ("leading britain's conversation", "regiotrailer", "ndr 1 welle nord")
 AD_PHRASES = ("jetzt einschalten", "jetzt reinhören", "die besten hits", "die beste musik",
               "hol dir die app", "jetzt app laden")
 _CONTACT_RE = re.compile(
@@ -90,10 +98,10 @@ _BOB_URL_RE = re.compile(r"//streams\.radiobob\.de/([^/?]+)")
 @dataclass(frozen=True)
 class Song:
     text: str                       # fertige Anzeigezeile
-    source: str                     # "stream" (aus der Audio-Verbindung) | "icy"
-    artist: str | None = None       # nur bei "stream"
+    source: str                     # "stream": Reihenfolge verlässlich | "icy": offen
+    artist: str | None = None       # erster Teil von "A - B"
     title: str | None = None
-    starts_at: float | None = None  # Unix-Zeit des Titelwechsels im Stream
+    starts_at: float | None = None  # Unix-Zeit des ersten Auftauchens
     ends_at: float | None = None
     duration_known: bool = False    # ends_at stammt aus der echten Songdauer
 
@@ -101,8 +109,14 @@ class Song:
         return self.ends_at is None or now < self.ends_at
 
 
-def has_stream_titles(url: str) -> bool:
-    return urllib.parse.urlsplit(url or "").hostname in STREAM_TITLE_HOSTS
+def order_certain(url: str) -> bool:
+    return urllib.parse.urlsplit(url or "").hostname in ORDER_CERTAIN_HOSTS
+
+
+def can_feed(url: str) -> bool:
+    """Ob stream_source.py versuchen soll, diese Adresse selbst zu lesen."""
+    parts = urllib.parse.urlsplit(url or "")
+    return parts.scheme in ("http", "https") and not parts.path.lower().endswith(PLAYLIST_SUFFIXES)
 
 
 def bob_station_id(url: str) -> int | None:
@@ -125,18 +139,27 @@ def split_song_title(raw: str | None, names=()) -> tuple[str, str] | None:
     lower = raw.casefold()
     if _CONTACT_RE.search(raw) or any(p in lower for p in AD_PHRASES):
         return None
+    # Ein Trennstrich mitten in einer Klammer: interne Kennung, kein Song
+    # ("WOE Image TR05.1 REGIO (Interpret - Titel) OHNE" vom NDR).
+    if any(part.count("(") != part.count(")") for part in (first, second)):
+        return None
     blocked = {_norm(n) for n in (*names, *STATION_NAMES, *SLOGANS)} - {""}
     if blocked & {_norm(first), _norm(second), _norm(raw)}:
         return None
     return first, second
 
 
-def song_from_stream_title(raw: str | None, icy_name: str | None, now: float) -> Song | None:
+def song_from_stream_title(raw: str | None, icy_name: str | None, now: float,
+                           certain: bool = True) -> Song | None:
+    """Song aus einem StreamTitle der Audio-Verbindung. Nur bei verlässlichen
+    Sendern verfällt die Anzeige nach MAX_TITLE_SECONDS: die anderen ersetzen
+    den Titel selbst durch Sendertexte, und lange Stücke sollen stehen bleiben."""
     parts = split_song_title(raw, (icy_name,))
     if not parts:
         return None
     artist, title = parts
-    return Song(f"{artist} - {title}", "stream", artist, title, now, now + MAX_TITLE_SECONDS)
+    return Song(f"{artist} - {title}", "stream" if certain else "icy", artist, title, now,
+                now + MAX_TITLE_SECONDS if certain else None)
 
 
 def bob_duration(data, title: str) -> float | None:
@@ -183,7 +206,11 @@ def _read_exact(resp, n: int) -> bytes:
 
 def _stream_title(meta: bytes) -> str | None:
     # Bis "';" statt bis zum nächsten Hochkomma: "Guns N' Roses".
-    match = re.search(r"StreamTitle='(.*?)';", meta.decode("utf-8", errors="replace"))
+    try:
+        text = meta.decode("utf-8")
+    except UnicodeDecodeError:
+        text = meta.decode("latin-1")  # ältere Server
+    match = re.search(r"StreamTitle='(.*?)';", text)
     title = match.group(1).strip() if match else None
     return title or None
 
@@ -207,18 +234,26 @@ def demux(resp, metaint: int, write, on_title, stopped) -> None:
                 on_title(title)
 
 
-def feed(url: str, pipe, on_title, stopped) -> None:
+def feed(url: str, pipe, on_title, stopped, on_fallback) -> None:
     """Holt den Stream selbst und schreibt das Audio in `pipe` (ffmpegs stdin).
     on_title(raw, icy_name) bei jedem Titelwechsel. Schließt `pipe` am Ende --
-    ffmpeg läuft dann leer, und der Watchdog verbindet wie gewohnt neu."""
+    ffmpeg läuft dann leer, und der Watchdog verbindet wie gewohnt neu.
+    Kam noch gar kein Audio an (Fehler oder Playlist), wird vorher
+    on_fallback() gerufen: dann soll ffmpeg die Adresse selbst lesen."""
     req = urllib.request.Request(url, headers={"Icy-MetaData": "1", "User-Agent": USER_AGENT})
+    delivered = False
 
     def write(data: bytes):
+        nonlocal delivered
         pipe.write(data)
         pipe.flush()
+        delivered = True
 
     try:
         with urllib.request.urlopen(req, timeout=FEED_TIMEOUT) as resp:
+            content_type = (resp.headers.get("content-type") or "").lower()
+            if any(t in content_type for t in PLAYLIST_TYPES):
+                return
             metaint = int(resp.headers.get("icy-metaint") or 0)
             icy_name = resp.headers.get("icy-name")
             if metaint > 0:
@@ -229,9 +264,11 @@ def feed(url: str, pipe, on_title, stopped) -> None:
                     if not data:
                         break
                     write(data)
-    except (urllib.error.URLError, OSError, ValueError):
-        pass  # auch BrokenPipe: ffmpeg wurde beendet
+    except (OSError, ValueError, http.client.HTTPException):
+        pass  # auch BrokenPipe (ffmpeg beendet) und "ICY 200 OK"-Server
     finally:
+        if not delivered and not stopped():
+            on_fallback()
         try:
             pipe.close()
         except OSError:
@@ -261,7 +298,7 @@ def fetch_icy_title(url: str, timeout: float = 3) -> tuple[str | None, str | Non
             if meta_len == 0:
                 return None, icy_name
             meta = _read_exact(resp, meta_len)
-    except (urllib.error.URLError, OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return None, None
     return _stream_title(meta), icy_name
 
@@ -274,9 +311,9 @@ _lock = threading.Lock()
 
 
 def current_icy(station: dict, timeout: float = 3) -> tuple[str | None, Song | None]:
-    """Für Sender OHNE Titel in der Audio-Verbindung (sonst has_stream_titles()):
-    (roher Radiotext, geprüfter Song). Der Rohtext ist reine Anzeige."""
-    if not station or has_stream_titles(station["url"]):
+    """Notweg für Quellen, die ffmpeg direkt liest: (roher Radiotext, geprüfter
+    Song). Der Rohtext ist reine Anzeige."""
+    if not station:
         return None, None
     key = (station["id"], station["url"])
     now = time.time()
