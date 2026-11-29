@@ -215,6 +215,7 @@ class SwitcherState:
         self._music_skip_requested = None  # +1/-1 oder None
         self._stt_filter_cfg = dict(settings_store.DEFAULTS["stt_filter"])
         self._song_recognition_cfg = dict(settings_store.DEFAULTS["song_recognition"])
+        self._artist_protection_cfg = dict(settings_store.DEFAULTS["artist_protection"])
         self._stt_status = {"engine": None, "available": False, "error": None}
         self._stt_language_status = {}  # lang -> Fehlertext|None, siehe set_stt_language_status()
         self._calibration = None  # {"language", "stage", "speech_samples", "music_samples"} oder None
@@ -254,6 +255,7 @@ class SwitcherState:
             self._news_break_cfg = settings["news_break"]
             self._stt_filter_cfg = settings["stt_filter"]
             self._song_recognition_cfg = settings["song_recognition"]
+            self._artist_protection_cfg = settings["artist_protection"]
             # Nur der Startwert -- danach ist der Hauptloop über set_mode()
             # (NACH dem echten Übergang) die alleinige Quelle für _mode zur
             # Laufzeit. reload() läuft ohnehin nur im radio-Zweig
@@ -311,6 +313,11 @@ class SwitcherState:
     def song_recognition_cfg(self) -> dict:
         with self._lock:
             return dict(self._song_recognition_cfg)
+
+    @property
+    def artist_protection_cfg(self) -> dict:
+        with self._lock:
+            return dict(self._artist_protection_cfg)
 
     @property
     def active_stations(self) -> list:
@@ -1591,6 +1598,10 @@ _PAGE_HTML = """<!doctype html>
     #now-playing-box { background: #2a2a2a; }
     #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle { color: #aaa; }
   }
+  .config-frame {
+    position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000;
+    background: Canvas;
+  }
   .modal-overlay {
     position: fixed; inset: 0; background: #0009; display: flex;
     align-items: center; justify-content: center; padding: 1rem; z-index: 10;
@@ -2616,6 +2627,33 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+
+// Config-Seite als Fenster ÜBER dieser Seite öffnen: ein echter Seitenwechsel
+// würde das <audio>-Element entladen, das Radio verstummte. Der Eintrag im
+// Verlauf sorgt dafür, dass auch die Zurück-Taste (Handy) nur das Fenster
+// schließt.
+let configFrame = null;
+function removeConfigFrame() {
+  if (!configFrame) return;
+  configFrame.remove();
+  configFrame = null;
+  document.body.style.overflow = '';
+  refresh();
+}
+window.closeConfig = () => history.back();
+window.addEventListener('popstate', removeConfigFrame);
+document.querySelector('.gear-link').addEventListener('click', (ev) => {
+  if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;  // "in neuem Tab" bleibt
+  ev.preventDefault();
+  if (configFrame) return;
+  configFrame = document.createElement('iframe');
+  configFrame.className = 'config-frame';
+  configFrame.src = '/config';
+  configFrame.title = 'Config';
+  document.body.appendChild(configFrame);
+  document.body.style.overflow = 'hidden';
+  history.pushState({config: true}, '');
+});
 </script>
 </body>
 </html>
@@ -3546,6 +3584,19 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <label><span data-i18n="cfg_buffer_count_label">Anzahl vorausgepufferter Sender</span>
     <input type="number" id="settings-count" min="0" max="20" step="1" required>
   </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+
+<h2 data-i18n="cfg_protect_heading">🛡 Hier wird nicht gezappt</h2>
+<form id="protect-form">
+  <p class="hint" data-i18n="cfg_protect_hint">Läuft laut Sender gerade einer dieser Interpreten, wird nicht automatisch weitergeschaltet. Der ZAPPEN!-Knopf wirkt immer.</p>
+  <label class="checkbox">
+    <input type="checkbox" id="protect-enabled"> <span data-i18n="cfg_protect_checkbox">Schutzliste aktiv</span>
+  </label>
+  <label for="protect-artists" data-i18n="cfg_protect_artists_label">Interpreten, einer pro Zeile</label>
+  <textarea id="protect-artists" rows="5" style="width:100%; box-sizing:border-box"></textarea>
+  <label for="protect-max-minutes" data-i18n="cfg_protect_minutes_label">Höchstdauer in Minuten, wenn die Songlänge unbekannt ist</label>
+  <input type="number" id="protect-max-minutes" min="1" max="30" step="1">
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
 
@@ -4610,6 +4661,11 @@ async function loadSettings() {
     renderStationsList();  // Sprache-Dropdown pro Sender braucht lastSttCfg.languages, siehe dort
     if (!voskDownloadPolling) loadVoskCatalog();  // während eines laufenden Downloads nicht überschreiben
 
+    const protection = settings.artist_protection || {};
+    document.getElementById('protect-enabled').checked = !!protection.enabled;
+    document.getElementById('protect-artists').value = (protection.artists || []).join('\\n');
+    document.getElementById('protect-max-minutes').value = protection.max_minutes ?? 5;
+
     const songRecognition = settings.song_recognition || {};
     document.getElementById('song-skip-german-enabled').checked = !!songRecognition.skip_german_enabled;
     document.getElementById('song-auto-language-enabled').checked = !!songRecognition.auto_language_detect_enabled;
@@ -4708,6 +4764,24 @@ document.getElementById('update-check-form').addEventListener('submit', async (e
       body: JSON.stringify({update_check_enabled}),
     });
     showMsg(t('cfg_update_check_saved'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+});
+
+document.getElementById('protect-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await api('/api/config/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        artist_protection_enabled: document.getElementById('protect-enabled').checked,
+        artist_protection_artists: document.getElementById('protect-artists').value,
+        artist_protection_max_minutes: parseInt(document.getElementById('protect-max-minutes').value, 10),
+      }),
+    });
+    showMsg(t('cfg_protect_saved'), false);
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -5358,6 +5432,16 @@ setInterval(pollCalibration, 2000);
   document.getElementById('update-banner-link').href = d.changelog_url;
   document.getElementById('update-banner').style.display = 'block';
 })();
+
+// Läuft diese Seite als Fenster über dem Player (siehe dort), schließen die
+// "zurück"-Links nur das Fenster, statt den Player ins Fenster zu laden.
+if (window.parent !== window && window.parent.closeConfig) {
+  document.addEventListener('click', (ev) => {
+    if (!ev.target.closest('a[href="/"]')) return;
+    ev.preventDefault();
+    window.parent.closeConfig();
+  });
+}
 </script>
 </body>
 </html>
@@ -5747,6 +5831,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     song_recognition_auto_language_min_confidence=payload.get(
                         "song_recognition_auto_language_min_confidence"),
                     update_check_enabled=payload.get("update_check_enabled"),
+                    artist_protection_enabled=payload.get("artist_protection_enabled"),
+                    artist_protection_artists=payload.get("artist_protection_artists"),
+                    artist_protection_max_minutes=payload.get("artist_protection_max_minutes"),
                     night_scan_enabled=payload.get("night_scan_enabled"),
                     night_scan_enabled_hours=(
                         payload["night_scan_enabled_hours"]

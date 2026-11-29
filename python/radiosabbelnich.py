@@ -61,6 +61,8 @@ import logging_setup
 import music_library
 import music_scan
 import news_break
+import now_playing
+import protection
 import settings_store
 import song_fingerprint
 import stt_filter
@@ -947,6 +949,39 @@ def main():
         quick_forward()
         return "fresh"
 
+    # Interpreten-Schutzliste ("hier wird nicht gezappt", protection.py).
+    # BOB/R.SH liefern den Titel mit der Quelle (source.song), alle anderen
+    # fragt der Watcher im Hintergrund ab -- hier wird nur gelesen.
+    icy_watcher = protection.IcyWatcher()
+    protect_logged = set()  # eine Logzeile pro verhindertem Zap, nicht pro Fenster
+
+    def log_protection_state():
+        cfg = state.artist_protection_cfg
+        if cfg["enabled"] and cfg["artists"]:
+            log.info("🛡 Schutzliste: aktiv (%s; ohne bekannte Songdauer höchstens %d min)",
+                     ", ".join(cfg["artists"]), cfg["max_minutes"])
+        else:
+            log.info("🛡 Schutzliste: inaktiv%s", "" if not cfg["enabled"] else " (Liste leer)")
+
+    def protected_artist():
+        """(Eintrag, Song), falls jetzt nicht automatisch gezappt werden darf.
+        Während der Nachrichten-Pause nie -- die ist kein Zappen."""
+        if news_break_active:
+            return None
+        song = (source.song if now_playing.has_stream_titles(current["url"])
+                else icy_watcher.song(current["id"]))
+        name = protection.check(song, state.artist_protection_cfg, time.time())
+        return (name, song) if name else None
+
+    def log_prevented(reason: str, hit):
+        key = (reason, current["id"], hit[1].text)
+        if key not in protect_logged:
+            protect_logged.add(key)
+            log.info("🛡 Nicht gezappt (%s): geschützter Interpret '%s' auf '%s' (%s).",
+                     reason, hit[0], current["name"], hit[1].text)
+
+    log_protection_state()
+
     speech_streak = 0
     last_switch_time = 0.0
     speech_buffer = []       # sammelt PCM-Chunks des aktuellen Sprache-Laufs
@@ -1495,7 +1530,10 @@ def main():
                 # Config-Seite geändert -> beides neu laden
                 prev_prebuffer_settings = (state.prebuffer_seconds, state.prebuffer_count)
                 prev_stt_cfg = state.stt_filter_cfg
+                prev_protection = state.artist_protection_cfg
                 state.reload()
+                if state.artist_protection_cfg != prev_protection:
+                    log_protection_state()
                 new_stt_cfg = state.stt_filter_cfg
                 # Nur bei Änderung an Engine-relevanten Feldern tatsächlich
                 # neu laden -- Schwellwert/Intervall/Verknüpfung/
@@ -1782,6 +1820,9 @@ def main():
             if not news_break_active:
                 state.set_stream_song(current["id"], source.song, source.radio_text)
 
+            icy_watcher.watch(current if state.artist_protection_cfg["enabled"]
+                              and not news_break_active else None)
+
             # push_and_drain() statt write_audio(): normalerweise (primed)
             # geht pcm/pcm_stereo NUR in die Playout-Deque, ausgegeben wird
             # das ältere Fenster vom Deque-Kopf -- die Klassifikation
@@ -1897,9 +1938,13 @@ def main():
                 # Schwelle FINGERPRINT_TRIGGER_SECONDS=2, oft niedriger als
                 # speech_gate_streak) den Streak fast immer zuerst
                 # zurücksetzen, bevor das Gate ihn je sieht.
+                # Bei geschütztem Interpreten auch NICHT in die Jingle-DB
+                # schauen: match_or_learn() würde einen als Sprache verkannten
+                # Songausschnitt sonst als Werbung lernen.
                 if (fp_db and not fp_checked_this_run
                         and speech_streak >= FINGERPRINT_TRIGGER_SECONDS
-                        and not speech_gate_active):
+                        and not speech_gate_active
+                        and not protected_artist()):
                     fp_checked_this_run = True
                     combined = np.concatenate(speech_buffer)
                     match = fp_db.match_or_learn(combined, SAMPLE_RATE, current["name"])
@@ -1929,6 +1974,7 @@ def main():
                 speech_streak = 0
                 speech_buffer = []
                 fp_checked_this_run = False
+                protect_logged.clear()
 
                 # Song-Erkennung Phase 1 (siehe ARCHITECTURE.md): läuft nur
                 # bei label == "music" (dieser else-Zweig) UND nur im
@@ -1967,8 +2013,13 @@ def main():
                     if song_cfg.get("skip_german_enabled"):
                         recognized = song_recognizer.get_current_song()
                         if recognized and recognized.get("is_german"):
-                            do_switch("Deutschsprachiger Song übersprungen")
-                            continue
+                            hit = protected_artist()
+                            if not hit:
+                                do_switch("Deutschsprachiger Song übersprungen")
+                                continue
+                            # protect_logged wird in jedem Musikfenster geleert,
+                            # deshalb hier nur auf DEBUG.
+                            log.debug("🛡 Nicht gezappt (Deutsch-Skip): '%s' (%s).", hit[0], hit[1].text)
 
             # "and not speech_gate_active": gleicher Grund wie beim
             # Fingerprint-Check oben -- während des engen Sprache-Gate-
@@ -1980,7 +2031,11 @@ def main():
                 speech_streak = 0
                 speech_buffer = []
                 fp_checked_this_run = False
-                do_switch("Moderation erkannt")
+                hit = protected_artist()
+                if hit:
+                    log_prevented("Moderation erkannt", hit)
+                else:
+                    do_switch("Moderation erkannt")
 
     except KeyboardInterrupt:
         log.info("Beende.")

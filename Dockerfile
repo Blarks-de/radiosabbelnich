@@ -69,6 +69,7 @@ COPY python/fingerprint.py .
 COPY python/song_fingerprint.py .
 COPY python/now_playing.py .
 COPY python/song_info.py .
+COPY python/protection.py .
 COPY python/speech_detector.py .
 COPY python/ad_skip_prebuffer.py .
 COPY python/webui.py .

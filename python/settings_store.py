@@ -184,6 +184,14 @@ DEFAULTS = {
     # kostet im Gegensatz zu STT/Fingerprinting/Song-Erkennung keine
     # laufende CPU/RAM, nur alle 24h ein einzelner HTTP-GET -- bewusste
     # Ausnahme, siehe README.md/ARCHITECTURE.md.
+    # Interpreten-Schutzliste ("hier wird nicht gezappt", siehe
+    # python/protection.py). Default AUS wie jedes neue Feature.
+    "artist_protection": {
+        "enabled": False,
+        "artists": ["Queen", "Freddie Mercury"],
+        # So lange schützt ein Titel höchstens, wenn die Songdauer unbekannt ist.
+        "max_minutes": 5,
+    },
     "update_check": {
         "enabled": True,
         "last_checked_at": None,          # Unix-Timestamp, None = noch nie geprüft
@@ -292,6 +300,7 @@ def _defaults_copy() -> dict:
             "music_library": dict(DEFAULTS["music_library"]),
             "stt_filter": copy.deepcopy(DEFAULTS["stt_filter"]),
             "song_recognition": dict(DEFAULTS["song_recognition"]),
+            "artist_protection": copy.deepcopy(DEFAULTS["artist_protection"]),
             "update_check": dict(DEFAULTS["update_check"]),
             "night_scan": copy.deepcopy(DEFAULTS["night_scan"])}
 
@@ -368,6 +377,10 @@ def _read_raw() -> dict:
             merged["song_recognition"].update(
                 {kk: vv for kk, vv in v.items() if kk in DEFAULTS["song_recognition"]}
             )
+        elif k == "artist_protection" and isinstance(v, dict):
+            merged["artist_protection"].update(
+                {kk: vv for kk, vv in v.items() if kk in DEFAULTS["artist_protection"]}
+            )
         elif k == "update_check" and isinstance(v, dict):
             # Gleiches Muster wie "song_recognition" direkt oben: ein
             # settings.json von vor diesem Feature funktioniert dadurch
@@ -421,6 +434,8 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            song_recognition_auto_language_whisper_model_size=None,
            song_recognition_auto_language_min_confidence=None,
            update_check_enabled=None,
+           artist_protection_enabled=None, artist_protection_artists=None,
+           artist_protection_max_minutes=None,
            night_scan_enabled=None, night_scan_enabled_hours=UNSET,
            night_scan_whisper_model_size=None,
            night_scan_capture_timeout_seconds=None,
@@ -650,6 +665,31 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
             if not (lo <= song_recognition_auto_language_min_confidence <= hi):
                 raise ValueError(f"song_recognition_auto_language_min_confidence muss zwischen {lo} und {hi} liegen.")
             sr["auto_language_min_confidence"] = song_recognition_auto_language_min_confidence
+
+        ap = data["artist_protection"]
+        if artist_protection_enabled is not None:
+            ap["enabled"] = bool(artist_protection_enabled)
+        if artist_protection_artists is not None:
+            # Eine Zeile pro Interpret -- Kommas kommen in Namen vor.
+            raw = (artist_protection_artists.split("\n")
+                   if isinstance(artist_protection_artists, str) else artist_protection_artists)
+            if not isinstance(raw, list):
+                raise ValueError("artist_protection_artists muss eine Liste oder ein Text sein.")
+            unique = {}
+            for name in (str(n).strip() for n in raw):
+                if name:
+                    unique.setdefault(name.casefold(), name[:100])
+            if len(unique) > 200:
+                raise ValueError("Höchstens 200 geschützte Interpreten.")
+            ap["artists"] = list(unique.values())
+        if artist_protection_max_minutes is not None:
+            try:
+                minutes = int(artist_protection_max_minutes)
+            except (TypeError, ValueError):
+                raise ValueError("artist_protection_max_minutes muss eine Zahl sein.")
+            if not 1 <= minutes <= 30:
+                raise ValueError("artist_protection_max_minutes muss zwischen 1 und 30 liegen.")
+            ap["max_minutes"] = minutes
 
         if update_check_enabled is not None:
             data["update_check"]["enabled"] = bool(update_check_enabled)

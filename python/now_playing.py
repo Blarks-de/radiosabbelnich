@@ -95,6 +95,7 @@ class Song:
     title: str | None = None
     starts_at: float | None = None  # Unix-Zeit des Titelwechsels im Stream
     ends_at: float | None = None
+    duration_known: bool = False    # ends_at stammt aus der echten Songdauer
 
     def is_running(self, now: float) -> bool:
         return self.ends_at is None or now < self.ends_at
@@ -166,7 +167,8 @@ def with_duration(url: str, song: Song, timeout: float = 5) -> Song:
     duration = bob_duration(_get_json(BOB_URL.format(station_id=station_id), timeout), song.title)
     if duration is None:
         return song
-    return replace(song, ends_at=song.starts_at + duration + END_TOLERANCE_SECONDS)
+    return replace(song, ends_at=song.starts_at + duration + END_TOLERANCE_SECONDS,
+                   duration_known=True)
 
 
 def _read_exact(resp, n: int) -> bytes:

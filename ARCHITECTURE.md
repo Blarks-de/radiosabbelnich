@@ -10,6 +10,7 @@
 - [Fingerprinting](#fingerprinting)
 - [Sender-Titel (now_playing.py)](#sender-titel-now_playingpy)
 - [Album und Jahr (song_info.py)](#album-und-jahr-song_infopy)
+- [Interpreten-Schutzliste (protection.py)](#interpreten-schutzliste-protectionpy)
 - [Song-Erkennung (song_fingerprint.py)](#song-erkennung-song_fingerprintpy)
 - [Logging](#logging)
 - [Sender-Import](#sender-import)
@@ -350,6 +351,35 @@ MusicBrainz weist unter Last viele Suchen mit 503 ab (21 von 32 am
 nach Aufgabe 5 Minuten Ruhe. Albumregel: frühestes offizielles Studioalbum,
 keine Zukunftsdaten, höchstens 8 Jahre nach der Erstveröffentlichung, sonst nur
 das Jahr. Bei "Titel - Interpret"-Sendern wird auch die Gegenrichtung probiert.
+
+## Interpreten-Schutzliste (protection.py)
+
+```mermaid
+flowchart TD
+  T[Zap-Auslöser: Moderation / Jingle / Deutsch-Skip] --> P{geschützter Interpret<br/>laut Sender?}
+  P -- ja --> B[bleiben, eine Logzeile]
+  P -- nein/keine Daten --> S[do_switch]
+  K[ZAPPEN-Knopf, Watchdogs] --> S
+  ST[source.song: BOB/R.SH] --> P
+  W[IcyWatcher-Thread: andere Sender] --> P
+```
+
+**Invarianten**: Der Hauptloop liest nur Zwischengespeichertes und wartet nie
+auf das Netz. Gelesen wird `now_playing.Song`, nie der Rohtext. Bei Schutz
+wird auch die Jingle-DB NICHT befragt, weil `match_or_learn()` einen als
+Sprache verkannten Songausschnitt als Werbung lernen würde. Die
+Nachrichten-Pause blockiert die Liste nicht (kein Zappen).
+
+**Verfall**: mit Songdauer (BOB) bis Songende, sonst `max_minutes` ab dem ersten
+Auftauchen. Der Watcher merkt sich das Auftauchen je Sender, ein stehender
+Titel wird durch Zurückschalten nicht wieder frisch.
+
+**Grenzen**: Nach dem Wechsel auf einen Sender mit Kurzabfrage ist der Titel
+erst nach der ersten Antwort bekannt; bis dahin wird normal gezappt. Die
+Kandidatensuche von `do_switch()` selbst berücksichtigt die Liste nicht (ein
+Sender mit Sprache wird übersprungen, auch wenn dort ein geschützter Song
+läuft). Bei Sendern mit offener Reihenfolge zählt auch der Titelteil, ein Song
+namens "Queen" schützt dort also ebenfalls.
 
 ## Song-Erkennung (song_fingerprint.py)
 

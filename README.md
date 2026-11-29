@@ -76,7 +76,7 @@
 - [License](#license)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.5.0%20%C2%B7%202026-11-29%2017:15%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.6.0%20%C2%B7%202026-11-29%2017:43%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -937,6 +937,19 @@ Erreichbar unter `http://<host>:5000/`:
   Verbindung wie der Ton; der Titel verschwindet nach Songende (BOB) bzw.
   spätestens nach 5 Minuten. Titel aus dem Fingerprint-Cache, von AcoustID
   oder manuell vergebene werden in dieser Box vorerst nicht angezeigt.
+- **Config ohne Unterbrechung** — ⚙ öffnet die Config-Seite als Fenster
+  über der Hauptseite, das Radio spielt weiter; "zurück" (Link oder
+  Browser-Taste) schließt das Fenster.
+- **Hier wird nicht gezappt** — Schutzliste für Interpreten (Config-Seite,
+  Standard: aus, vorbelegt mit Queen und Freddie Mercury, einer pro Zeile).
+  Läuft laut Sender einer davon, wird bei Moderation, bekanntem Jingle und
+  Deutsch-Skip nicht weitergeschaltet; der ZAPPEN!-Knopf und die
+  Watchdogs für tote Sender wirken weiter. Verglichen wird der ganze Name
+  ohne Groß-/Kleinschreibung, auch einzeln bei "&", "feat.", "ft.", ",",
+  "/", ";" und " + " ("Queens of the Stone Age" ist nicht "Queen"). Ein
+  Titel schützt bis zum Songende, bei unbekannter Länge höchstens so lange
+  wie eingestellt (1–30 Minuten, Vorgabe 5). Ohne Sender-Daten wird normal
+  gezappt.
 - **Album und Jahr** — hinter dem Titel stehen, sofern auffindbar,
   Originalalbum und Erscheinungsjahr (oder nur das Jahr). Dafür gehen Interpret und Titel an
   [MusicBrainz](https://musicbrainz.org/); abgefragt wird nur, solange jemand
@@ -1107,6 +1120,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/stream_source.py` | ffmpeg-Wrapper (Mono-Analyse- + Stereo-Playback-Pipe aus einer Quelle) |
 | `python/now_playing.py` | Sender-Titel: liest BOB/R.SH-Streams selbst mit, kurze ICY-Abfrage für alle anderen |
 | `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (MusicBrainz) |
+| `python/protection.py` | Interpreten-Schutzliste: Namensvergleich, Verfall, Titelabfrage im Hintergrund |
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
 | `python/ad_skip_prebuffer.py` | Hintergrund-VAD-Detector fürs Werbeblock-Vorbuffering nach der Nachrichten-Pause |
 | `python/fingerprint.py` | Audio-Fingerprinting (Constellation-Map-Hashing) in SQLite |
@@ -1563,7 +1577,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.5.0%20%C2%B7%202026-11-29%2017:15%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.6.0%20%C2%B7%202026-11-29%2017:43%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2386,6 +2400,18 @@ Reachable at `http://<host>:5000/`:
   the audio; the title disappears after the song ends (BOB) or after 5
   minutes at the latest. Titles from the fingerprint cache, AcoustID or
   manual naming are not shown in this box for now.
+- **Config without interruption** — ⚙ opens the config page as an overlay on
+  the main page, the radio keeps playing; "back" (link or browser button)
+  closes it.
+- **No zapping here** — protection list for artists (config page, default:
+  off, pre-filled with Queen and Freddie Mercury, one per line). If the
+  station reports one of them, there is no switching on moderation, known
+  jingles or the German-song skip; the ZAP! button and the dead-station
+  watchdogs still work. The whole name is compared case-insensitively, also
+  per artist around "&", "feat.", "ft.", ",", "/", ";" and " + " ("Queens of
+  the Stone Age" is not "Queen"). A title protects until the song ends, or,
+  if its length is unknown, for the configured maximum (1–30 minutes,
+  default 5). Without station data, zapping works as usual.
 - **Album and year** — appended to the title, if found: original album and release year
   (or the year only). For this, artist and title are sent to
   [MusicBrainz](https://musicbrainz.org/); queries only happen while someone
@@ -2552,6 +2578,7 @@ beyond the debug signing (see above).
 | `python/stream_source.py` | ffmpeg wrapper (mono analysis + stereo playback pipe from one source) |
 | `python/now_playing.py` | Station titles: reads BOB/R.SH streams itself, short ICY query for all others |
 | `python/song_info.py` | Album and release year for the current song (MusicBrainz) |
+| `python/protection.py` | Artist protection list: name matching, expiry, background title polling |
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |
 | `python/ad_skip_prebuffer.py` | Background VAD detector for the post-news-break ad-skip prebuffer |
 | `python/fingerprint.py` | Audio fingerprinting (constellation-map hashing) in SQLite |

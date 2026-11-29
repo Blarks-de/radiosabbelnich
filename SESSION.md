@@ -10817,3 +10817,26 @@ keine Speicherung in der Datenbank.
 Sender" entfernt (störte optisch); `now_playing`/Quelle im Status unverändert.
 Außerdem stehen Album und Jahr jetzt in derselben Zeile hinter dem Titel
 statt darunter (Nutzerwunsch).
+
+## 2026-11-29 — v1.6.0: Interpreten-Schutzliste
+
+**Auslöser**: Nutzerwunsch (Phase 2): bei bestimmten Interpreten nicht zappen.
+
+**Umsetzung**: `protection.py`, Einstellungen `artist_protection` (Default aus,
+Queen/Freddie Mercury, 5 min), Abschnitt auf der Config-Seite, Prüfung vor
+Moderation-, Jingle- und Deutsch-Skip-Zap. Gegenüber der Planung zusätzlich
+" + " als Trenner ("Queen + Adam Lambert") und kein Jingle-Lernen während des
+Schutzes. Der geplante BOB-Zeitversatz entfällt, seit der Titel aus der
+Audioverbindung kommt.
+
+**Verifiziert**: Unit-Tests (Namensvergleich inkl. "Queens of the Stone Age",
+Verfall, Watcher, Einstellungen), ruff, Build. Testcontainer mit echtem
+Wortprogramm und per Hilfsserver gesetztem Titel: "Queen - Innuendo" ->
+"Nicht gezappt", nach 1 min Höchstdauer gezappt; ZAPPEN-Knopf wirkt;
+"Queens of the Stone Age" schützt nicht; Speichern/Logzeilen aktiv/inaktiv.
+Nicht live an einem echten Queen-Song bei BOB beobachtet.
+
+**Nachtrag (Nutzerwunsch)**: ⚙ lädt die Config-Seite in ein iframe über der
+Hauptseite, damit das `<audio>`-Element nicht entladen wird. Zurück-Links und
+Browser-Zurück schließen es. Seitenskripte mit `node --check` geprüft, das
+Verhalten selbst nicht in einem Browser. Musikseite ("Pfad ändern") unverändert.
