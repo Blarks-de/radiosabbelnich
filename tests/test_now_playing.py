@@ -68,9 +68,9 @@ class StreamTitleTests(unittest.TestCase):
                 self.assertEqual(now_playing.with_duration(BOB_URL, song).ends_at, song.ends_at)
 
     def test_hosts_and_station_id(self):
-        self.assertTrue(now_playing.order_certain(BOB_URL))
-        self.assertTrue(now_playing.order_certain("http://streams.rsh.de/rsh-live/mp3-192/x"))
-        self.assertFalse(now_playing.order_certain("https://stream.ffn.de/ffn/mp3-192"))
+        self.assertEqual(now_playing.stream_order(BOB_URL), "normal")
+        self.assertEqual(now_playing.stream_order("http://streams.rsh.de/rsh-live/mp3-192/x"), "normal")
+        self.assertEqual(now_playing.stream_order("https://stream.ffn.de/ffn/mp3-192"), "unknown")
         self.assertTrue(now_playing.can_feed("https://stream.ffn.de/ffn/mp3-192"))
         for url in ("https://x.invalid/live.m3u8", "http://x.invalid/a.PLS?x=1", "rtsp://x.invalid/a",
                     "/app/news_mp3/a.mp3"):
@@ -78,7 +78,7 @@ class StreamTitleTests(unittest.TestCase):
         self.assertEqual(now_playing.bob_station_id(BOB_URL), 9)
 
     def test_uncertain_order_source_and_expiry(self):
-        song = now_playing.song_from_stream_title("Snowman - Sia", "NDR 2", 1000.0, certain=False)
+        song = now_playing.song_from_stream_title("Snowman - Sia", None, 1000.0, "unknown")
         self.assertEqual((song.source, song.ends_at, song.starts_at), ("icy", None, 1000.0))
 
     def test_latin1_titles(self):

@@ -10883,3 +10883,21 @@ Umschaltungen unverändert 30 Threads und 7 ffmpeg-Prozesse, CPU ~3 %.
 
 **Bewusst NICHT gemacht**: kein echter HLS-Sender getestet (keiner aktiv);
 nächtlicher Scan und Import unverändert.
+
+## 2026-11-29 — v1.8.0: Titel-Logbuch (Phase 3b)
+
+**Auslöser**: Phase 3b, vom Nutzer freigegeben.
+
+**Umsetzung**: `logbook.py`, Einstellungen `title_log` (aus, 30 Tage),
+Config-Abschnitt. Zusätzlich zur Vorgabe eine Ansicht der letzten 100 Einträge
+(sonst nicht lesbar). NDR (icecast.ndr.de) sendet "Titel - Interpret" und wird
+beim Einlesen gedreht, damit Logbuch, Schutzliste und Albumsuche richtig
+liegen.
+
+**Verifiziert**: Unit-Tests (dabei Fehler gefunden: Merker "noch nie
+geschrieben" war 0 und zählte als Zeitpunkt), ruff, Build. Testcontainer: NDR2
+28 s -> Eintrag "New Translations | Wait"; SWR3 6 s -> kein Eintrag; Rückkehr
+zu NDR2 beim selben Song -> kein zweiter Eintrag. Nicht getestet: das Verhalten
+ohne Icecast-Hörer.
+
+**Bewusst NICHT gemacht**: kein Export, kein Löschknopf.

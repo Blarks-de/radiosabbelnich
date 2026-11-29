@@ -39,6 +39,9 @@ USER_AGENT = "RadioSabbelNich/1.0"
 # Server, bei denen "Interpret - Titel" verlässlich ist. Bei allen anderen
 # bleibt die Reihenfolge offen (NDR sendet "Titel - Interpret").
 ORDER_CERTAIN_HOSTS = ("streams.radiobob.de", "streams.rsh.de")
+# Server, die verlässlich "Titel - Interpret" senden (Titel-Check 2026-11-29,
+# alle drei NDR-Wellen) -- wird beim Einlesen gedreht.
+REVERSED_ORDER_HOSTS = ("icecast.ndr.de",)
 # Das sind keine Audiodaten -- solche Adressen löst nur ffmpeg selbst auf.
 PLAYLIST_SUFFIXES = (".m3u8", ".m3u", ".pls", ".mpd", ".xspf", ".asx")
 PLAYLIST_TYPES = ("mpegurl", "scpls", "dash+xml", "xspf", "ms-asf", "text/", "xml")
@@ -109,8 +112,11 @@ class Song:
         return self.ends_at is None or now < self.ends_at
 
 
-def order_certain(url: str) -> bool:
-    return urllib.parse.urlsplit(url or "").hostname in ORDER_CERTAIN_HOSTS
+def stream_order(url: str) -> str:
+    """"normal" (Regiocast), "reversed" (NDR) oder "unknown"."""
+    host = urllib.parse.urlsplit(url or "").hostname
+    return "normal" if host in ORDER_CERTAIN_HOSTS else \
+        "reversed" if host in REVERSED_ORDER_HOSTS else "unknown"
 
 
 def can_feed(url: str) -> bool:
@@ -150,16 +156,17 @@ def split_song_title(raw: str | None, names=()) -> tuple[str, str] | None:
 
 
 def song_from_stream_title(raw: str | None, icy_name: str | None, now: float,
-                           certain: bool = True) -> Song | None:
-    """Song aus einem StreamTitle der Audio-Verbindung. Nur bei verlässlichen
-    Sendern verfällt die Anzeige nach MAX_TITLE_SECONDS: die anderen ersetzen
-    den Titel selbst durch Sendertexte, und lange Stücke sollen stehen bleiben."""
+                           order: str = "normal") -> Song | None:
+    """Song aus einem StreamTitle der Audio-Verbindung. Nur bei "normal"
+    (Regiocast) verfällt die Anzeige nach MAX_TITLE_SECONDS: die anderen
+    ersetzen den Titel selbst durch Sendertexte, und lange Stücke sollen
+    stehen bleiben."""
     parts = split_song_title(raw, (icy_name,))
     if not parts:
         return None
-    artist, title = parts
-    return Song(f"{artist} - {title}", "stream" if certain else "icy", artist, title, now,
-                now + MAX_TITLE_SECONDS if certain else None)
+    artist, title = reversed(parts) if order == "reversed" else parts
+    return Song(f"{artist} - {title}", "icy" if order == "unknown" else "stream", artist, title, now,
+                now + MAX_TITLE_SECONDS if order == "normal" else None)
 
 
 def bob_duration(data, title: str) -> float | None:
@@ -323,7 +330,10 @@ def current_icy(station: dict, timeout: float = 3) -> tuple[str | None, Song | N
         return cached[1]
     raw, icy_name = fetch_icy_title(station["url"], timeout)  # außerhalb des Locks: Netzwerk
     parts = split_song_title(raw, (station.get("name"), icy_name))
-    result = raw, Song(raw, "icy", *parts) if parts else None
+    song = Song(raw, "icy", *parts) if parts else None
+    if song and stream_order(station["url"]) == "reversed":
+        song = Song(f"{parts[1]} - {parts[0]}", "stream", parts[1], parts[0])
+    result = raw, song
     with _lock:
         _cache[key] = (now, result)
     return result

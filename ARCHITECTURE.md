@@ -11,6 +11,7 @@
 - [Sender-Titel (now_playing.py)](#sender-titel-now_playingpy)
 - [Album und Jahr (song_info.py)](#album-und-jahr-song_infopy)
 - [Interpreten-Schutzliste (protection.py)](#interpreten-schutzliste-protectionpy)
+- [Titel-Logbuch (logbook.py)](#titel-logbuch-logbookpy)
 - [Song-Erkennung (song_fingerprint.py)](#song-erkennung-song_fingerprintpy)
 - [Logging](#logging)
 - [Sender-Import](#sender-import)
@@ -391,6 +392,17 @@ Kandidatensuche von `do_switch()` selbst berücksichtigt die Liste nicht (ein
 Sender mit Sprache wird übersprungen, auch wenn dort ein geschützter Song
 läuft). Bei Sendern mit offener Reihenfolge zählt auch der Titelteil, ein Song
 namens "Queen" schützt dort also ebenfalls.
+
+## Titel-Logbuch (logbook.py)
+
+Tabelle `title_log` in `song_fingerprints.db` (kein neuer Mount; Cache leeren
+rührt sie nicht an). `observe()` läuft pro Fenster im Hauptloop und tut nur
+Billiges, die Datenbank bedient ein eigener Thread. Gezählt wird nur der
+aktuelle Sender nach 20 s am Stück (Zapp-Durchgänge sonst im Buch) und nur,
+wenn laut Icecast jemand hört (im Zweifel ja). Neue Ausstrahlung = derselbe
+Song 15 Minuten nicht gesehen. NDR sendet "Titel - Interpret" und wird beim
+Einlesen gedreht (`stream_order()`); bei nicht gemessenen Sendern könnte die
+Reihenfolge im Buch vertauscht sein.
 
 ## Song-Erkennung (song_fingerprint.py)
 

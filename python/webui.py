@@ -216,6 +216,8 @@ class SwitcherState:
         self._stt_filter_cfg = dict(settings_store.DEFAULTS["stt_filter"])
         self._song_recognition_cfg = dict(settings_store.DEFAULTS["song_recognition"])
         self._artist_protection_cfg = dict(settings_store.DEFAULTS["artist_protection"])
+        self._title_log_cfg = dict(settings_store.DEFAULTS["title_log"])
+        self.title_log = None  # logbook.TitleLog, vom Hauptloop gesetzt
         self._stt_status = {"engine": None, "available": False, "error": None}
         self._stt_language_status = {}  # lang -> Fehlertext|None, siehe set_stt_language_status()
         self._calibration = None  # {"language", "stage", "speech_samples", "music_samples"} oder None
@@ -256,6 +258,7 @@ class SwitcherState:
             self._stt_filter_cfg = settings["stt_filter"]
             self._song_recognition_cfg = settings["song_recognition"]
             self._artist_protection_cfg = settings["artist_protection"]
+            self._title_log_cfg = settings["title_log"]
             # Nur der Startwert -- danach ist der Hauptloop über set_mode()
             # (NACH dem echten Übergang) die alleinige Quelle für _mode zur
             # Laufzeit. reload() läuft ohnehin nur im radio-Zweig
@@ -313,6 +316,11 @@ class SwitcherState:
     def song_recognition_cfg(self) -> dict:
         with self._lock:
             return dict(self._song_recognition_cfg)
+
+    @property
+    def title_log_cfg(self) -> dict:
+        with self._lock:
+            return dict(self._title_log_cfg)
 
     @property
     def artist_protection_cfg(self) -> dict:
@@ -3603,6 +3611,21 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
 
+<h2 data-i18n="cfg_log_heading">📒 Titel-Logbuch</h2>
+<form id="title-log-form">
+  <p class="hint" data-i18n="cfg_log_hint">Notiert, welche Songs auf dem gerade gehörten Sender liefen. Die Daten bleiben auf deinem Server.</p>
+  <label class="checkbox">
+    <input type="checkbox" id="title-log-enabled"> <span data-i18n="cfg_log_checkbox">Logbuch führen</span>
+  </label>
+  <label for="title-log-days" data-i18n="cfg_log_days_label">Aufbewahrung in Tagen</label>
+  <input type="number" id="title-log-days" min="1" max="3650" step="1">
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+<details id="title-log-details">
+  <summary data-i18n="cfg_log_show">Letzte 100 Einträge anzeigen</summary>
+  <div style="overflow-x:auto"><table style="width:100%; font-size:.85rem"><tbody id="title-log-rows"></tbody></table></div>
+</details>
+
 <h2 data-i18n="cfg_stt_heading">🗣 STT-Sprachfilter</h2>
 <form id="stt-form">
   <p class="hint" data-i18n-html="cfg_stt_hint">Zusätzliches Signal per Speech-to-Text: erkennt, ob
@@ -4664,6 +4687,10 @@ async function loadSettings() {
     renderStationsList();  // Sprache-Dropdown pro Sender braucht lastSttCfg.languages, siehe dort
     if (!voskDownloadPolling) loadVoskCatalog();  // während eines laufenden Downloads nicht überschreiben
 
+    const titleLog = settings.title_log || {};
+    document.getElementById('title-log-enabled').checked = !!titleLog.enabled;
+    document.getElementById('title-log-days').value = titleLog.retention_days ?? 30;
+
     const protection = settings.artist_protection || {};
     document.getElementById('protect-enabled').checked = !!protection.enabled;
     document.getElementById('protect-artists').value = (protection.artists || []).join('\\n');
@@ -4767,6 +4794,43 @@ document.getElementById('update-check-form').addEventListener('submit', async (e
       body: JSON.stringify({update_check_enabled}),
     });
     showMsg(t('cfg_update_check_saved'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+});
+
+document.getElementById('title-log-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await api('/api/config/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        title_log_enabled: document.getElementById('title-log-enabled').checked,
+        title_log_retention_days: parseInt(document.getElementById('title-log-days').value, 10),
+      }),
+    });
+    showMsg(t('cfg_log_saved'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+});
+
+// Beim Aufklappen frisch laden; Zellen per textContent, Titel kommen von außen.
+document.getElementById('title-log-details').addEventListener('toggle', async (ev) => {
+  if (!ev.target.open) return;
+  const body = document.getElementById('title-log-rows');
+  try {
+    const data = await api('/api/title-log');
+    body.textContent = '';
+    for (const entry of data.entries) {
+      const row = body.insertRow();
+      const when = new Date(entry.started_at * 1000).toLocaleString([], {dateStyle: 'short', timeStyle: 'short'});
+      for (const value of [when, entry.station_name, entry.artist, entry.title]) {
+        row.insertCell().textContent = value;
+      }
+    }
+    if (!data.entries.length) body.insertRow().insertCell().textContent = t('cfg_log_empty');
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -5681,6 +5745,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._handle_library_duplicates()
             elif self.path == "/api/config/stt-calibration/status":
                 self._send_json(_build_calibration_status(state))
+            elif self.path == "/api/title-log":
+                log_db = state.title_log
+                self._send_json({"entries": log_db.entries() if log_db else []})
             elif self.path == "/api/song-recognition/stats":
                 self._send_json(_build_song_recognition_stats(state))
             elif self.path == "/api/resources":
@@ -5834,6 +5901,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     song_recognition_auto_language_min_confidence=payload.get(
                         "song_recognition_auto_language_min_confidence"),
                     update_check_enabled=payload.get("update_check_enabled"),
+                    title_log_enabled=payload.get("title_log_enabled"),
+                    title_log_retention_days=payload.get("title_log_retention_days"),
                     artist_protection_enabled=payload.get("artist_protection_enabled"),
                     artist_protection_artists=payload.get("artist_protection_artists"),
                     artist_protection_max_minutes=payload.get("artist_protection_max_minutes"),

@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.7.0%20%C2%B7%202026-11-29%2018:23%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.8.0%20%C2%B7%202026-11-29%2018:33%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,8 +19,8 @@
 
 ## Neu
 
-**v1.7.0 (29.11.2026):** Echte Songtitel jetzt auch bei Sendern, die zuerst nur
-ihren Namen senden; neues Prüfskript für die Titelangaben deiner Sender.
+**v1.8.0 (29.11.2026):** Titel-Logbuch (auf der Config-Seite einschaltbar): welche
+Songs auf dem gehörten Sender liefen. NDR-Titel stehen jetzt richtig herum.
 Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ## Was ist RadioSabbelNich?
@@ -953,6 +953,13 @@ Erreichbar unter `http://<host>:5000/`:
 - **Config ohne Unterbrechung** — ⚙ öffnet die Config-Seite als Fenster
   über der Hauptseite, das Radio spielt weiter; "zurück" (Link oder
   Browser-Taste) schließt das Fenster.
+- **Titel-Logbuch** — merkt sich auf Wunsch (Config-Seite, Standard: aus),
+  welche Songs auf dem gerade gehörten Sender liefen: Zeit, Sender,
+  Interpret, Titel und Quelle in `data/song_fingerprints.db`. Jede
+  Ausstrahlung einmal; erst ab 20 Sekunden am Stück, nicht ohne
+  Icecast-Hörer und nicht während der Nachrichten-Pause. Aufbewahrung
+  einstellbar (Vorgabe 30 Tage). Die letzten 100 Einträge stehen auf der
+  Config-Seite.
 - **Hier wird nicht gezappt** — die Schutzfunktion sorgt dafür, dass nicht
   weggezappt wird, wenn der Moderator meint, in den Song sabbeln zu müssen.
   Schutzliste für Interpreten (Config-Seite, Standard: aus, vorbelegt mit
@@ -1136,6 +1143,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/now_playing.py` | Sender-Titel: liest BOB/R.SH-Streams selbst mit, kurze ICY-Abfrage für alle anderen |
 | `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (MusicBrainz) |
 | `python/protection.py` | Interpreten-Schutzliste: Namensvergleich, Verfall, Titelabfrage im Hintergrund |
+| `python/logbook.py` | Titel-Logbuch (SQLite): einmal pro Ausstrahlung, Aufbewahrung |
 | `scripts/titel_check.py` | Prüft, welche aktiven Sender brauchbare Titelangaben senden |
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
 | `python/ad_skip_prebuffer.py` | Hintergrund-VAD-Detector fürs Werbeblock-Vorbuffering nach der Nachrichten-Pause |
@@ -1593,7 +1601,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.7.0%20%C2%B7%202026-11-29%2018:23%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.8.0%20%C2%B7%202026-11-29%2018:33%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1605,9 +1613,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.7.0 (2026-11-29):** Real song titles now also for stations that first
-send only their name; new script to check the title data of your stations.
-All changes: [CHANGELOG.md](CHANGELOG.md) (German)
+**v1.8.0 (2026-11-29):** Title logbook (switch it on in the config page): which
+songs played on the station you listened to. NDR titles are now the right way
+round. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
 
 ## What is RadioSabbelNich?
 
@@ -2439,6 +2447,12 @@ Reachable at `http://<host>:5000/`:
 - **Config without interruption** — ⚙ opens the config page as an overlay on
   the main page, the radio keeps playing; "back" (link or browser button)
   closes it.
+- **Title logbook** — optionally (config page, default: off) records which
+  songs played on the station you are listening to: time, station, artist,
+  title and source in `data/song_fingerprints.db`. Once per airing; only after
+  20 seconds in a row, not without Icecast listeners and not during the news
+  break. Retention is configurable (default 30 days). The last 100 entries are
+  shown on the config page.
 - **No zapping here** — the protection keeps the station on when the presenter
   feels the need to talk over the song. Protection list for artists (config
   page, default: off, pre-filled with Queen and Freddie Mercury, one per
@@ -2617,6 +2631,7 @@ beyond the debug signing (see above).
 | `python/now_playing.py` | Station titles: reads BOB/R.SH streams itself, short ICY query for all others |
 | `python/song_info.py` | Album and release year for the current song (MusicBrainz) |
 | `python/protection.py` | Artist protection list: name matching, expiry, background title polling |
+| `python/logbook.py` | Title logbook (SQLite): once per airing, retention |
 | `scripts/titel_check.py` | Checks which active stations send usable title data |
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |
 | `python/ad_skip_prebuffer.py` | Background VAD detector for the post-news-break ad-skip prebuffer |

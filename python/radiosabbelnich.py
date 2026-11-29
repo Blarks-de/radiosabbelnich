@@ -60,6 +60,7 @@ import fingerprint
 import logging_setup
 import music_library
 import music_scan
+import logbook
 import news_break
 import protection
 import settings_store
@@ -980,6 +981,29 @@ def main():
 
     log_protection_state()
 
+    # Titel-Logbuch: nur der gehörte Sender (siehe logbook.py).
+    title_log = logbook.TitleLog(args.song_recognition_db)
+    state.title_log = title_log
+
+    def log_title_log_state():
+        cfg = state.title_log_cfg
+        log.info("📒 Titel-Logbuch: %s", f"aktiv (Aufbewahrung {cfg['retention_days']} Tage)"
+                 if cfg["enabled"] else "inaktiv")
+
+    def feed_title_log():
+        now = time.time()
+        cfg = state.title_log_cfg
+        title_log.prune_if_due(cfg["retention_days"], now)
+        # Ohne Hörer (laut Icecast; im Zweifel "ja") wird nichts notiert.
+        if (not cfg["enabled"] or news_break_active
+                or (listener_gate and not listener_gate.has_listeners())):
+            title_log.reset()
+            return
+        song = source.song if source.reads_titles else icy_watcher.song(current["id"])
+        title_log.observe(current, song, "Stream" if source.reads_titles else "Kurzabfrage", now)
+
+    log_title_log_state()
+
     speech_streak = 0
     last_switch_time = 0.0
     speech_buffer = []       # sammelt PCM-Chunks des aktuellen Sprache-Laufs
@@ -1529,7 +1553,11 @@ def main():
                 prev_prebuffer_settings = (state.prebuffer_seconds, state.prebuffer_count)
                 prev_stt_cfg = state.stt_filter_cfg
                 prev_protection = state.artist_protection_cfg
+                prev_title_log = state.title_log_cfg
                 state.reload()
+                if state.title_log_cfg != prev_title_log:
+                    log_title_log_state()
+                    title_log.prune_soon()  # kürzere Aufbewahrung wirkt sofort
                 if state.artist_protection_cfg != prev_protection:
                     log_protection_state()
                 new_stt_cfg = state.stt_filter_cfg
@@ -1818,8 +1846,10 @@ def main():
             if not news_break_active:
                 state.set_stream_song(current["id"], source.reads_titles, source.song, source.radio_text)
 
-            icy_watcher.watch(current if state.artist_protection_cfg["enabled"]
+            icy_watcher.watch(current if (state.artist_protection_cfg["enabled"]
+                                          or state.title_log_cfg["enabled"])
                               and not news_break_active and not source.reads_titles else None)
+            feed_title_log()
 
             # push_and_drain() statt write_audio(): normalerweise (primed)
             # geht pcm/pcm_stereo NUR in die Playout-Deque, ausgegeben wird

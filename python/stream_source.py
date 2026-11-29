@@ -120,14 +120,14 @@ class StreamSource:
             if self.song is song:
                 publish(refined)
 
-        certain = now_playing.order_certain(url)
+        order = now_playing.stream_order(url)
 
         def on_fallback():
             if not stop.is_set():
                 self._needs_direct = True
 
         def on_title(raw, icy_name):
-            song = now_playing.song_from_stream_title(raw, icy_name, time.time(), certain)
+            song = now_playing.song_from_stream_title(raw, icy_name, time.time(), order)
             if not stop.is_set():
                 self.radio_text = raw
             publish(song)
