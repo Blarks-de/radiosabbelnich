@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Einfarbiges Symbol nur fuer die Benachrichtigung: Android faerbt kleine Symbole
+     ein, das farbige Launcher-Bild erschiene dort als weisse Flaeche. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

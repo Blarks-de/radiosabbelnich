@@ -1945,3 +1945,28 @@ einzelne Abhängigkeit Apache-2.0, kein Lizenz-Mix.
 KEIN `./gradlew assembleDebug`/APK-Build/Upload nach `blarks.de` (siehe
 `CLAUDE.md`: der Build-/Upload-Zwang gilt für inhaltliche App-Änderungen,
 nicht für README-Ergänzungen ohne Code-Bezug).
+
+## 2026-12-01 — Neues App-Icon (Phase 1 des Gleichziehens mit Server v1.8.0)
+
+**Auslöser**: Nutzerauftrag: App funktional an den Server angleichen und das
+Icon ersetzen. Vorab Abgleich und Phasenplan; Entscheidungen: Deutsch-Skip und
+manuelles Benennen am Stream-Titel statt am Fingerprint-Cache, zusätzlich nur
+die Pausen-MP3-Punkte (Unterordner, zu Ende spielen, Tags), neue Funktionen
+standardmäßig aus, JUnit erlaubt.
+
+**Umsetzung**: Titelbild als Foreground-PNG in fünf Dichten, Hintergrund
+schwarz. Maßstab aus dem kleinsten Kreis um Schrift und Symbole (Mitte
+798/562, Radius 760 px im 1536x1024-Original) = 66-dp-Sicherheitskreis,
+Bildbreite 67 dp. Der Nutzer hat diese Variante nach Vorschau der kleineren
+(ganzes Bild im Kreis, 55 dp) vorgezogen. Bisheriges Vektorbild heißt jetzt
+`ic_notification.xml` und dient nur noch der Benachrichtigung.
+
+**Verifiziert**: `assembleDebug` grün; Emulator API 34: Icon in der
+App-Übersicht (runde Maske) und Benachrichtigung bei laufender Wiedergabe
+angesehen, Crash-Log leer. Nicht geprüft: andere Maskenformen auf einem
+Gerät (nur rechnerisch in der Vorschau), echtes Handy.
+
+**Bewusst NICHT gemacht**: kein Themed-Icon (monochrome Ebene), kein Upload
+nach blarks.de und kein Commit ohne OK.
+
+**Nachtrag**: nach OK als v1.8.1 committet und APK hochgeladen (kein Push).

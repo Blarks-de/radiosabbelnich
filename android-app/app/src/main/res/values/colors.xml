@@ -4,6 +4,6 @@
     <color name="primary">#1ABC9C</color>
     <color name="primary_dark">#149174</color>
     <color name="accent">#1ABC9C</color>
-    <color name="ic_launcher_background">#1565C0</color>
+    <color name="ic_launcher_background">#000000</color>
     <color name="bs_meter_track">#33888888</color>
 </resources>

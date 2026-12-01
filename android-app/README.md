@@ -285,12 +285,21 @@ erneut" statt Haengenbleiben - danach stabiler ~15s-Zyklus zwischen beiden
 tatsaechlich alles tot ist). Regressionscheck: URL zurueckgesetzt, 25s
 stabil "🎵 Musik", kein Fehlalarm auf einem gesunden Sender.
 
+## App-Icon
+
+Das komplette Titelbild (`../pics/radiosabbelnich.webp`) auf schwarzem Grund
+als Adaptive Icon (`mipmap-*/ic_launcher_foreground.png`). Skaliert ist es so,
+dass Schrift und Symbole im 66-dp-Sicherheitskreis liegen; runde Masken
+schneiden nur Blitzspitzen am Rand an. In Launcher-Größe ist nur der
+Schriftzug lesbar, die Beschriftungen der vier Symbole nicht. Die
+Benachrichtigung nutzt ein eigenes einfarbiges Symbol
+(`drawable/ic_notification.xml`), weil Android kleine Symbole einfärbt.
+
 ## Was NICHT funktioniert / nicht im Scope
 
 - Kein Ban-System, das eine Sperre ueber einen App-Neustart hinweg merkt
   (der Watchdog unten ist reines In-Memory-Timing, siehe "Bekannte
   Grenzen")
-- Kein Play-Store-taugliches Icon (einfaches Vektor-Icon)
 - Keine Fehlerbehandlung fuer jeden Edge Case (z.B. Stream ohne
   erkennbaren Audio-Track, Wechsel des Mobilfunknetzes mitten im Stream)
 

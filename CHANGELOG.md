@@ -44,6 +44,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-01
+
+- **Android:** v1.8.1: neues App-Icon (komplettes Titelbild auf Schwarz, maskensicher); die Benachrichtigung hat ein eigenes einfarbiges Symbol.
+
 ## 2026-11-29
 
 - v1.8.0: Titel-Logbuch (Standard aus, Aufbewahrung einstellbar, Ansicht auf der Config-Seite); neues Modul `logbook.py`. NDR-Titel werden beim Einlesen gedreht.
