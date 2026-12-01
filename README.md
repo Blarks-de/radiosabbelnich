@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.11.0%20%C2%B7%202026-12-01%2016:29%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.12.0%20%C2%B7%202026-12-01%2016:44%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,8 +19,8 @@
 
 ## Neu
 
-**v1.11.0 (01.12.2026):** Android-App zeigt auf Wunsch Album und Erscheinungsjahr.
-Seit v1.10.1 hört man nach dem Wechsel kein minutenaltes Audio mehr.
+**v1.12.0 (01.12.2026):** Android-App mit eigenem Titel-Logbuch (Standard aus).
+Seit v1.11.0 zeigt sie auf Wunsch Album und Erscheinungsjahr.
 
 **v1.8.0 (29.11.2026):** Titel-Logbuch (auf der Config-Seite einschaltbar): welche
 Songs auf dem gehörten Sender liefen. NDR-Titel stehen jetzt richtig herum.
@@ -1604,7 +1604,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.11.0%20%C2%B7%202026-12-01%2016:29%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.12.0%20%C2%B7%202026-12-01%2016:44%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1616,8 +1616,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.11.0 (2026-12-01):** The Android app can show album and release year. Since
-v1.10.1 switching stations no longer plays minutes-old audio.
+**v1.12.0 (2026-12-01):** The Android app gets its own title logbook (off by default).
+Since v1.11.0 it can show album and release year.
 
 **v1.8.0 (2026-11-29):** Title logbook (switch it on in the config page): which
 songs played on the station you listened to. NDR titles are now the right way

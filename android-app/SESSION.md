@@ -2072,3 +2072,22 @@ Tiger (1982); Titel aus/an; deutsche Oberfläche; kein Crash.
 
 **Nicht geprüft**: echte Sender, 503-Verhalten live (nur Unit-Test), echtes
 Handy. APK nicht hochgeladen (Nutzerentscheidung).
+
+## 2026-12-01 — Titel-Logbuch (Phase 6, v1.12.0)
+
+**Auslöser**: Phase 6 des Gleichziehens mit dem Server.
+
+**Umsetzung**: `logbook/` mit `LogTracker` (Regeln aus `logbook.py`),
+`TitleLogDb` (eigene SQLite-Datei) und eigener Ansicht. Der Service prüft alle
+5 s (Server: je Analysefenster), ein Eintrag entsteht daher nach 20-25 s.
+Aufbewahrung wie auf dem Server 30 Tage.
+
+**Verifiziert**: 3 neue Unit-Tests (Merkregeln; das SQL nur live), Build.
+Emulator mit lokalem ICY-Server: aus -> nichts; an -> Eintrag; 18 s auf dem
+zweiten Sender -> nichts, zurück -> kein Doppel; 35 s -> Eintrag; Neustart
+behält Einträge und Schalter; Eingabe 0 abgelehnt; 3 Tage alter Testeintrag
+bei Aufbewahrung 1 Tag gelöscht; ausgeschaltet -> nichts Neues; deutsche
+Oberfläche; kein Crash.
+
+**Nicht geprüft**: Nachrichten-Pause, ausgeschaltetes Display, echte Sender,
+echtes Handy. Kein Export, kein manuelles Leeren. Nicht hochgeladen.

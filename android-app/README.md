@@ -214,6 +214,13 @@ merkt (siehe "Bekannte Grenzen").
   Antwort, bei ausgelastetem MusicBrainz nach bis zu rund 80 s Wartezeit
   oder gar nicht (dann 5 Minuten Pause für diesen Song). Der Cache gilt, bis
   die App beendet wird.
+- **Titel-Logbuch** (`logbook/`, Vorbild `logbook.py`) - Knopf "📒
+  Titel-Logbuch", **Standard aus**. Notiert Songs des gehörten Senders, die
+  mindestens 20 s am Stück liefen (Prüfung alle 5 s, auch bei ausgeblendeter
+  Titelanzeige); derselbe Song auf demselben Sender innerhalb von 15 Minuten
+  zählt nicht doppelt. Während der Nachrichten-Pause wird nichts notiert. Die
+  Einträge bleiben nur auf dem Gerät (`title_log.db`), werden nach 30 Tagen
+  gelöscht (einstellbar 1-3650) und der Bildschirm zeigt die letzten 100.
 - **Hier wird nicht gezappt** (`protection/Protection.kt`, Vorbild
   `protection.py`) - Interpreten-Schutzliste, **Standard aus**, vorbelegt mit
   Queen und Freddie Mercury, einer pro Zeile. Läuft laut Sender einer davon,

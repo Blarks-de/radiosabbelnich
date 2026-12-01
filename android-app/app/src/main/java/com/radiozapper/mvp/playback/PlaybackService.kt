@@ -24,6 +24,9 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.radiozapper.mvp.R
+import com.radiozapper.mvp.logbook.LogTracker
+import com.radiozapper.mvp.logbook.LogbookSettings
+import com.radiozapper.mvp.logbook.TitleLogDb
 import com.radiozapper.mvp.analysis.StreamAnalyzer
 import com.radiozapper.mvp.fingerprint.FingerprintDb
 import com.radiozapper.mvp.fingerprint.FingerprintOutcome
@@ -93,6 +96,9 @@ private const val ANALYZER_MAX_RETRIES = 3
 // renewPreload()). Begrenzt den Verzug nach der Uebernahme, kostet dafuer pro
 // Verbindung den Vorlauf des Servers (bei 128 kbit/s etwa 80 KB) zusaetzlich.
 private const val PRELOAD_RENEW_SECONDS = 15L
+
+private const val LOGBOOK_TICK_MS = 5_000L
+private const val LOGBOOK_PRUNE_MS = 3_600_000L
 
 /** Roher Sendertext (reine Anzeige) und der daraus geprüfte Song - nur `song` darf Verhalten steuern. */
 data class NowPlaying(val radioText: String? = null, val song: Song? = null)
@@ -528,10 +534,39 @@ class PlaybackService : LifecycleService() {
             }
         }
 
+        lifecycleScope.launch { runLogbook() }
+
         // Reagiert auf Aenderungen der persistenten Senderliste (z.B. aus der
         // Verwaltungs-Activity) - siehe handleStationListChanged().
         lifecycleScope.launch {
             StationRepository.stations.collect { stations -> handleStationListChanged(stations) }
+        }
+    }
+
+    /**
+     * Titel-Logbuch: nur der gehörte Sender. Während der Nachrichten-Pause und
+     * ohne Wiedergabe wird nichts notiert; kurzes Puffern zählt nicht als Ende.
+     */
+    private suspend fun runLogbook() {
+        val db = TitleLogDb.get(this)
+        val tracker = LogTracker()
+        var prunedAtMs: Long? = null
+        while (true) {
+            val now = System.currentTimeMillis()
+            if (prunedAtMs == null || now - prunedAtMs >= LOGBOOK_PRUNE_MS) {
+                prunedAtMs = now
+                db.prune(LogbookSettings.retentionDays(this), now)
+            }
+            val station = _currentStation.value
+            val song = _nowPlaying.value.song?.takeIf { it.isRunning(now) }
+            if (!LogbookSettings.isEnabled(this) || station == null || song == null ||
+                _newsBreakActive.value || player?.playWhenReady != true
+            ) {
+                tracker.reset()
+            } else if (player?.isPlaying == true) {
+                tracker.observe(station.id, station.name, song.artist, song.title, now)?.let(db::record)
+            }
+            delay(LOGBOOK_TICK_MS)
         }
     }
 

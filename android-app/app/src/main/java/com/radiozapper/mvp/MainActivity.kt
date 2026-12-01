@@ -27,6 +27,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.radiozapper.mvp.databinding.ActivityMainBinding
 import com.radiozapper.mvp.databinding.ItemStationBinding
 import com.radiozapper.mvp.fingerprint.FingerprintOutcome
+import com.radiozapper.mvp.logbook.LogbookActivity
 import com.radiozapper.mvp.model.Station
 import com.radiozapper.mvp.model.StationRepository
 import com.radiozapper.mvp.nowplaying.ReleaseInfo
@@ -259,6 +260,10 @@ class MainActivity : AppCompatActivity() {
 
         observeStations()
         observeUpdateState()
+
+        binding.logbookButton.setOnClickListener {
+            startActivity(Intent(this, LogbookActivity::class.java))
+        }
 
         binding.manageStationsButton.setOnClickListener {
             startActivity(Intent(this, StationManagementActivity::class.java))

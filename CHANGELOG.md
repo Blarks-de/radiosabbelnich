@@ -46,6 +46,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-01
 
+- **Android:** v1.12.0: Titel-Logbuch mit eigener Ansicht (Standard aus).
 - **Android:** v1.11.0: Album und Erscheinungsjahr zum Song (MusicBrainz, Standard aus).
 - **Android:** v1.10.1: vorgewärmter Sender wird alle 15 s neu verbunden, nach dem Wechsel kein altes Audio mehr.
 - **Android:** v1.10.0: Interpreten-Schutzliste "Hier wird nicht gezappt" (Standard aus).

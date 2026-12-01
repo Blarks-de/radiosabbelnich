@@ -151,4 +151,13 @@
     <string name="protection_minutes_label">Protect at most (minutes, 1–30)</string>
     <string name="protection_saved">Protection list saved.</string>
     <string name="protection_invalid_minutes">Minutes must be between 1 and 30.</string>
+
+    <string name="btn_logbook">📒 Title logbook</string>
+    <string name="logbook_title">📒 Title logbook</string>
+    <string name="logbook_checkbox">Keep a logbook (only the station you listen to)</string>
+    <string name="logbook_days_label">Retention in days (1–3650)</string>
+    <string name="logbook_save">Save</string>
+    <string name="logbook_empty">No entries yet.</string>
+    <string name="logbook_invalid_days">Please enter 1 to 3650 days.</string>
+    <string name="logbook_saved">Saved.</string>
 </resources>

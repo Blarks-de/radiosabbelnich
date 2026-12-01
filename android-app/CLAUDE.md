@@ -218,6 +218,11 @@ ebenso die Albumwahl in `nowplaying/SongInfo.kt` mit `song_info.py`.
 **Jeden Player über `newRadioPlayer()` erzeugen** - ohne eigene Kennung kommen
 bei BOB keine Titel.
 
+### Titel-Logbuch: `logbook/`
+
+`LogTracker` (Merkregeln, getestet) und `TitleLogDb` (SQLite, ein IO-Thread)
+entsprechen `logbook.py`. `onUpgrade` darf die Tabelle nie verwerfen.
+
 ### Schutzliste: `protection/Protection.kt`
 
 Greift in `PlaybackService` vor jedem automatischen Zap. Zwei Dinge nicht
