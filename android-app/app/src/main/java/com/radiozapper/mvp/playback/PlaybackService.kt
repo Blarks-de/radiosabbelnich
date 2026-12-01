@@ -24,6 +24,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.radiozapper.mvp.R
+import com.radiozapper.mvp.logbook.Heard
 import com.radiozapper.mvp.logbook.LogTracker
 import com.radiozapper.mvp.logbook.LogbookSettings
 import com.radiozapper.mvp.logbook.TitleLogDb
@@ -620,18 +621,24 @@ class PlaybackService : LifecycleService() {
         var prunedAtMs: Long? = null
         while (true) {
             val now = System.currentTimeMillis()
-            if (prunedAtMs == null || now - prunedAtMs >= LOGBOOK_PRUNE_MS) {
+            val enabled = LogbookSettings.isEnabled(this)
+            // Bei ausgeschaltetem Logbuch wird auch nichts gelöscht.
+            if (enabled && (prunedAtMs == null || now - prunedAtMs >= LOGBOOK_PRUNE_MS)) {
                 prunedAtMs = now
                 db.prune(LogbookSettings.retentionDays(this), now)
             }
             val station = _currentStation.value
-            val song = _nowPlaying.value.song?.takeIf { it.isRunning(now) }
-            if (!LogbookSettings.isEnabled(this) || station == null || song == null ||
-                _newsBreakActive.value || player?.playWhenReady != true
-            ) {
+            val playing = _nowPlaying.value
+            val song = playing.song?.takeIf { it.isRunning(now) }
+            val raw = playing.radioText
+            if (_newsBreakActive.value) {
+                tracker.pause(now)
+            } else if (!enabled || station == null || song == null || raw == null || player?.playWhenReady != true) {
                 tracker.reset()
             } else if (player?.isPlaying == true) {
-                tracker.observe(station.id, station.name, song.artist, song.title, now)?.let(db::record)
+                val origin = if (MarkSettings.manualTitle(this, raw) != null) "manual" else "sender"
+                val heard = Heard(station.id, station.name, song.artist, song.title, raw, origin, song.orderCertain)
+                tracker.observe(heard, now)?.let(db::record)
             }
             delay(LOGBOOK_TICK_MS)
         }

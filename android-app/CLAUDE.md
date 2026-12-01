@@ -222,7 +222,8 @@ bei BOB keine Titel.
 ### Titel-Logbuch: `logbook/`
 
 `LogTracker` (Merkregeln, getestet) und `TitleLogDb` (SQLite, ein IO-Thread)
-entsprechen `logbook.py`. `onUpgrade` darf die Tabelle nie verwerfen.
+entsprechen `logbook.py` (Stand Server v1.13.0). `onUpgrade` darf die Tabelle nie
+verwerfen, nur ergänzen. Ausgeschaltet wird auch nichts gelöscht.
 
 ### Deutsch-Skip und Benennen: `marks/`
 

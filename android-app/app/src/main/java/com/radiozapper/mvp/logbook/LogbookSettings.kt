@@ -9,7 +9,7 @@ import android.content.Context
 
 val RETENTION_DAYS_RANGE = 1..3650
 
-/** Standard aus, 30 Tage - wie im Docker-Projekt. */
+/** Standard aus, 3650 Tage - wie im Docker-Projekt. */
 object LogbookSettings {
     private fun prefs(context: Context) = context.getSharedPreferences("logbook_prefs", Context.MODE_PRIVATE)
 
@@ -19,7 +19,7 @@ object LogbookSettings {
         prefs(context).edit().putBoolean("enabled", enabled).apply()
     }
 
-    fun retentionDays(context: Context): Int = prefs(context).getInt("retention_days", 30)
+    fun retentionDays(context: Context): Int = prefs(context).getInt("retention_days", 3650)
 
     fun setRetentionDays(context: Context, days: Int) {
         prefs(context).edit().putInt("retention_days", days).apply()

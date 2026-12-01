@@ -50,7 +50,11 @@ class LogbookActivity : AppCompatActivity() {
         binding.logList.adapter = adapter
 
         val db = TitleLogDb.get(this)
-        db.prune(LogbookSettings.retentionDays(this), System.currentTimeMillis())
+        // Bei ausgeschaltetem Logbuch wird auch nichts gelöscht.
+        fun pruneIfEnabled() {
+            if (LogbookSettings.isEnabled(this)) db.prune(LogbookSettings.retentionDays(this), System.currentTimeMillis())
+        }
+        pruneIfEnabled()
 
         header.logEnabledCheckbox.isChecked = LogbookSettings.isEnabled(this)
         header.logEnabledCheckbox.setOnCheckedChangeListener { _, checked -> LogbookSettings.setEnabled(this, checked) }
@@ -62,7 +66,7 @@ class LogbookActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             LogbookSettings.setRetentionDays(this, days)
-            db.prune(days, System.currentTimeMillis()) // kürzere Aufbewahrung wirkt sofort
+            pruneIfEnabled() // kürzere Aufbewahrung wirkt sofort
             Toast.makeText(this, R.string.logbook_saved, Toast.LENGTH_SHORT).show()
             lifecycleScope.launch { show(db.entries(), adapter) }
         }

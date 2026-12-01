@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- **Android:** v1.16.0: Titel-Logbuch wie auf dem Server (3650 Tage, Rohtext, Herkunft, kein Doppelzählen über die Nachrichten-Pause).
 - **Android:** v1.15.0: Pausen-MP3 aus Unterordnern (5 Ebenen), spielt über das Fensterende hinaus zu Ende, zeigt Tags.
 - **Android:** v1.14.0: Deutsch-Skip und manuelles Benennen am Stream-Titel (Standard aus).
 - v1.13.0: Titel-Logbuch in eigener Datenbank, mit Rohtext und Backup.

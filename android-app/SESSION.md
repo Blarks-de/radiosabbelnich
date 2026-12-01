@@ -2131,3 +2131,27 @@ Datei; kein Crash.
 zusammen mit dem Weiterspielen, echtes Handy. Nicht hochgeladen.
 
 **Nachtrag**: nach OK committet und APK (Build 2026-12-01 18:07) hochgeladen.
+
+## 2026-12-01 — Logbuch an Server v1.13.0 angeglichen (v1.16.0)
+
+**Auslöser**: Nutzerauftrag; das App-Logbuch (v1.12.0) entstand vor dem Umbau
+auf dem Server.
+
+**Umsetzung**: Vorgabe 3650 Tage, neue Spalten `raw`/`origin`/`order_sure`
+(Datenbankfassung 2 per `ALTER TABLE`), Aufräumen nur bei eingeschaltetem
+Logbuch, Neubeginn nach 30 s Unterbrechung, `pause()` für die
+Nachrichten-Pause. `origin = manual` gibt es nur in der App. Kein Pendant zu
+`source` (nur ein Weg) und zum Backup-Skript. README-Aussage "nur auf dem
+Gerät" berichtigt (`allowBackup`).
+
+**Verifiziert**: 6 Tracker-Tests, Build. Emulator: Datenbank im alten Format
+mit 40 Tage altem Eintrag -> nach dem Update erhalten, Fassung 2; neuer
+Eintrag mit Rohtext, `sender`, Reihenfolge unsicher; benannter Titel `manual`;
+ausgeschaltet auf 30 Tage gespeichert -> nichts gelöscht; eingeschaltet ->
+alter Eintrag gelöscht; kein Crash.
+
+**Nicht geprüft**: Zusammenfassen über eine mehr als 15 Minuten lange
+Nachrichten-Pause (nur Unit-Test der Merkregel), echtes Handy. Nicht
+hochgeladen.
+
+**Nachtrag**: nach OK committet und APK (Build 2026-12-01 18:34) hochgeladen.

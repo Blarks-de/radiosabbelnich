@@ -220,9 +220,15 @@ merkt (siehe "Bekannte Grenzen").
   Titel-Logbuch", **Standard aus**. Notiert Songs des gehörten Senders, die
   mindestens 20 s am Stück liefen (Prüfung alle 5 s, auch bei ausgeblendeter
   Titelanzeige); derselbe Song auf demselben Sender innerhalb von 15 Minuten
-  zählt nicht doppelt. Während der Nachrichten-Pause wird nichts notiert. Die
-  Einträge bleiben nur auf dem Gerät (`title_log.db`), werden nach 30 Tagen
-  gelöscht (einstellbar 1-3650) und der Bildschirm zeigt die letzten 100.
+  zählt nicht doppelt, eine Nachrichten-Pause zählt dabei nicht als Abstand.
+  Nach mehr als 30 s Unterbrechung beginnt die Zählung neu. Zusätzlich
+  gespeichert, aber nicht angezeigt: der unveränderte Sendertext, die Herkunft
+  (`sender` oder `manual` bei selbst benannten) und ob die Reihenfolge
+  Interpret/Titel sicher ist. Aufbewahrung 3650 Tage (einstellbar 1-3650),
+  gelöscht wird nur bei eingeschaltetem Logbuch. Der Bildschirm zeigt die
+  letzten 100. Die App lädt die Datenbank (`title_log.db`) nirgends hoch;
+  Androids Gerätesicherung kann sie aber mitsichern (`allowBackup`). Einen
+  Export gibt es nicht, Deinstallieren löscht sie.
 - **Deutsch-Skip** (`marks/`) - Schalter "Deutschsprachige Songs
   überspringen", **Standard aus**. Übersprungen wird, was du mit "🇩🇪
   Deutsch!" markiert hast oder dessen Interpret auf der Liste des
