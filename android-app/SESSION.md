@@ -1970,3 +1970,19 @@ Gerät (nur rechnerisch in der Vorschau), echtes Handy.
 nach blarks.de und kein Commit ohne OK.
 
 **Nachtrag**: nach OK als v1.8.1 committet und APK hochgeladen (kein Push).
+
+## 2026-12-01 — AudD und Song-Cache entfernt (Phase 2)
+
+**Auslöser**: Nutzer nutzt AudD nicht mehr. Ohne AudD bekam der nie
+kalibrierte Cache keine Titel mehr; Titel kommen ab Phase 3 aus dem Stream.
+AcoustID bewusst nicht eingebaut.
+
+**Umsetzung**: Paket `songfingerprint/` gelöscht, Song-Pfad aus
+`StreamAnalyzer`/`PlaybackService`/`MainActivity`/Layout/Strings entfernt.
+`RadioSabbelNichApplication` löscht `song_recognition_prefs` (Token) und
+`song_fingerprints.db`, damit nichts auf dem Gerät liegen bleibt.
+
+**Verifiziert**: `assembleDebug` grün. Emulator: Update über den alten Stand
+mit vorher angelegtem Test-Token und DB-Datei -- beide danach weg, Sender,
+Modelle und übrige Einstellungen erhalten; Deutschlandfunk -> Sprache ->
+Wechsel zu SWR3, Fingerprint lernt weiter, Crash-Log leer. Kein echtes Handy.

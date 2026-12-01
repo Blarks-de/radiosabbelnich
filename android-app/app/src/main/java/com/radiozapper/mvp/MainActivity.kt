@@ -33,8 +33,6 @@ import com.radiozapper.mvp.newsbreak.NewsBreakSettings
 import com.radiozapper.mvp.playback.PlaybackService
 import com.radiozapper.mvp.playback.PlaybackStatus
 import com.radiozapper.mvp.playback.StationLockReason
-import com.radiozapper.mvp.songfingerprint.SongFingerprintOutcome
-import com.radiozapper.mvp.songfingerprint.SongRecognitionSettings
 import com.radiozapper.mvp.station.StationManagementActivity
 import com.radiozapper.mvp.stt.SttSettingsActivity
 import com.radiozapper.mvp.update.UpdateManager
@@ -58,12 +56,6 @@ class MainActivity : AppCompatActivity() {
     private var newsBreakFileNameJob: Job? = null
     private var fingerprintOutcomeJob: Job? = null
     private var fingerprintMatchJob: Job? = null
-    private var currentSongJob: Job? = null
-    // Fuer den "🎵 Song"-Chip-Debug-Zustand (renderSongChip()): kombiniert
-    // zwei unabhaengige Flows (Status + currentSong), deshalb als Felder
-    // statt eines einzelnen Collector-Werts gehalten.
-    private var lastPlaybackStatus: PlaybackStatus = PlaybackStatus.IDLE
-    private var lastSongMatch: SongFingerprintOutcome.Match? = null
     private var sttModelMissingJob: Job? = null
     private var analyzerErrorJob: Job? = null
     private var calibrationJob: Job? = null
@@ -106,8 +98,6 @@ class MainActivity : AppCompatActivity() {
             statusJob = lifecycleScope.launch {
                 service.status.collect { status ->
                     renderStatus(status)
-                    lastPlaybackStatus = status
-                    renderSongChip(lastSongMatch)
                 }
             }
 
@@ -170,14 +160,6 @@ class MainActivity : AppCompatActivity() {
             fingerprintMatchJob = lifecycleScope.launch {
                 service.lastFingerprintMatch.collect { match ->
                     binding.zappingErrorButton.visibility = if (match != null) android.view.View.VISIBLE else android.view.View.GONE
-                }
-            }
-
-            currentSongJob?.cancel()
-            currentSongJob = lifecycleScope.launch {
-                service.currentSong.collect { match ->
-                    lastSongMatch = match
-                    renderSongChip(match)
                 }
             }
 
@@ -274,22 +256,6 @@ class MainActivity : AppCompatActivity() {
             binding.updateStatusText.text = getString(R.string.update_server_saved)
         }
 
-        // AudD-Cloud-Lookup-Einstellungen (Phase 2, siehe
-        // songfingerprint/SongRecognitionSettings.kt) -- Token bewusst nicht
-        // hartcodiert, gleiches Freitext-Prinzip wie die Update-Server-URL
-        // oben. Wirkt erst beim naechsten Senderwechsel/-neustart
-        // (refreshAnalyzer() liest die Einstellung frisch, siehe dort), nicht
-        // live auf eine bereits laufende Analyse.
-        binding.audDTokenInput.setText(SongRecognitionSettings.getAudDToken(this) ?: "")
-        binding.saveAudDTokenButton.setOnClickListener {
-            SongRecognitionSettings.setAudDToken(this, binding.audDTokenInput.text.toString())
-            Toast.makeText(this, getString(R.string.audd_token_saved), Toast.LENGTH_SHORT).show()
-        }
-        binding.cloudLookupEnabledCheckbox.isChecked = SongRecognitionSettings.isCloudLookupEnabled(this)
-        binding.cloudLookupEnabledCheckbox.setOnCheckedChangeListener { _, isChecked ->
-            SongRecognitionSettings.setCloudLookupEnabled(this, isChecked)
-        }
-
         binding.stopButton.setOnClickListener {
             // Sender-/Statusanzeige aktualisiert sich selbst ueber die
             // currentStation-/status-Flows des Service (siehe onServiceConnected).
@@ -309,7 +275,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.clearFingerprintsButton.setOnClickListener { confirmClearFingerprints() }
-        binding.clearSongFingerprintsButton.setOnClickListener { confirmClearSongFingerprints() }
 
         setupNewsBreakSection()
     }
@@ -556,52 +521,6 @@ class MainActivity : AppCompatActivity() {
             is FingerprintOutcome.Match -> getString(R.string.fp_chip_match, outcome.label, outcome.timesSeen)
             is FingerprintOutcome.Learned -> getString(R.string.fp_chip_learned)
         }
-    }
-
-    /**
-     * "🎵 Song"-Chip: aktuell erkannter Song (Artist – Titel), oder einer
-     * von zwei Debug-Zwischenzuständen (Nutzer-Wunsch, analog zum
-     * gleichnamigen Docker-Web-Interface-Zustand, siehe SESSION.md) --
-     * "🔍 noch nicht erkannt", solange ein Sender läuft (jeder Status
-     * außer IDLE, lokales Fingerprinting läuft hier immer automatisch
-     * mit, anders als im Docker-Projekt gibt es keinen eigenen Ein/Aus-
-     * Schalter dafür), aber noch kein Titel bekannt ist, sonst "–" bei
-     * IDLE. KEIN Docker-Pendant zu "pausiert (keine Hörer)" -- die
-     * Android-App hat kein Icecast-Publikum, das Konzept "Hörer-Gate"
-     * gibt es hier nicht.
-     */
-    private fun renderSongChip(match: SongFingerprintOutcome.Match?) {
-        binding.songChipText.text = when {
-            match?.title != null -> {
-                val base = getString(R.string.song_chip_match, match.artist ?: "?", match.title)
-                match.durationSeconds?.let { "$base (${formatDuration(it)})" } ?: base
-            }
-            lastPlaybackStatus == PlaybackStatus.IDLE -> getString(R.string.song_chip_off)
-            else -> getString(R.string.song_chip_pending)
-        }
-    }
-
-    /** "m:ss", z.B. 197 -> "3:17" - fuer die Songlaenge im "🎵 Song"-Chip. */
-    private fun formatDuration(seconds: Int): String {
-        val m = seconds / 60
-        val s = seconds % 60
-        return "$m:${s.toString().padStart(2, '0')}"
-    }
-
-    /** Rueckfrage vor dem Leeren, analog confirmClearFingerprints() oben. */
-    private fun confirmClearSongFingerprints() {
-        val service = playbackService ?: return
-        AlertDialog.Builder(this)
-            .setTitle(R.string.song_clear_confirm_title)
-            .setMessage(R.string.song_clear_confirm_message)
-            .setPositiveButton(R.string.btn_clear_song_fingerprints) { _, _ ->
-                lifecycleScope.launch {
-                    val deleted = service.clearSongFingerprints()
-                    Toast.makeText(this@MainActivity, getString(R.string.song_cleared, deleted), Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton(R.string.btn_cancel, null)
-            .show()
     }
 
     /** Android kennt nur HSV, keine HSL-Konvertierung - eigene Umrechnung fuer denselben Farbverlauf wie im Web. */

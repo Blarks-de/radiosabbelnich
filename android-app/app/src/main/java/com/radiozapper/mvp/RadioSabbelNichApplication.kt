@@ -9,7 +9,7 @@ import android.app.Application
 import com.radiozapper.mvp.model.StationRepository
 
 /**
- * Einziger Zweck: StationRepository.init() garantiert VOR jeder Komponente
+ * Zweck: StationRepository.init() garantiert VOR jeder Komponente
  * in diesem Prozess aufrufen (Application.onCreate() laeuft immer zuerst,
  * unabhaengig vom Einstiegspunkt - Hauptschirm, Verwaltungs-Activity,
  * Service-Autostart, ...). Ohne diese Klasse muesste sich jeder Einstiegspunkt
@@ -20,5 +20,10 @@ class RadioSabbelNichApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         StationRepository.init(this)
+        // Reste der frueheren Song-Erkennung (AudD-Token, Cache) loeschen: sie
+        // blieben sonst nach dem Update dauerhaft auf dem Geraet liegen. Fehlt
+        // beides, passiert nichts.
+        deleteSharedPreferences("song_recognition_prefs")
+        deleteDatabase("song_fingerprints.db")
     }
 }
