@@ -134,6 +134,25 @@
             android:textSize="14sp"
             android:visibility="gone" />
 
+        <LinearLayout
+            android:id="@+id/titleButtons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/germanButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" />
+
+            <Button
+                android:id="@+id/manualTitleButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
         <CheckBox
             android:id="@+id/showTitlesCheckbox"
             android:layout_width="wrap_content"
@@ -145,6 +164,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/show_release_checkbox" />
+
+        <CheckBox
+            android:id="@+id/skipGermanCheckbox"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/skip_german_checkbox" />
 
         <TextView
             android:id="@+id/statusText"

@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.13.0%20%C2%B7%202026-12-01%2017:25%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.14.0%20%C2%B7%202026-12-01%2017:55%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,9 +19,8 @@
 
 ## Neu
 
-**v1.13.0 (01.12.2026):** Titel-Logbuch in eigener Datenbank, mit unverändertem
-Radiotext, Schutz vor Datenverlust und Doppelzählung und einem Backup-Skript.
-Seit v1.12.0 hat auch die Android-App ein Logbuch. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
+**v1.14.0 (01.12.2026):** Android-App mit Deutsch-Skip und manuellem Benennen (Standard
+aus). Seit v1.13.0 liegt das Titel-Logbuch des Dienstes in eigener Datenbank. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ## Was ist RadioSabbelNich?
 
@@ -1607,7 +1606,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.13.0%20%C2%B7%202026-12-01%2017:25%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.14.0%20%C2%B7%202026-12-01%2017:55%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1619,9 +1618,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.13.0 (2026-12-01):** The title logbook moves to its own database, stores the
-unchanged radio text, is protected against data loss and double counting and has
-a backup script. Since v1.12.0 the Android app has a logbook too. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
+**v1.14.0 (2026-12-01):** The Android app can skip German-language songs and lets you name
+titles yourself (off by default). Since v1.13.0 the service keeps its logbook in its own database. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
 
 ## What is RadioSabbelNich?
 

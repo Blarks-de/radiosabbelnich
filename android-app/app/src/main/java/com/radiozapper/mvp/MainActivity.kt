@@ -28,6 +28,11 @@ import com.radiozapper.mvp.databinding.ActivityMainBinding
 import com.radiozapper.mvp.databinding.ItemStationBinding
 import com.radiozapper.mvp.fingerprint.FingerprintOutcome
 import com.radiozapper.mvp.logbook.LogbookActivity
+import com.radiozapper.mvp.databinding.DialogManualTitleBinding
+import com.radiozapper.mvp.marks.MarkSettings
+import com.radiozapper.mvp.marks.isGerman
+import com.radiozapper.mvp.marks.parseManualTitle
+import com.radiozapper.mvp.marks.songKey
 import com.radiozapper.mvp.model.Station
 import com.radiozapper.mvp.model.StationRepository
 import com.radiozapper.mvp.nowplaying.ReleaseInfo
@@ -295,6 +300,18 @@ class MainActivity : AppCompatActivity() {
             renderTitleLines()
         }
 
+        binding.skipGermanCheckbox.isChecked = MarkSettings.isSkipGerman(this)
+        binding.skipGermanCheckbox.setOnCheckedChangeListener { _, isChecked ->
+            MarkSettings.setSkipGerman(this, isChecked)
+        }
+        binding.germanButton.setOnClickListener {
+            val song = latestNowPlaying.song ?: return@setOnClickListener
+            val german = isGerman(song) { MarkSettings.germanMark(this, it) }
+            MarkSettings.setGermanMark(this, songKey(song.artist, song.title), !german)
+            renderTitleLines()
+        }
+        binding.manualTitleButton.setOnClickListener { showManualTitleDialog() }
+
         setupProtectionSection()
 
         binding.stopButton.setOnClickListener {
@@ -454,11 +471,66 @@ class MainActivity : AppCompatActivity() {
         // Ohne Titelanzeige gibt es nichts, wozu Album und Jahr gehören könnten.
         binding.showReleaseCheckbox.isEnabled = TitleSettings.isShown(this)
         updateReleaseLine(shown)
+
+        // Knöpfe nur, wenn es etwas zu benennen oder zu markieren gibt.
+        val raw = latestNowPlaying.radioText
+        val song = latestNowPlaying.song
+        binding.titleButtons.visibility = if (shown && raw != null) android.view.View.VISIBLE else android.view.View.GONE
+        binding.germanButton.visibility = if (song != null) android.view.View.VISIBLE else android.view.View.GONE
+        if (song != null) {
+            val german = isGerman(song) { MarkSettings.germanMark(this, it) }
+            binding.germanButton.setText(if (german) R.string.btn_not_german else R.string.btn_german)
+        }
+        val named = raw != null && MarkSettings.manualTitle(this, raw) != null
+        binding.manualTitleButton.setText(if (named) R.string.btn_edit_title else R.string.btn_name_title)
+    }
+
+    /** Die Angaben gelten für den Sendertext, der beim Öffnen lief. */
+    private fun showManualTitleDialog() {
+        val raw = latestNowPlaying.radioText ?: return
+        val existing = MarkSettings.manualTitle(this, raw)
+        val song = latestNowPlaying.song
+        val view = DialogManualTitleBinding.inflate(layoutInflater)
+        view.manualHint.text = getString(R.string.manual_hint, raw)
+        view.manualArtistInput.setText(existing?.artist ?: song?.artist ?: "")
+        view.manualTitleInput.setText(existing?.title ?: song?.title ?: "")
+        view.manualYearInput.setText(existing?.year?.toString() ?: "")
+        val builder = AlertDialog.Builder(this)
+            .setView(view.root)
+            .setPositiveButton(R.string.manual_save, null)
+            .setNegativeButton(android.R.string.cancel, null)
+        if (existing != null) {
+            builder.setNeutralButton(R.string.manual_remove) { _, _ -> saveManualTitle(raw, null) }
+        }
+        val dialog = builder.show()
+        // Eigener Listener, damit der Dialog bei falscher Eingabe offen bleibt.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val manual = parseManualTitle(
+                view.manualArtistInput.text.toString(),
+                view.manualTitleInput.text.toString(),
+                view.manualYearInput.text.toString(),
+            )
+            if (manual == null) {
+                Toast.makeText(this, R.string.manual_invalid, Toast.LENGTH_SHORT).show()
+            } else {
+                saveManualTitle(raw, manual)
+                dialog.dismiss()
+            }
+        }
+    }
+
+    private fun saveManualTitle(raw: String, manual: com.radiozapper.mvp.marks.ManualTitle?) {
+        MarkSettings.setManualTitle(this, raw, manual)
+        playbackService?.refreshTitle()
+        renderTitleLines()
     }
 
     /** Fragt nur bei einem neuen, sichtbaren Song nach; der alte Abruf wird abgebrochen. */
     private fun updateReleaseLine(titlesShown: Boolean) {
-        val song = latestNowPlaying.song?.takeIf { titlesShown && TitleSettings.isReleaseInfoShown(this) }
+        val manualYear = latestNowPlaying.manualYear
+        val song = latestNowPlaying.song?.takeIf {
+            titlesShown && manualYear == null && TitleSettings.isReleaseInfoShown(this)
+        }
         val key = song?.let { Triple(it.artist, it.title, !it.orderCertain) }
         if (key != releaseKey) {
             releaseKey = key
@@ -475,7 +547,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderReleaseLine() {
-        val info = releaseInfo
+        val manualYear = latestNowPlaying.manualYear?.takeIf { binding.songLine.visibility == android.view.View.VISIBLE }
+        val info = manualYear?.let { ReleaseInfo(null, it) } ?: releaseInfo
         binding.releaseLine.visibility = if (info != null) android.view.View.VISIBLE else android.view.View.GONE
         if (info == null) return
         binding.releaseLine.text = info.album?.let { getString(R.string.release_line_album, it, info.year) }

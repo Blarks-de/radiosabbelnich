@@ -2091,3 +2091,23 @@ Oberfläche; kein Crash.
 
 **Nicht geprüft**: Nachrichten-Pause, ausgeschaltetes Display, echte Sender,
 echtes Handy. Kein Export, kein manuelles Leeren. Nicht hochgeladen.
+
+## 2026-12-01 — Deutsch-Skip und manuelles Benennen (Phase 7, v1.14.0)
+
+**Auslöser**: Phase 7; Nutzerentscheidung, beides am Stream-Titel festzumachen.
+
+**Umsetzung**: `marks/` mit eigenen Markierungen und Namen in
+SharedPreferences. Interpreten-Liste aus `song_fingerprint.py`, aber ganzer
+Name statt Teilstring: der Server hält so z.B. "Sheryl Crow" ("cro") für
+deutsch (dort nicht geändert). Kein Whisper-Pendant.
+
+**Verifiziert**: 3 neue Unit-Tests, Build. Emulator mit drei lokalen
+ICY-Sendern: Skip aus bleibt, an springt; Jahr "20" abgelehnt; benannt mit
+Jahr -> Anzeige; "Deutsch!" springt; "Sheryl Crow" bleibt; Schutzliste
+verhindert den Skip (Logzeile); "Nicht deutsch" bleibt; Angaben überleben den
+Neustart; Entfernen; deutsche Oberfläche; kein Crash. Ein erster Lauf sprang
+nicht, weil die Nachrichten-Pause des Test-Geräts mit Sprache-Gate gerade ihr
+Fenster hatte - so gewollt.
+
+**Nicht geprüft**: alle Sender deutschsprachig (Pausenlogik), echte Sender,
+echtes Handy. Nicht hochgeladen.

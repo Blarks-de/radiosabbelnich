@@ -160,4 +160,17 @@
     <string name="logbook_empty">Noch keine Einträge.</string>
     <string name="logbook_invalid_days">Bitte 1 bis 3650 Tage eingeben.</string>
     <string name="logbook_saved">Gespeichert.</string>
+
+    <string name="skip_german_checkbox">🇩🇪 Deutschsprachige Songs überspringen</string>
+    <string name="btn_german">🇩🇪 Deutsch!</string>
+    <string name="btn_not_german">Nicht deutsch</string>
+    <string name="btn_name_title">✏️ Benennen</string>
+    <string name="btn_edit_title">✏️ Bearbeiten</string>
+    <string name="manual_hint">Gilt immer, wenn der Sender schickt: %1$s</string>
+    <string name="manual_artist">Interpret</string>
+    <string name="manual_title">Titel</string>
+    <string name="manual_year">Jahr (optional)</string>
+    <string name="manual_save">Speichern</string>
+    <string name="manual_remove">Entfernen</string>
+    <string name="manual_invalid">Interpret und Titel sind nötig, das Jahr braucht vier Ziffern.</string>
 </resources>

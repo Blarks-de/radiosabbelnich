@@ -27,6 +27,8 @@ import com.radiozapper.mvp.R
 import com.radiozapper.mvp.logbook.LogTracker
 import com.radiozapper.mvp.logbook.LogbookSettings
 import com.radiozapper.mvp.logbook.TitleLogDb
+import com.radiozapper.mvp.marks.MarkSettings
+import com.radiozapper.mvp.marks.isGerman
 import com.radiozapper.mvp.analysis.StreamAnalyzer
 import com.radiozapper.mvp.fingerprint.FingerprintDb
 import com.radiozapper.mvp.fingerprint.FingerprintOutcome
@@ -35,6 +37,9 @@ import com.radiozapper.mvp.model.StationRepository
 import com.radiozapper.mvp.newsbreak.NewsBreak
 import com.radiozapper.mvp.newsbreak.NewsBreakConfig
 import com.radiozapper.mvp.newsbreak.NewsBreakSettings
+import com.radiozapper.mvp.nowplaying.StreamOrder
+import com.radiozapper.mvp.nowplaying.streamOrder
+import com.radiozapper.mvp.nowplaying.MAX_TITLE_MS
 import com.radiozapper.mvp.nowplaying.Song
 import com.radiozapper.mvp.nowplaying.TitleMemory
 import com.radiozapper.mvp.nowplaying.songFromStreamTitle
@@ -97,11 +102,17 @@ private const val ANALYZER_MAX_RETRIES = 3
 // Verbindung den Vorlauf des Servers (bei 128 kbit/s etwa 80 KB) zusaetzlich.
 private const val PRELOAD_RENEW_SECONDS = 15L
 
+private const val GERMAN_SKIP_TICK_MS = 2_000L
 private const val LOGBOOK_TICK_MS = 5_000L
 private const val LOGBOOK_PRUNE_MS = 3_600_000L
 
 /** Roher Sendertext (reine Anzeige) und der daraus geprüfte Song - nur `song` darf Verhalten steuern. */
-data class NowPlaying(val radioText: String? = null, val song: Song? = null)
+data class NowPlaying(
+    val radioText: String? = null,
+    val song: Song? = null,
+    /** Selbst eingetragenes Erscheinungsjahr (siehe marks/). */
+    val manualYear: Int? = null,
+)
 
 /**
  * Foreground Service: haelt den ExoPlayer fuer die eigentliche Wiedergabe UND
@@ -377,14 +388,52 @@ class PlaybackService : LifecycleService() {
         if (raw == null) return
         val now = System.currentTimeMillis()
         val since = titleMemory.firstSeen(station.id, raw, now)
-        val song = songFromStreamTitle(raw, station.url, listOf(station.name, metadata.station?.toString()), since)
-        _nowPlaying.value = NowPlaying(raw, song)
+        // Eigene Angaben zu diesem Sendertext ersetzen, was die Filter erkennen.
+        val manual = MarkSettings.manualTitle(this, raw)
+        val song = if (manual != null) {
+            val endsAt = if (streamOrder(station.url) == StreamOrder.NORMAL) since + MAX_TITLE_MS else null
+            Song(manual.artist, manual.title, true, since, endsAt)
+        } else {
+            songFromStreamTitle(raw, station.url, listOf(station.name, metadata.station?.toString()), since)
+        }
+        _nowPlaying.value = NowPlaying(raw, song, manual?.year)
         Log.d(TAG, "📻 '$raw' (${station.name}) -> ${song?.text ?: "kein Song"}")
         val endsAt = song?.endsAtMs ?: return
         titleExpiryJob = lifecycleScope.launch {
             delay(endsAt - now)
             _nowPlaying.value = NowPlaying(raw)
         }
+    }
+
+    /** Nach einer Änderung der eigenen Angaben: Titel neu auswerten. */
+    fun refreshTitle() {
+        clearNowPlaying()
+        player?.let { updateNowPlaying(it.mediaMetadata) }
+    }
+
+    /**
+     * Deutsch-Skip: gesungene Sprache erkennt die Analyse nicht, hier zählen
+     * eigene Markierung und Interpreten-Liste zum Titel laut Sender. Regelmäßig
+     * statt beim Titelwechsel, weil der mitten in play() ankommt und eine
+     * Markierung oder das Ende einer Pause auch ohne neuen Titel greifen muss.
+     */
+    private suspend fun runGermanSkip() {
+        while (true) {
+            delay(GERMAN_SKIP_TICK_MS)
+            skipGermanIfDue()
+        }
+    }
+
+    private fun skipGermanIfDue() {
+        if (!MarkSettings.isSkipGerman(this) || _newsBreakActive.value || _calibrationLanguage.value != null) return
+        if (player?.playWhenReady != true || speechGateActive(NewsBreakSettings.getConfig(this))) return
+        val song = _nowPlaying.value.song?.takeIf { it.isRunning(System.currentTimeMillis()) } ?: return
+        if (!isGerman(song) { MarkSettings.germanMark(this, it) }) return
+        // Mit nur einem Sender würde derselbe nur neu gestartet.
+        if (StationRepository.activeStations().size < 2 || SystemClock.elapsedRealtime() < autoSwitchPausedUntil) return
+        if (blockedByProtection("Deutsch-Skip")) return
+        Log.i(TAG, "🇩🇪 Deutschsprachiger Song übersprungen: ${song.text}")
+        attemptAutoSwitch()
     }
 
     // Mehrsprachiges STT (Phase 7, siehe stt/SttSettings.kt): eine einzige,
@@ -535,6 +584,7 @@ class PlaybackService : LifecycleService() {
         }
 
         lifecycleScope.launch { runLogbook() }
+        lifecycleScope.launch { runGermanSkip() }
 
         // Reagiert auf Aenderungen der persistenten Senderliste (z.B. aus der
         // Verwaltungs-Activity) - siehe handleStationListChanged().
@@ -1318,7 +1368,7 @@ class PlaybackService : LifecycleService() {
             return
         }
 
-        Log.i(TAG, "Sprache erkannt auf '${station.name}' - schalte weiter zu '${next.name}'")
+        Log.i(TAG, "Schalte von '${station.name}' weiter zu '${next.name}'")
         play(next)
     }
 

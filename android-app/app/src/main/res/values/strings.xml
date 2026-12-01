@@ -160,4 +160,17 @@
     <string name="logbook_empty">No entries yet.</string>
     <string name="logbook_invalid_days">Please enter 1 to 3650 days.</string>
     <string name="logbook_saved">Saved.</string>
+
+    <string name="skip_german_checkbox">🇩🇪 Skip German-language songs</string>
+    <string name="btn_german">🇩🇪 German!</string>
+    <string name="btn_not_german">Not German</string>
+    <string name="btn_name_title">✏️ Name</string>
+    <string name="btn_edit_title">✏️ Edit</string>
+    <string name="manual_hint">Applies whenever the station sends: %1$s</string>
+    <string name="manual_artist">Artist</string>
+    <string name="manual_title">Title</string>
+    <string name="manual_year">Year (optional)</string>
+    <string name="manual_save">Save</string>
+    <string name="manual_remove">Remove</string>
+    <string name="manual_invalid">Artist and title are required, the year needs four digits.</string>
 </resources>

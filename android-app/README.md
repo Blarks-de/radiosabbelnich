@@ -221,6 +221,19 @@ merkt (siehe "Bekannte Grenzen").
   zählt nicht doppelt. Während der Nachrichten-Pause wird nichts notiert. Die
   Einträge bleiben nur auf dem Gerät (`title_log.db`), werden nach 30 Tagen
   gelöscht (einstellbar 1-3650) und der Bildschirm zeigt die letzten 100.
+- **Deutsch-Skip** (`marks/`) - Schalter "Deutschsprachige Songs
+  überspringen", **Standard aus**. Übersprungen wird, was du mit "🇩🇪
+  Deutsch!" markiert hast oder dessen Interpret auf der Liste des
+  Docker-Dienstes steht (hier mit ganzem Namen verglichen); "Nicht deutsch"
+  nimmt einen Song aus. Die Schutzliste geht vor, während der
+  Nachrichten-Pause, im Sprache-Gate, bei der Kalibrierung und mit nur einem
+  aktiven Sender passiert nichts. Anders als der Docker-Dienst erkennt die
+  App gesungenes Deutsch nicht selbst (kein Whisper).
+- **Manuell benennen** - "✏️ Benennen" unter dem Titel: Interpret, Titel und
+  optional das Jahr. Die Angaben gelten, wann immer derselbe Sendertext
+  kommt (auch bei anderen Sendern), und ersetzen das Erkannte in Anzeige,
+  Logbuch, Schutzliste und Deutsch-Skip. Beide Knöpfe erscheinen nur bei
+  eingeschalteter Titelanzeige.
 - **Hier wird nicht gezappt** (`protection/Protection.kt`, Vorbild
   `protection.py`) - Interpreten-Schutzliste, **Standard aus**, vorbelegt mit
   Queen und Freddie Mercury, einer pro Zeile. Läuft laut Sender einer davon,

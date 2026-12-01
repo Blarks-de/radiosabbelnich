@@ -223,6 +223,14 @@ bei BOB keine Titel.
 `LogTracker` (Merkregeln, getestet) und `TitleLogDb` (SQLite, ein IO-Thread)
 entsprechen `logbook.py`. `onUpgrade` darf die Tabelle nie verwerfen.
 
+### Deutsch-Skip und Benennen: `marks/`
+
+Hängen am Stream-Titel (kein Song-Cache). Eigene Angaben greifen in
+`updateNowPlaying()`, nach Änderungen `refreshTitle()`. Der Skip läuft im
+2-s-Takt statt beim Titelwechsel (der kommt mitten in `play()` an) und muss
+`blockedByProtection()` beachten. Die Interpreten-Liste entspricht
+`song_fingerprint.py`, verglichen werden aber ganze Namen.
+
 ### Schutzliste: `protection/Protection.kt`
 
 Greift in `PlaybackService` vor jedem automatischen Zap. Zwei Dinge nicht

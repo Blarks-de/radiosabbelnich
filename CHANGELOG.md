@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- **Android:** v1.14.0: Deutsch-Skip und manuelles Benennen am Stream-Titel (Standard aus).
 - v1.13.0: Titel-Logbuch in eigener Datenbank, mit Rohtext und Backup.
 - v1.8.0: Titel-Logbuch (SQLite, Standard aus).
 - v1.7.0: echte Songtitel für alle Sender (Mitlesen im Audiostrom).
