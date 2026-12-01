@@ -32,6 +32,9 @@ import com.radiozapper.mvp.model.StationRepository
 import com.radiozapper.mvp.nowplaying.TitleSettings
 import com.radiozapper.mvp.newsbreak.NewsBreakSettings
 import com.radiozapper.mvp.playback.NowPlaying
+import com.radiozapper.mvp.protection.MAX_MINUTES_RANGE
+import com.radiozapper.mvp.protection.ProtectionSettings
+import com.radiozapper.mvp.protection.parseArtists
 import com.radiozapper.mvp.playback.PlaybackService
 import com.radiozapper.mvp.playback.PlaybackStatus
 import com.radiozapper.mvp.playback.StationLockReason
@@ -275,6 +278,8 @@ class MainActivity : AppCompatActivity() {
             renderTitleLines()
         }
 
+        setupProtectionSection()
+
         binding.stopButton.setOnClickListener {
             // Sender-/Statusanzeige aktualisiert sich selbst ueber die
             // currentStation-/status-Flows des Service (siehe onServiceConnected).
@@ -399,6 +404,27 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** "Läuft: ..."-Text: waehrend einer Nachrichten-Pause die MP3, sonst der normale Sendername. Kein Live-Countdown (reiner Kosmetik-Tick, siehe Bullshitometer-Begruendung). */
+    private fun setupProtectionSection() {
+        val config = ProtectionSettings.get(this)
+        binding.protectionCheckbox.isChecked = config.enabled
+        binding.protectionCheckbox.setOnCheckedChangeListener { _, isChecked ->
+            ProtectionSettings.setEnabled(this, isChecked)
+        }
+        binding.protectionArtistsInput.setText(config.artists.joinToString("\n"))
+        binding.protectionMinutesInput.setText(config.maxMinutes.toString())
+        binding.saveProtectionButton.setOnClickListener {
+            val minutes = binding.protectionMinutesInput.text.toString().toIntOrNull()
+            if (minutes == null || minutes !in MAX_MINUTES_RANGE) {
+                Toast.makeText(this, R.string.protection_invalid_minutes, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val artists = parseArtists(binding.protectionArtistsInput.text.toString())
+            ProtectionSettings.setList(this, artists, minutes)
+            binding.protectionArtistsInput.setText(artists.joinToString("\n"))
+            Toast.makeText(this, R.string.protection_saved, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** Zeile 1: roher Sendertext, Zeile 2: erkannter Song - wie im Web-Interface. */
     private fun renderTitleLines() {
         val shown = TitleSettings.isShown(this) && latestStation != null && !latestNewsBreakActive

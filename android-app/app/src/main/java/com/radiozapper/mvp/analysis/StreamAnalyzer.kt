@@ -150,6 +150,13 @@ class StreamAnalyzer(private val scope: CoroutineScope) {
 
     private var job: Job? = null
 
+    /**
+     * true: die Jingle-DB bleibt unbefragt (Schutzliste). matchOrLearn() lernt
+     * sonst einen als Sprache verkannten Songausschnitt als Werbung. Wird vom
+     * Analyse-Thread aufgerufen.
+     */
+    var skipFingerprint: () -> Boolean = { false }
+
     // Siehe Klassen-Doc: laufende Nummer des aktuell gueltigen Laufs. Wird
     // aus dem Analyse-Thread gelesen, deshalb @Volatile.
     @Volatile
@@ -314,7 +321,7 @@ class StreamAnalyzer(private val scope: CoroutineScope) {
                                     if (isCurrent(runGeneration)) {
                                         _rawSpeechStreakSeconds.value = rawSpeechStreak * CHUNK_SECONDS
                                     }
-                                    if (fingerprintDb != null && !fingerprintCheckedThisRun) {
+                                    if (fingerprintDb != null && !fingerprintCheckedThisRun && !skipFingerprint()) {
                                         val room = fingerprintBuffer.size - fingerprintFilled
                                         val take = minOf(room, chunk.size)
                                         if (take > 0) {

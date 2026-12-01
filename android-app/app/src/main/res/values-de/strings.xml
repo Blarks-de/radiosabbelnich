@@ -142,4 +142,10 @@
     <string name="title_line_radio">📻 %1$s</string>
     <string name="title_line_song">🎵 %1$s</string>
     <string name="title_line_unknown">🎵 noch nicht erkannt</string>
+
+    <string name="protection_checkbox">🛡 Hier wird nicht gezappt</string>
+    <string name="protection_artists_hint">Ein Interpret pro Zeile</string>
+    <string name="protection_minutes_label">Höchstens schützen (Minuten, 1–30)</string>
+    <string name="protection_saved">Schutzliste gespeichert.</string>
+    <string name="protection_invalid_minutes">Minuten müssen zwischen 1 und 30 liegen.</string>
 </resources>

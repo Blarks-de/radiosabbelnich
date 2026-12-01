@@ -206,6 +206,21 @@ merkt (siehe "Bekannte Grenzen").
   Docker-Dienst fragt die App die echte Songdauer bei BOB nicht ab. Während
   der Nachrichten-Pause sind die Zeilen ausgeblendet. Bei BOB kommt der erste
   Song erst rund 30 s nach dem Einschalten, vorher nur der Sendername.
+- **Hier wird nicht gezappt** (`protection/Protection.kt`, Vorbild
+  `protection.py`) - Interpreten-Schutzliste, **Standard aus**, vorbelegt mit
+  Queen und Freddie Mercury, einer pro Zeile. Läuft laut Sender einer davon,
+  wird bei Moderation und bekanntem Jingle nicht weitergeschaltet (dabei auch
+  nichts als Jingle gelernt); ZAPPEN!, Watchdog und Nachrichten-Pause wirken
+  weiter. Verglichen wird der ganze Name, auch einzeln bei "&", "feat.",
+  "ft.", ",", "/", ";" und " + ". Ein Titel schützt höchstens so lange wie
+  eingestellt (1-30 Minuten, Vorgabe 5; bei BOB/R.SH ohnehin höchstens 5).
+  Endet der Schutz, während noch gesprochen wird, wird sofort gezappt. Die
+  Schutzliste wirkt unabhängig von der Titelanzeige.
+  **Grenze:** Nach einem Wechsel auf den vorgewärmten Sender hinkt das
+  Gehörte dem Live-Stream hinterher (gemessen 51 s nach 60 s Vorwärmen am
+  Test-Stream). Titel und Schutz richten sich nach dem Gehörten, die
+  Spracherkennung nach dem Live-Stream - der Schutz kann dann im falschen
+  Moment greifen.
 - **Eigene Kennung beim Abruf** (`playback/RadioPlayer.kt`): die Player
   melden sich als `RadioSabbelNich/1.0`. Auf Androids Standardkennung
   `Dalvik/...` liefern die Regiocast-Server (RADIO BOB!) keine Titel.

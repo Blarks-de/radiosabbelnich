@@ -142,4 +142,10 @@
     <string name="title_line_radio">📻 %1$s</string>
     <string name="title_line_song">🎵 %1$s</string>
     <string name="title_line_unknown">🎵 not recognized yet</string>
+
+    <string name="protection_checkbox">🛡 No zapping for these artists</string>
+    <string name="protection_artists_hint">One artist per line</string>
+    <string name="protection_minutes_label">Protect at most (minutes, 1–30)</string>
+    <string name="protection_saved">Protection list saved.</string>
+    <string name="protection_invalid_minutes">Minutes must be between 1 and 30.</string>
 </resources>

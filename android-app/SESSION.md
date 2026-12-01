@@ -2010,3 +2010,27 @@ SWR3; Titel auch nach Vorwärm-Übernahme; Nachrichten-Pause mit lokalen MP3
 (neue Datenquelle) lief, Zeilen ausgeblendet, danach NDR2 wieder mit Titel;
 Crash-Log leer. Nicht geprüft: R.SH, die übrigen Sender, deutsches UI, echtes
 Handy, Mobilfunknetz. Emulator-Zustand danach zurückgesetzt.
+
+## 2026-12-01 — Interpreten-Schutzliste (Phase 4)
+
+**Auslöser**: Phase 4; auf Nutzerentscheidung ohne BOB-Songdauer über
+`flow.json`.
+
+**Umsetzung**: `protection/` portiert aus `protection.py`, `TitleMemory`
+ersetzt das "erstmals gesehen" des Server-Watchers (nach 15 Minuten
+Nichthören vergessen - der Server vergisst nie). Android-eigen: Nachholen des
+unterdrückten Zaps, weil der Status nur Wechsel meldet.
+
+**Verifiziert**: 11 Unit-Tests, Build. Emulator mit lokalem Test-Stream
+(Sprach-Aufnahme, Titel steuerbar; Aufnahme danach gelöscht): Schutz aus ->
+Zap nach 8 s; an -> "Nicht gezappt", 40 s kein Zap und keine Jingle-Abfrage;
+ZAPPEN wirkt; Titel auf anderen Interpreten -> Zap 2,5 s später; Höchstdauer
+1 min -> Zap nach 61 s. Nicht geprüft: Jingle-Treffer während des Schutzes
+einzeln, echter Sender mit geschütztem Interpreten, echtes Handy.
+
+**Befunde, nicht behoben**: (1) Vorgewärmter Sender spielt gepuffertes Audio:
+nach 60 s Vorwärmen kam der neue Titel erst 51 s nach dem Wechsel an. Die
+Analyse hört dagegen live. Besteht seit der Vorwärmung, wird erst durch die
+Titel sichtbar. (2) Einmal blieb ein nach 20 s übernommener Player ohne
+Fortschritt und wurde nach 15 s als tot gesperrt (nur am Test-Stream gesehen,
+Ursache nicht untersucht).

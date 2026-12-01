@@ -33,7 +33,10 @@ import com.radiozapper.mvp.newsbreak.NewsBreak
 import com.radiozapper.mvp.newsbreak.NewsBreakConfig
 import com.radiozapper.mvp.newsbreak.NewsBreakSettings
 import com.radiozapper.mvp.nowplaying.Song
+import com.radiozapper.mvp.nowplaying.TitleMemory
 import com.radiozapper.mvp.nowplaying.songFromStreamTitle
+import com.radiozapper.mvp.protection.ProtectionSettings
+import com.radiozapper.mvp.protection.protectedArtist
 import com.radiozapper.mvp.stt.CalibrationLevel
 import com.radiozapper.mvp.stt.CalibrationSuggestion
 import com.radiozapper.mvp.stt.SttSettings
@@ -310,6 +313,39 @@ class PlaybackService : LifecycleService() {
     private val _nowPlaying = MutableStateFlow(NowPlaying())
     val nowPlaying: StateFlow<NowPlaying> = _nowPlaying
     private var titleExpiryJob: Job? = null
+    private val titleMemory = TitleMemory()
+
+    // Schutzliste (protection/Protection.kt). zapBlocked: eine Sprache-Erkennung
+    // wurde unterdrückt - der Status meldet nur WECHSEL, ohne Nachprüfen bliebe
+    // die App nach Ablauf des Schutzes auf der Moderation stehen.
+    private var zapBlocked = false
+    private var lastProtectionLog: String? = null
+
+    private fun currentProtectedArtist(): String? =
+        protectedArtist(_nowPlaying.value.song, ProtectionSettings.get(this), System.currentTimeMillis())
+
+    private fun blockedByProtection(reason: String): Boolean {
+        val artist = currentProtectedArtist() ?: return false
+        val entry = "$reason|${_currentStation.value?.id}|${_nowPlaying.value.song?.text}"
+        if (entry != lastProtectionLog) {
+            lastProtectionLog = entry
+            Log.i(TAG, "🛡 Nicht gezappt ($reason): geschützter Interpret '$artist' auf " +
+                "'${_currentStation.value?.name}' (${_nowPlaying.value.song?.text}).")
+        }
+        return true
+    }
+
+    private fun retryBlockedZap() {
+        if (!zapBlocked || analyzer.status.value != PlaybackStatus.SPEECH || currentProtectedArtist() != null) return
+        zapBlocked = false
+        handleStatusForAutoSwitch(PlaybackStatus.SPEECH)
+    }
+
+    /** Beim Verlassen des laufenden Senders (Wechsel, Pause, Stopp). */
+    private fun leaveCurrentTitle() {
+        _currentStation.value?.let { titleMemory.leave(it.id, System.currentTimeMillis()) }
+        zapBlocked = false
+    }
 
     private fun clearNowPlaying() {
         titleExpiryJob?.cancel()
@@ -325,7 +361,8 @@ class PlaybackService : LifecycleService() {
         clearNowPlaying()
         if (raw == null) return
         val now = System.currentTimeMillis()
-        val song = songFromStreamTitle(raw, station.url, listOf(station.name, metadata.station?.toString()), now)
+        val since = titleMemory.firstSeen(station.id, raw, now)
+        val song = songFromStreamTitle(raw, station.url, listOf(station.name, metadata.station?.toString()), since)
         _nowPlaying.value = NowPlaying(raw, song)
         Log.d(TAG, "📻 '$raw' (${station.name}) -> ${song?.text ?: "kein Song"}")
         val endsAt = song?.endsAtMs ?: return
@@ -445,6 +482,7 @@ class PlaybackService : LifecycleService() {
     override fun onCreate() {
         super.onCreate()
         analyzer = StreamAnalyzer(lifecycleScope)
+        analyzer.skipFingerprint = { currentProtectedArtist() != null }
         fingerprintDb = FingerprintDb(this)
         player = newRadioPlayer(this).apply {
             // Nutzt die im Manifest laengst deklarierte WAKE_LOCK-Berechtigung
@@ -475,7 +513,10 @@ class PlaybackService : LifecycleService() {
         // speechRatio (StateFlow, verschluckt identische Folgewerte) - siehe
         // Review-Befund 4 in SESSION.md.
         lifecycleScope.launch {
-            analyzer.speechRatioSamples.collect { ratio -> handleCalibrationSample(ratio) }
+            analyzer.speechRatioSamples.collect { ratio ->
+                handleCalibrationSample(ratio)
+                retryBlockedZap()
+            }
         }
 
         // Reagiert auf Aenderungen der persistenten Senderliste (z.B. aus der
@@ -562,6 +603,7 @@ class PlaybackService : LifecycleService() {
      * automatisch den aktuellen Stand.
      */
     fun play(station: Station) {
+        leaveCurrentTitle()
         _currentStation.value = station
         clearNowPlaying()
         // Neuer Sender = neue Analyse-Ausgangslage (siehe handleAnalyzerError()).
@@ -840,6 +882,7 @@ class PlaybackService : LifecycleService() {
         // Sender" fehlgedeutet werden (siehe handleStatusForAutoSwitch()).
         analyzer.stop()
         _newsBreakActive.value = true
+        leaveCurrentTitle()
         clearNowPlaying()
         startNewsBreakAdSkipTicker()
         Log.i(
@@ -981,6 +1024,7 @@ class PlaybackService : LifecycleService() {
     }
 
     fun stopPlayback() {
+        leaveCurrentTitle()
         _currentStation.value = null
         clearNowPlaying()
         autoSwitchAttempts = 0
@@ -1018,6 +1062,7 @@ class PlaybackService : LifecycleService() {
         if (_calibrationLanguage.value != null) return // Kalibrierung erzwingt die Sprache, ein verfaelschtes Ergebnis darf nicht automatisch umschalten (siehe Klassen-Doc)
         when (status) {
             PlaybackStatus.MUSIC -> {
+                zapBlocked = false
                 autoSwitchAttempts = 0 // Treffer - Zaehler fuer die naechste Sprache-Serie zuruecksetzen
                 // Kein Grund, einen Sender laenger gesperrt zu halten, der sich
                 // inzwischen selbst als Musik bestaetigt hat - egal aus welchem
@@ -1036,7 +1081,9 @@ class PlaybackService : LifecycleService() {
                 // wuerde diese normale Skip-Logik den Sender fast immer schon
                 // wegschalten, bevor das Gate je greifen kann (dieselbe Race,
                 // live im Docker-Projekt gefunden, siehe ARCHITECTURE.md).
-                if (!speechGateActive(NewsBreakSettings.getConfig(this))) attemptAutoSwitch()
+                if (!speechGateActive(NewsBreakSettings.getConfig(this))) {
+                    if (blockedByProtection("Moderation")) zapBlocked = true else attemptAutoSwitch()
+                }
             }
             // PlaybackStatus.ERROR loest hier BEWUSST nichts mehr aus (frueher:
             // handlePlaybackFailure()). Ein Fehler der zweiten, unabhaengigen
@@ -1100,7 +1147,9 @@ class PlaybackService : LifecycleService() {
                         "(Clip #${outcome.clipId}, ${outcome.timesSeen}x gesehen, Staerke ${outcome.matchStrength})"
                 )
                 // siehe Klassen-Doc (STT-Kalibrierung) + speechGateActive()-Kommentar in handleStatusForAutoSwitch()
-                if (_calibrationLanguage.value == null && !speechGateActive(NewsBreakSettings.getConfig(this))) {
+                if (_calibrationLanguage.value == null && !speechGateActive(NewsBreakSettings.getConfig(this)) &&
+                    !blockedByProtection("Jingle")
+                ) {
                     attemptAutoSwitch()
                 }
             }

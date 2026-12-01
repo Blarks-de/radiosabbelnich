@@ -70,3 +70,17 @@ class NowPlayingTest {
         assertNull(ffn.endsAtMs)
     }
 }
+
+class TitleMemoryTest {
+    @Test
+    fun firstSeenSurvivesSwitchingBackButNotALongBreak() {
+        val memory = TitleMemory()
+        assertEquals(100L, memory.firstSeen("a", "X - Y", 100L))
+        memory.leave("a", 200L)
+        assertEquals(100L, memory.firstSeen("a", "X - Y", 300L))
+        assertEquals(400L, memory.firstSeen("a", "B - C", 400L))
+        memory.leave("a", 500L)
+        val later = 500L + 16 * 60_000L
+        assertEquals(later, memory.firstSeen("a", "B - C", later))
+    }
+}

@@ -216,6 +216,14 @@ Filter und Listen entsprechen `now_playing.py` und gehören gemeinsam gepflegt.
 **Jeden Player über `newRadioPlayer()` erzeugen** - ohne eigene Kennung kommen
 bei BOB keine Titel.
 
+### Schutzliste: `protection/Protection.kt`
+
+Greift in `PlaybackService` vor jedem automatischen Zap. Zwei Dinge nicht
+entfernen: `zapBlocked` + `retryBlockedZap()` (der Analyse-Status meldet nur
+Wechsel, ohne Nachprüfen bliebe die App nach dem Schutz auf der Moderation
+stehen) und `analyzer.skipFingerprint` (sonst wird Gesang als Jingle gelernt).
+`TitleMemory` verhindert, dass Zurückschalten einen alten Titel auffrischt.
+
 ### Mehrsprachiges STT: `stt/SttSettings.kt` + `vosk/VoskModelCache.kt`
 
 Zuordnung **Kategorie → Sprache** (nicht Sender → Sprache), identisch zum
