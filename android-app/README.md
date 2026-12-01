@@ -216,11 +216,10 @@ merkt (siehe "Bekannte Grenzen").
   eingestellt (1-30 Minuten, Vorgabe 5; bei BOB/R.SH ohnehin höchstens 5).
   Endet der Schutz, während noch gesprochen wird, wird sofort gezappt. Die
   Schutzliste wirkt unabhängig von der Titelanzeige.
-  **Grenze:** Nach einem Wechsel auf den vorgewärmten Sender hinkt das
-  Gehörte dem Live-Stream hinterher (gemessen 51 s nach 60 s Vorwärmen am
-  Test-Stream). Titel und Schutz richten sich nach dem Gehörten, die
-  Spracherkennung nach dem Live-Stream - der Schutz kann dann im falschen
-  Moment greifen.
+  **Grenze:** Nach einem Wechsel auf den vorgewärmten Sender kann das Gehörte
+  bis etwa 20 s hinter dem Live-Stream liegen (siehe "Vorwärmung"). Titel und
+  Schutz richten sich nach dem Gehörten, die Spracherkennung nach dem
+  Live-Stream.
 - **Eigene Kennung beim Abruf** (`playback/RadioPlayer.kt`): die Player
   melden sich als `RadioSabbelNich/1.0`. Auf Androids Standardkennung
   `Dalvik/...` liefern die Regiocast-Server (RADIO BOB!) keine Titel.
@@ -596,6 +595,15 @@ falls der übernommene Player noch buffert. Ein eigener, minimaler
 der Vorwärmung (`clearPreload()`) - löst bewusst NICHT den
 `deadUntil`/Watchdog-Mechanismus aus, solange der Sender noch nicht
 `current` ist.
+
+**Erneuerung alle 15 s** (`renewPreload()`): ein pausierter Player behält den
+Ton vom Zeitpunkt des Verbindens. Nach dem Wechsel hörte man deshalb altes
+Audio, so alt wie die Vorwärmung. Der Kandidat wird darum regelmäßig neu
+verbunden; der alte wird erst freigegeben, wenn der neue spielbereit ist.
+Gemessen am Emulator mit lokalem Test-Stream (128 kbit/s, 5 s Vorlauf):
+Verzug nach 60/97 s Vorwärmung vorher 64/101 s, jetzt 19/11 s. Datenmenge des
+vorgewärmten Senders vorher etwa 59 MB je Stunde (er wird auch pausiert
+weitergeladen), jetzt etwa 81 MB.
 
 ### M3U-/Kodi-Sender-Import
 

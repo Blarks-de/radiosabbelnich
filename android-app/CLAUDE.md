@@ -184,7 +184,8 @@ pausierte Sender), `fingerprint/Fingerprint.kt` + `FingerprintDb.kt`
 derselbe `attemptAutoSwitch()` wie ein Sprache-Treffer, DB selbstbegrenzt auf
 `MAX_CLIPS=500`), `stt/Calibration.kt` (Vorschlagsformel des Wizards) und die
 Vorwärmung (`refreshPreload()`, genau EIN vorbereiteter Kandidat, kein Pool
-wie `prebuffer_count` im Docker-Projekt). Details und Begründungen stehen in
+wie `prebuffer_count` im Docker-Projekt, alle 15 s neu verbunden, sonst ist
+sein Ton nach der Übernahme so alt wie die Vorwärmung). Details und Begründungen stehen in
 `README.md`; hier nur die Stelle, an der sie zusammenlaufen.
 
 Seit 2026-08-21 zwei weitere, optionale Nachrichten-Pause-Erweiterungen

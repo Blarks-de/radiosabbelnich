@@ -89,6 +89,11 @@ private const val BUFFERING_TIMEOUT_SECONDS = 15L
 private const val ANALYZER_RETRY_SECONDS = 15L
 private const val ANALYZER_MAX_RETRIES = 3
 
+// Alter, ab dem der vorgewaermte Kandidat neu verbunden wird (siehe
+// renewPreload()). Begrenzt den Verzug nach der Uebernahme, kostet dafuer pro
+// Verbindung den Vorlauf des Servers (bei 128 kbit/s etwa 80 KB) zusaetzlich.
+private const val PRELOAD_RENEW_SECONDS = 15L
+
 /** Roher Sendertext (reine Anzeige) und der daraus geprüfte Song - nur `song` darf Verhalten steuern. */
 data class NowPlaying(val radioText: String? = null, val song: Song? = null)
 
@@ -158,7 +163,8 @@ data class NowPlaying(val radioText: String? = null, val song: Song? = null)
  * `prebuffer_count` im Docker-Projekt (siehe dessen `CLAUDE.md`) - der
  * Ressourcenverbrauch mehrerer gleichzeitiger Dauerstreams stuende fuer die
  * auf dem Handy erwartete Sendermenge in keinem Verhaeltnis zum
- * Zusatznutzen. `manualPlay()` (Sender in der Liste antippen) profitiert nur
+ * Zusatznutzen. Der Kandidat wird alle `PRELOAD_RENEW_SECONDS` neu verbunden,
+ * sonst waere sein Ton so alt wie die Vorwaermung. `manualPlay()` (Sender in der Liste antippen) profitiert nur
  * zufaellig, wenn der angetippte Sender der vorhergesagte ist.
  *
  * Nachrichten-Pause (Phase 6, siehe newsbreak/NewsBreak.kt fuer die reine
@@ -270,6 +276,9 @@ class PlaybackService : LifecycleService() {
     // ablaeuft.
     private var preloadedPlayer: ExoPlayer? = null
     private var preloadedStationId: String? = null
+    // Nachfolger, der noch puffert, siehe renewPreload().
+    private var freshPreloadPlayer: ExoPlayer? = null
+    private var preloadRenewJob: Job? = null
 
     // Nachrichten-Pause (siehe Klassen-Doc oben + newsbreak/NewsBreak.kt).
     private val _newsBreakActive = MutableStateFlow(false)
@@ -625,6 +634,7 @@ class PlaybackService : LifecycleService() {
             }
             preloadedPlayer = null
             preloadedStationId = null
+            stopPreloadRenewal()
             // Randfall siehe armBufferingWatchdog()-Doc: war der Kandidat beim
             // Uebernehmen noch nicht STATE_READY, muss der Timer manuell
             // angestossen werden.
@@ -775,16 +785,62 @@ class PlaybackService : LifecycleService() {
         clearPreload()
         preloadedStationId = candidate.id
         Log.d(TAG, "Waerme '${candidate.name}' als naechsten Kandidaten vor")
-        preloadedPlayer = newRadioPlayer(this).apply {
-            setWakeMode(C.WAKE_MODE_NETWORK) // siehe player-Erzeugung in onCreate()
-            addListener(preloadFailureListener)
-            setMediaItem(MediaItem.fromUri(candidate.url))
-            prepare()
-            playWhenReady = false // puffert trotzdem im Hintergrund, spielt nur nicht hoerbar
+        preloadedPlayer = newPreloadPlayer(candidate).apply { addListener(preloadFailureListener) }
+        preloadRenewJob = lifecycleScope.launch {
+            while (isActive) {
+                delay(PRELOAD_RENEW_SECONDS * 1000)
+                renewPreload(candidate)
+            }
         }
     }
 
+    private fun newPreloadPlayer(station: Station): ExoPlayer = newRadioPlayer(this).apply {
+        setWakeMode(C.WAKE_MODE_NETWORK) // siehe player-Erzeugung in onCreate()
+        setMediaItem(MediaItem.fromUri(station.url))
+        prepare()
+        playWhenReady = false // puffert trotzdem im Hintergrund, spielt nur nicht hoerbar
+    }
+
+    /**
+     * Verbindet den Kandidaten neu. Ein pausierter Player behaelt den Ton vom
+     * Zeitpunkt des Verbindens: nach 60 s Vorwaermen lag er rund 50 s hinter der
+     * live hoerenden Analyse, Schutzliste und Zappen griffen dann im falschen
+     * Moment. Der alte wird erst freigegeben, wenn der neue spielbereit ist,
+     * sonst gaebe es bei jeder Erneuerung ein Fenster ohne warmen Kandidaten.
+     */
+    private fun renewPreload(station: Station) {
+        freshPreloadPlayer?.release() // in einem ganzen Intervall nicht bereit geworden
+        val fresh = newPreloadPlayer(station)
+        freshPreloadPlayer = fresh
+        fresh.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState != Player.STATE_READY || freshPreloadPlayer !== fresh) return
+                freshPreloadPlayer = null
+                fresh.removeListener(this)
+                fresh.addListener(preloadFailureListener)
+                preloadedPlayer?.release()
+                preloadedPlayer = fresh
+            }
+
+            // Fehlgeschlagene Erneuerung laesst den bisherigen Kandidaten stehen.
+            override fun onPlayerError(error: PlaybackException) {
+                if (freshPreloadPlayer !== fresh) return
+                Log.d(TAG, "Erneuern des Kandidaten '${station.name}' fehlgeschlagen")
+                freshPreloadPlayer = null
+                fresh.release()
+            }
+        })
+    }
+
+    private fun stopPreloadRenewal() {
+        preloadRenewJob?.cancel()
+        preloadRenewJob = null
+        freshPreloadPlayer?.release()
+        freshPreloadPlayer = null
+    }
+
     private fun clearPreload() {
+        stopPreloadRenewal()
         preloadedPlayer?.release()
         preloadedPlayer = null
         preloadedStationId = null

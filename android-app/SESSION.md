@@ -2034,3 +2034,22 @@ Analyse hört dagegen live. Besteht seit der Vorwärmung, wird erst durch die
 Titel sichtbar. (2) Einmal blieb ein nach 20 s übernommener Player ohne
 Fortschritt und wurde nach 15 s als tot gesperrt (nur am Test-Stream gesehen,
 Ursache nicht untersucht).
+
+## 2026-12-01 — Vorgewärmten Sender alle 15 s erneuern (v1.10.1)
+
+**Auslöser**: Befund 1 aus Phase 4; Nutzer hat die Erneuerung gewählt.
+
+**Umsetzung**: `renewPreload()` verbindet den Kandidaten alle
+`PRELOAD_RENEW_SECONDS=15` neu und tauscht erst bei `STATE_READY`; ein
+Fehlversuch lässt den alten stehen.
+
+**Verifiziert**: Unit-Tests, `assembleDebug`. Emulator, lokaler ICY-Server
+(128 kbit/s, 5 s Vorlauf, Titel = Live-Zeitpunkt), ZAPPEN! nach 60/97 s:
+Verzug alt 64/101 s, neu 19/11 s, jeweils Warm-Übernahme, kein Crash.
+Serverseitig: alt eine Verbindung mit 2,88 MB in 175 s, neu 336 KB je 15 s
+(etwa 59 -> 81 MB/h für den Kandidaten). Echte Sender (DLF, 1LIVE, SWR3) nur
+per curl: 128 kbit/s, etwa 80 KB Vorlauf.
+
+**Nicht geprüft**: Erneuerung an echten Sendern in der App, fehlgeschlagene
+Erneuerung, Werbung beim Neuverbinden (Preroll), echtes Handy. Befund 2
+(Player ohne Fortschritt) bleibt ungeklärt.
