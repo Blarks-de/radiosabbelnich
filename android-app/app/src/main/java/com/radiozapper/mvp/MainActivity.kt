@@ -29,7 +29,9 @@ import com.radiozapper.mvp.databinding.ItemStationBinding
 import com.radiozapper.mvp.fingerprint.FingerprintOutcome
 import com.radiozapper.mvp.model.Station
 import com.radiozapper.mvp.model.StationRepository
+import com.radiozapper.mvp.nowplaying.ReleaseInfo
 import com.radiozapper.mvp.nowplaying.TitleSettings
+import com.radiozapper.mvp.nowplaying.songInfoLookup
 import com.radiozapper.mvp.newsbreak.NewsBreakSettings
 import com.radiozapper.mvp.playback.NowPlaying
 import com.radiozapper.mvp.protection.MAX_MINUTES_RANGE
@@ -62,6 +64,11 @@ class MainActivity : AppCompatActivity() {
     private var fingerprintOutcomeJob: Job? = null
     private var fingerprintMatchJob: Job? = null
     private var nowPlayingJob: Job? = null
+
+    // Album/Jahr zum angezeigten Song (siehe updateReleaseLine()).
+    private var releaseKey: Triple<String, String, Boolean>? = null
+    private var releaseInfo: ReleaseInfo? = null
+    private var releaseJob: Job? = null
     private var latestNowPlaying = NowPlaying()
     private var sttModelMissingJob: Job? = null
     private var analyzerErrorJob: Job? = null
@@ -277,6 +284,11 @@ class MainActivity : AppCompatActivity() {
             TitleSettings.setShown(this, isChecked)
             renderTitleLines()
         }
+        binding.showReleaseCheckbox.isChecked = TitleSettings.isReleaseInfoShown(this)
+        binding.showReleaseCheckbox.setOnCheckedChangeListener { _, isChecked ->
+            TitleSettings.setReleaseInfoShown(this, isChecked)
+            renderTitleLines()
+        }
 
         setupProtectionSection()
 
@@ -434,6 +446,35 @@ class MainActivity : AppCompatActivity() {
         binding.radioTextLine.text = getString(R.string.title_line_radio, latestNowPlaying.radioText ?: "–")
         binding.songLine.text = latestNowPlaying.song?.let { getString(R.string.title_line_song, it.text) }
             ?: getString(R.string.title_line_unknown)
+        // Ohne Titelanzeige gibt es nichts, wozu Album und Jahr gehören könnten.
+        binding.showReleaseCheckbox.isEnabled = TitleSettings.isShown(this)
+        updateReleaseLine(shown)
+    }
+
+    /** Fragt nur bei einem neuen, sichtbaren Song nach; der alte Abruf wird abgebrochen. */
+    private fun updateReleaseLine(titlesShown: Boolean) {
+        val song = latestNowPlaying.song?.takeIf { titlesShown && TitleSettings.isReleaseInfoShown(this) }
+        val key = song?.let { Triple(it.artist, it.title, !it.orderCertain) }
+        if (key != releaseKey) {
+            releaseKey = key
+            releaseInfo = null
+            releaseJob?.cancel()
+            releaseJob = key?.let { (artist, title, orderUncertain) ->
+                lifecycleScope.launch {
+                    releaseInfo = songInfoLookup.get(artist, title, orderUncertain)
+                    renderReleaseLine()
+                }
+            }
+        }
+        renderReleaseLine()
+    }
+
+    private fun renderReleaseLine() {
+        val info = releaseInfo
+        binding.releaseLine.visibility = if (info != null) android.view.View.VISIBLE else android.view.View.GONE
+        if (info == null) return
+        binding.releaseLine.text = info.album?.let { getString(R.string.release_line_album, it, info.year) }
+            ?: getString(R.string.release_line_year, info.year)
     }
 
     private fun renderCurrentDisplay() {

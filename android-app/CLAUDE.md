@@ -213,7 +213,8 @@ Titel kommen von ExoPlayer selbst (`onMediaMetadataChanged`), kein eigener
 Stream-Leser. `PlaybackService.nowPlaying` hält Rohtext und geprüften `Song`
 getrennt: Verhalten darf nur `song` steuern. Nach einer Vorwärm-Übernahme muss
 `player.mediaMetadata` aktiv gelesen werden, der Titel ist dann schon gemeldet.
-Filter und Listen entsprechen `now_playing.py` und gehören gemeinsam gepflegt.
+Filter und Listen entsprechen `now_playing.py` und gehören gemeinsam gepflegt,
+ebenso die Albumwahl in `nowplaying/SongInfo.kt` mit `song_info.py`.
 **Jeden Player über `newRadioPlayer()` erzeugen** - ohne eigene Kennung kommen
 bei BOB keine Titel.
 

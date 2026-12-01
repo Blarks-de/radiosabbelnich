@@ -16,4 +16,11 @@ object TitleSettings {
     fun setShown(context: Context, shown: Boolean) {
         prefs(context).edit().putBoolean("show_titles", shown).apply()
     }
+
+    /** Eigener Schalter: dafür gehen Interpret und Titel an MusicBrainz. */
+    fun isReleaseInfoShown(context: Context): Boolean = prefs(context).getBoolean("show_release_info", false)
+
+    fun setReleaseInfoShown(context: Context, shown: Boolean) {
+        prefs(context).edit().putBoolean("show_release_info", shown).apply()
+    }
 }

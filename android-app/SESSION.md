@@ -2053,3 +2053,22 @@ per curl: 128 kbit/s, etwa 80 KB Vorlauf.
 **Nicht geprüft**: Erneuerung an echten Sendern in der App, fehlgeschlagene
 Erneuerung, Werbung beim Neuverbinden (Preroll), echtes Handy. Befund 2
 (Player ohne Fortschritt) bleibt ungeklärt.
+
+## 2026-12-01 — Album und Erscheinungsjahr (Phase 5, v1.11.0)
+
+**Auslöser**: Phase 5; Nutzer hat den Start freigegeben.
+
+**Umsetzung**: `SongInfo.kt` portiert Auswahl, Wiederholungen und Sperrzeit aus
+`song_info.py`, `SongInfoClient.kt` macht HTTP/JSON (getrennt, damit die Tests
+ohne `org.json` auskommen). Statt "nur eine Abfrage gleichzeitig" bricht die
+Activity den alten Job ab, 1 s Vorlauf gegen Anfragen beim Zappen. Eigener
+Schalter, weil Interpret und Titel an einen Dritten gehen.
+
+**Verifiziert**: 7 neue Unit-Tests (Fälle wie auf dem Server), Build. Emulator
+mit lokalem ICY-Server und echtem MusicBrainz: Schalter anfangs aus und ohne
+Titelanzeige gesperrt; "Don't Look Back In Anger (Remastered)" -> (What's the
+Story) Morning Glory? (1995); nach ZAPPEN! "Eye Of The Tiger" -> Eye of the
+Tiger (1982); Titel aus/an; deutsche Oberfläche; kein Crash.
+
+**Nicht geprüft**: echte Sender, 503-Verhalten live (nur Unit-Test), echtes
+Handy. APK nicht hochgeladen (Nutzerentscheidung).

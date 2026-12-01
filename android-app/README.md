@@ -206,6 +206,14 @@ merkt (siehe "Bekannte Grenzen").
   Docker-Dienst fragt die App die echte Songdauer bei BOB nicht ab. Während
   der Nachrichten-Pause sind die Zeilen ausgeblendet. Bei BOB kommt der erste
   Song erst rund 30 s nach dem Einschalten, vorher nur der Sendername.
+- **Album und Erscheinungsjahr** (`nowplaying/SongInfo.kt`, Vorbild
+  `song_info.py`) - eigener Schalter, **Standard aus**, nur zusammen mit der
+  Titelanzeige. Fragt MusicBrainz mit Interpret und Titel; gezeigt wird das
+  früheste offizielle Studioalbum, liegt dieses mehr als 8 Jahre nach der
+  ersten Veröffentlichung, nur das Jahr. Die Zeile erscheint erst nach der
+  Antwort, bei ausgelastetem MusicBrainz nach bis zu rund 80 s Wartezeit
+  oder gar nicht (dann 5 Minuten Pause für diesen Song). Der Cache gilt, bis
+  die App beendet wird.
 - **Hier wird nicht gezappt** (`protection/Protection.kt`, Vorbild
   `protection.py`) - Interpreten-Schutzliste, **Standard aus**, vorbelegt mit
   Queen und Freddie Mercury, einer pro Zeile. Läuft laut Sender einer davon,
