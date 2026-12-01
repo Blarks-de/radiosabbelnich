@@ -8,8 +8,9 @@ package com.radiozapper.mvp.newsbreak
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import android.util.Log
-import androidx.documentfile.provider.DocumentFile
 
 private const val TAG = "NewsBreakSettings"
 private const val PREFS_NAME = "news_break_prefs"
@@ -102,23 +103,41 @@ object NewsBreakSettings {
         prefs(context).edit().putString(PREF_FOLDER_URI, uri.toString()).apply()
     }
 
+    data class Mp3File(val name: String, val uri: Uri)
+
     /**
-     * Alle .mp3-Dateien im gewählten Ordner, oder eine leere Liste (mit
-     * Log-Warnung) falls kein Ordner gewählt oder nicht mehr lesbar ist -
-     * Pendant zu pick_random_mp3()s Fehlerbehandlung im Docker-Projekt
-     * ("Feature still überspringen, ins Log schreiben, normal weiterlaufen").
+     * Alle .mp3-Dateien im gewählten Ordner samt Unterordnern (siehe
+     * findMp3s()), oder eine leere Liste (mit Log-Warnung) falls kein Ordner
+     * gewählt oder nicht mehr lesbar ist - Pendant zu pick_random_mp3()s
+     * Fehlerbehandlung im Docker-Projekt ("Feature still überspringen, ins Log
+     * schreiben, normal weiterlaufen").
+     *
+     * Eine Abfrage je Ordner statt DocumentFile: das fragt für jede Datei Name
+     * und Typ einzeln nach, bei Unterordnern dauert das zu lange.
      */
-    fun listMp3s(context: Context): List<DocumentFile> {
+    fun listMp3s(context: Context): List<Mp3File> {
         val treeUri = getFolderUri(context) ?: run {
             Log.w(TAG, "Nachrichten-Pause aktiv, aber kein Ordner gewählt - übersprungen.")
             return emptyList()
         }
-        val root = DocumentFile.fromTreeUri(context, treeUri)
-        if (root == null || !root.isDirectory) {
-            Log.w(TAG, "Nachrichten-Pause: Ordner nicht (mehr) lesbar - übersprungen.")
-            return emptyList()
+        val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE)
+        fun childrenOf(folderId: String): List<FolderEntry> = try {
+            val uri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, folderId)
+            context.contentResolver.query(uri, columns, null, null, null)?.use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        val name = c.getString(1) ?: continue
+                        add(FolderEntry(c.getString(0), name, c.getString(2) == Document.MIME_TYPE_DIR))
+                    }
+                }
+            }.orEmpty()
+        } catch (e: Exception) {
+            // Entzogene Berechtigung, gelöschter Ordner, Anbieter nicht da.
+            Log.w(TAG, "Nachrichten-Pause: Ordner nicht (mehr) lesbar: $e")
+            emptyList()
         }
-        val files = root.listFiles().filter { it.isFile && it.name?.lowercase()?.endsWith(".mp3") == true }
+        val files = findMp3s(DocumentsContract.getTreeDocumentId(treeUri), ::childrenOf)
+            .map { Mp3File(it.name, DocumentsContract.buildDocumentUriUsingTree(treeUri, it.id)) }
         if (files.isEmpty()) {
             Log.w(TAG, "Nachrichten-Pause: keine .mp3-Dateien im gewählten Ordner - übersprungen.")
         }

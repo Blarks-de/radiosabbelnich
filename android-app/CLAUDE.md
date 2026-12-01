@@ -178,7 +178,8 @@ Dazu kommen vier weitere Subsysteme im selben Service, alle nach demselben
 Muster wie die Vorbilder im Docker-Projekt: **reine Domänenlogik in einer
 eigenen Datei ohne Android-/Player-Bezug, die Audio-Umschaltung bleibt hier**
 — `newsbreak/NewsBreak.kt` (Zeitfenster/Zufallsauswahl der
-Nachrichten-Pause; `_currentStation` bleibt währenddessen bewusst der
+Nachrichten-Pause; eine laufende MP3 spielt immer zu Ende, nur
+`advanceNewsBreak()` beendet die Pause von selbst; `_currentStation` bleibt währenddessen bewusst der
 pausierte Sender), `fingerprint/Fingerprint.kt` + `FingerprintDb.kt`
 (Constellation-Map auf dem ohnehin laufenden 16kHz-Analysestrom, Treffer →
 derselbe `attemptAutoSwitch()` wie ein Sprache-Treffer, DB selbstbegrenzt auf

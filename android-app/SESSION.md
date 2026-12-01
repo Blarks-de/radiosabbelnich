@@ -2111,3 +2111,23 @@ Fenster hatte - so gewollt.
 
 **Nicht geprüft**: alle Sender deutschsprachig (Pausenlogik), echte Sender,
 echtes Handy. Nicht hochgeladen.
+
+## 2026-12-01 — Pausen-MP3 wie am PC (Phase 8, v1.15.0)
+
+**Auslöser**: Phase 8, letzte Phase des Gleichziehens.
+
+**Umsetzung**: Rekursive Suche über `DocumentsContract` statt `DocumentFile`
+(eine Abfrage je Ordner), Tags vom ExoPlayer (`MediaMetadataRetriever`
+lieferte im ersten Versuch das Jahr aus ID3v2.4 nicht), Abbruch am
+Fensterende entfernt. Ohne eigenen Schalter, es ändert die vorhandene Pause.
+
+**Verifiziert**: 2 neue Unit-Tests, Build. Emulator: getaggte Datei ->
+"Testlied - Testband / Testplatte (1984)"; ungetaggte in Ebene 5 -> Dateiname; Datei
+in Ebene 6 in 9 Wechseln nie gewählt; Fenster während einer 60-s-Datei
+geschlossen -> lief 60 s, dann zurück zum Sender; Fenster offen -> nächste
+Datei; kein Crash.
+
+**Nicht geprüft**: großer Ordner (Dauer der Suche), Werbeblock-Vorbuffering
+zusammen mit dem Weiterspielen, echtes Handy. Nicht hochgeladen.
+
+**Nachtrag**: nach OK committet und APK (Build 2026-12-01 18:07) hochgeladen.

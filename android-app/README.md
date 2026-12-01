@@ -162,7 +162,9 @@ merkt (siehe "Bekannte Grenzen").
   unten) - zur vollen/halben Stunde spielt statt des Radiosenders fuer ein
   konfigurierbares Zeitfenster (Default 2 Minuten, wie im Docker-Projekt)
   eine zufaellige MP3 aus einem selbst gewaehlten Ordner (Storage Access
-  Framework). Neue Sektion "📰 Nachrichten-Pause" auf der Startseite:
+  Framework), auch aus Unterordnern bis zu 5 Ebenen. Gezeigt werden Titel,
+  Interpret, Album und Jahr aus den Tags, sonst der Dateiname. Eine begonnene
+  MP3 spielt immer zu Ende, auch ueber das Fenster hinaus. Neue Sektion "📰 Nachrichten-Pause" auf der Startseite:
   Aktiviert-Schalter, "📁 Ordner waehlen", Fensterlaenge in Minuten. Mehrere
   Dateien pro Fenster werden nachgeladen, bis das Fenster um ist (nicht nur
   eine, siehe Docker-Projekt-Historie), dieselbe Datei kommt nicht direkt
@@ -704,6 +706,12 @@ dadurch mit korrekten Daten weiter, ohne einen einzigen Sonderfall dafuer
 zu brauchen. Ein periodischer Tick (`startNewsBreakTicker()`, alle 15s
 waehrend der Wiedergabe) ersetzt die "jeder Hauptloop-Durchlauf"-Pruefung
 des Docker-Projekts - Android hat keinen vergleichbaren Dauer-Takt.
+Die MP3s werden samt Unterordnern bis zu 5 Ebenen tief gesucht
+(`newsbreak/PauseFiles.kt`, je Ordner eine SAF-Abfrage). Angezeigt werden
+Titel und Interpret aus den Tags, darunter Album und Jahr, ersatzweise der
+Dateiname. Eine laufende MP3 wird **nie am Fensterende abgeschnitten**: sie
+spielt zu Ende, die Pause kann dadurch länger dauern als das Fenster (auch
+nach dem Ausschalten der Pause). Sofort beenden geht mit ZAPPEN!.
 Mehrere Dateien pro Fenster werden nachgeladen (`advanceNewsBreak()`), bis
 das Fenster um ist - der historische Docker-Bug "News-Break spielte nur
 eine MP3" ist damit von vornherein ausgeschlossen (live im Emulator

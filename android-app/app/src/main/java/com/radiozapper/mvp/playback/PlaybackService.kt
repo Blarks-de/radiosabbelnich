@@ -37,6 +37,7 @@ import com.radiozapper.mvp.model.StationRepository
 import com.radiozapper.mvp.newsbreak.NewsBreak
 import com.radiozapper.mvp.newsbreak.NewsBreakConfig
 import com.radiozapper.mvp.newsbreak.NewsBreakSettings
+import com.radiozapper.mvp.newsbreak.trackLabel
 import com.radiozapper.mvp.nowplaying.StreamOrder
 import com.radiozapper.mvp.nowplaying.streamOrder
 import com.radiozapper.mvp.nowplaying.MAX_TITLE_MS
@@ -191,7 +192,7 @@ data class NowPlaying(
  * oben laufen dadurch mit korrekten Daten weiter, nur `player` zeigt
  * voruebergehend auf eine lokale MP3. Ein periodischer Tick
  * (`startNewsBreakTicker()`, alle 15s waehrend der Wiedergabe) prueft
- * `NewsBreak.activeSlot()` und steuert Eintritt/Fortsetzen/Ende. Der
+ * `NewsBreak.activeSlot()` und startet die Pause; beendet wird sie erst am Ende einer MP3. Der
  * `playerListener` muss dabei zwischen "MP3 hat ein Problem" (naechste Datei
  * laden bzw. Pause beenden) und "Sender hat ein Problem" (regulaerer
  * Watchdog oben) unterscheiden - sonst wuerde ein MP3-Fehler faelschlich den
@@ -300,8 +301,9 @@ class PlaybackService : LifecycleService() {
     // Nachrichten-Pause (siehe Klassen-Doc oben + newsbreak/NewsBreak.kt).
     private val _newsBreakActive = MutableStateFlow(false)
     val newsBreakActive: StateFlow<Boolean> = _newsBreakActive
-    private val _newsBreakFileName = MutableStateFlow<String?>(null)
-    val newsBreakFileName: StateFlow<String?> = _newsBreakFileName
+    private val _newsBreakLabel = MutableStateFlow<String?>(null)
+    val newsBreakLabel: StateFlow<String?> = _newsBreakLabel
+    private var newsBreakFile: String? = null // Dateiname der laufenden Pausen-MP3
     private val newsBreakRecentFiles = ArrayDeque<String>() // maxsize NewsBreak.RECENT_HISTORY_SIZE, aeltestes zuerst
     private var newsBreakServedSlot: String? = null
     private var newsBreakTickerJob: Job? = null
@@ -377,6 +379,21 @@ class PlaybackService : LifecycleService() {
         titleExpiryJob?.cancel()
         titleExpiryJob = null
         _nowPlaying.value = NowPlaying()
+    }
+
+    /**
+     * Tags der Pausen-MP3 liest der ExoPlayer selbst. MediaMetadataRetriever
+     * lieferte das Jahr aus ID3v2.4 nicht.
+     */
+    private fun showPauseTags(metadata: MediaMetadata) {
+        val file = newsBreakFile ?: return
+        _newsBreakLabel.value = trackLabel(
+            file,
+            metadata.title?.toString(),
+            metadata.artist?.toString(),
+            metadata.albumTitle?.toString(),
+            (metadata.recordingYear ?: metadata.releaseYear)?.toString(),
+        )
     }
 
     private fun updateNowPlaying(metadata: MediaMetadata) {
@@ -472,12 +489,12 @@ class PlaybackService : LifecycleService() {
 
     private val playerListener = object : Player.Listener {
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-            updateNowPlaying(mediaMetadata)
+            if (_newsBreakActive.value) showPauseTags(mediaMetadata) else updateNowPlaying(mediaMetadata)
         }
 
         override fun onPlayerError(error: PlaybackException) {
             if (_newsBreakActive.value) {
-                Log.w(TAG, "Nachrichten-Pause-Datei '${_newsBreakFileName.value}' fehlgeschlagen", error)
+                Log.w(TAG, "Nachrichten-Pause-Datei '${_newsBreakLabel.value?.replace("\n", " · ")}' fehlgeschlagen", error)
                 advanceNewsBreak()
             } else {
                 Log.w(TAG, "ExoPlayer-Fehler bei '${_currentStation.value?.name}'", error)
@@ -670,7 +687,7 @@ class PlaybackService : LifecycleService() {
         if (!_newsBreakActive.value) return
         lifecycleScope.launch {
             if (playNextNewsBreakFile()) {
-                Log.i(TAG, "📰 Nachrichten-Pause: andere MP3 gewählt (Skip-Knopf): '${_newsBreakFileName.value}'")
+                Log.i(TAG, "📰 Nachrichten-Pause: andere MP3 gewählt (Skip-Knopf): '${_newsBreakLabel.value?.replace("\n", " · ")}'")
             } else {
                 Log.w(TAG, "⚠ Nachrichten-Pause-Skip: keine (weitere) MP3 verfügbar, aktuelle läuft weiter.")
             }
@@ -944,7 +961,7 @@ class PlaybackService : LifecycleService() {
 
     /**
      * Prueft, ob gerade ein Nachrichten-Pause-Fenster laeuft (siehe
-     * NewsBreak.activeSlot()) und steuert Eintritt/Ende. `newsBreakServedSlot`
+     * NewsBreak.activeSlot()) und startet dann die Pause. `newsBreakServedSlot`
      * wird SOFORT beim Eintreten gesetzt, nicht erst bei Erfolg - sonst wuerde
      * ein leerer/ungueltiger Ordner bei jedem Tick erneut versucht, bis das
      * Fenster von selbst vorbei ist (analog zum Docker-Projekt).
@@ -957,9 +974,9 @@ class PlaybackService : LifecycleService() {
         if (slot != null && !_newsBreakActive.value && slot != newsBreakServedSlot && gateOk) {
             newsBreakServedSlot = slot
             enterNewsBreak()
-        } else if (_newsBreakActive.value && slot == null) {
-            resumeFromNewsBreak("Nachrichten-Pause-Fenster abgelaufen")
         }
+        // Beim Ablauf des Fensters wird bewusst nichts abgebrochen: die laufende
+        // MP3 spielt zu Ende, erst advanceNewsBreak() schaltet zurück.
     }
 
     /**
@@ -991,11 +1008,11 @@ class PlaybackService : LifecycleService() {
      */
     private suspend fun playNextNewsBreakFile(): Boolean {
         val files = withContext(Dispatchers.IO) { NewsBreakSettings.listMp3s(this@PlaybackService) }
-        val chosen = NewsBreak.pickRandom(files, newsBreakRecentFiles.toList()) { it.name ?: "" } ?: return false
-        val name = chosen.name ?: return false
+        // Über die URI verglichen: gleiche Namen in verschiedenen Unterordnern sind verschiedene Dateien.
+        val chosen = NewsBreak.pickRandom(files, newsBreakRecentFiles.toList()) { it.uri.toString() } ?: return false
 
         if (newsBreakRecentFiles.size >= NewsBreak.RECENT_HISTORY_SIZE) newsBreakRecentFiles.removeFirst()
-        newsBreakRecentFiles.addLast(name)
+        newsBreakRecentFiles.addLast(chosen.uri.toString())
 
         // Dauer erst wieder ab STATE_READY der NEUEN Datei bekannt (siehe
         // playerListener) - Restzeit-Trigger von checkAdSkipPrebuffer() bleibt
@@ -1003,13 +1020,15 @@ class PlaybackService : LifecycleService() {
         // Docker-Vorbild.
         newsBreakMp3DurationMs = null
         newsBreakMp3StartedAtMs = SystemClock.elapsedRealtime()
+        // Bis die Tags gelesen sind (showPauseTags()), steht der Dateiname da.
+        newsBreakFile = chosen.name
+        _newsBreakLabel.value = trackLabel(chosen.name, null, null, null, null)
         player?.apply {
             stop()
             setMediaItem(MediaItem.fromUri(chosen.uri))
             prepare()
             playWhenReady = true
         }
-        _newsBreakFileName.value = name
         return true
     }
 
@@ -1028,7 +1047,7 @@ class PlaybackService : LifecycleService() {
         startNewsBreakAdSkipTicker()
         Log.i(
             TAG,
-            "📰 Nachrichten-Pause: spiele '${_newsBreakFileName.value}' " +
+            "📰 Nachrichten-Pause: spiele '${_newsBreakLabel.value?.replace("\n", " · ")}' " +
                 "(zurueck zu '${_currentStation.value?.name}' danach)"
         )
     }
@@ -1078,7 +1097,7 @@ class PlaybackService : LifecycleService() {
         lifecycleScope.launch {
             val stillActive = NewsBreak.activeSlot(NewsBreakSettings.getConfig(this@PlaybackService)) != null
             if (stillActive && playNextNewsBreakFile()) {
-                Log.i(TAG, "📰 Nachrichten-Pause: naechste Datei '${_newsBreakFileName.value}'")
+                Log.i(TAG, "📰 Nachrichten-Pause: naechste Datei '${_newsBreakLabel.value?.replace("\n", " · ")}'")
                 return@launch
             }
             resumeFromNewsBreak("Nachrichten-Pause-MP3 zu Ende")
@@ -1100,7 +1119,7 @@ class PlaybackService : LifecycleService() {
      */
     private fun resumeFromNewsBreak(reason: String) {
         _newsBreakActive.value = false
-        _newsBreakFileName.value = null
+        _newsBreakLabel.value = null
         newsBreakAdSkipTickerJob?.cancel()
         newsBreakAdSkipTickerJob = null
         newsBreakMp3DurationMs = null
@@ -1159,7 +1178,7 @@ class PlaybackService : LifecycleService() {
         if (!_newsBreakActive.value) return
         newsBreakServedSlot = NewsBreak.activeSlot(NewsBreakSettings.getConfig(this))
         _newsBreakActive.value = false
-        _newsBreakFileName.value = null
+        _newsBreakLabel.value = null
         newsBreakMp3DurationMs = null
         stopAdSkipPrebuffer()
     }
@@ -1181,7 +1200,7 @@ class PlaybackService : LifecycleService() {
         newsBreakTickerJob?.cancel()
         newsBreakTickerJob = null
         _newsBreakActive.value = false
-        _newsBreakFileName.value = null
+        _newsBreakLabel.value = null
         newsBreakRecentFiles.clear()
         newsBreakServedSlot = null
         newsBreakMp3DurationMs = null

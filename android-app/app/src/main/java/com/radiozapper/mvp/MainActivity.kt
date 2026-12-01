@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity() {
     private var lockedStationsJob: Job? = null
     private var speechRatioJob: Job? = null
     private var newsBreakActiveJob: Job? = null
-    private var newsBreakFileNameJob: Job? = null
+    private var newsBreakLabelJob: Job? = null
     private var fingerprintOutcomeJob: Job? = null
     private var fingerprintMatchJob: Job? = null
     private var nowPlayingJob: Job? = null
@@ -86,11 +86,11 @@ class MainActivity : AppCompatActivity() {
     private var latestAnalyzerError: String? = null
 
     // Fuer die kombinierte "Läuft: ..."-Anzeige (siehe renderCurrentDisplay()) -
-    // currentStation und newsBreakActive/newsBreakFileName sind drei getrennte
+    // currentStation und newsBreakActive/newsBreakLabel sind drei getrennte
     // StateFlows des Service, aber am Ende ein einziges Textfeld.
     private var latestStation: Station? = null
     private var latestNewsBreakActive = false
-    private var latestNewsBreakFileName: String? = null
+    private var latestNewsBreakLabel: String? = null
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* Ablehnung: Notification bleibt einfach aus */ }
@@ -148,10 +148,10 @@ class MainActivity : AppCompatActivity() {
                     binding.newsBreakSkipButton.isEnabled = active
                 }
             }
-            newsBreakFileNameJob?.cancel()
-            newsBreakFileNameJob = lifecycleScope.launch {
-                service.newsBreakFileName.collect { fileName ->
-                    latestNewsBreakFileName = fileName
+            newsBreakLabelJob?.cancel()
+            newsBreakLabelJob = lifecycleScope.launch {
+                service.newsBreakLabel.collect { label ->
+                    latestNewsBreakLabel = label
                     renderCurrentDisplay()
                 }
             }
@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
             lockedStationsJob?.cancel()
             speechRatioJob?.cancel()
             newsBreakActiveJob?.cancel()
-            newsBreakFileNameJob?.cancel()
+            newsBreakLabelJob?.cancel()
             fingerprintOutcomeJob?.cancel()
             fingerprintMatchJob?.cancel()
             nowPlayingJob?.cancel()
@@ -558,7 +558,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderCurrentDisplay() {
         renderTitleLines()
         binding.currentStationText.text = if (latestNewsBreakActive) {
-            getString(R.string.news_break_now_playing, latestNewsBreakFileName ?: "")
+            getString(R.string.news_break_now_playing, latestNewsBreakLabel ?: "")
         } else {
             latestStation?.name ?: getString(R.string.current_station_none)
         }
@@ -580,7 +580,7 @@ class MainActivity : AppCompatActivity() {
         lockedStationsJob?.cancel()
         speechRatioJob?.cancel()
         newsBreakActiveJob?.cancel()
-        newsBreakFileNameJob?.cancel()
+        newsBreakLabelJob?.cancel()
         fingerprintOutcomeJob?.cancel()
         fingerprintMatchJob?.cancel()
         sttModelMissingJob?.cancel()
