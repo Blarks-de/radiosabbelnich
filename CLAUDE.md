@@ -90,10 +90,12 @@ Details und Abwägung in `android-app/SESSION.md`.
   letzten Commit orientieren.
 - **Versionspflege (seit 2026-08-06)**: `VERSION` am Repo-Root, Format
   `vMAJOR.MINOR.PATCH build YYYY-MM-DD HH:MM Uhr`. Start war `v1.0.0`.
-  Jede Änderung, die committet wird, erhöht PATCH um `+0.0.1` und trägt
-  Datum/Uhrzeit des Commits nach, bis der Nutzer explizit etwas anderes
-  vorgibt (z.B. einen MINOR/MAJOR-Sprung). Vor jedem Commit prüfen/
-  nachziehen, wie bei SESSION.md/README.md oben.
+  Seit 2026-10-17 gilt: **Bugfixes** erhöhen die Version um `+0.0.1`
+  (PATCH), **neue Features** um `+0.1.0` (MINOR, PATCH wird dabei auf 0
+  zurückgesetzt wie bei SemVer). Beides trägt Datum/Uhrzeit des Commits
+  nach; einen MAJOR-Sprung gibt es nur auf ausdrückliche Vorgabe des
+  Nutzers. Vor jedem Commit prüfen/nachziehen, wie bei SESSION.md/README.md
+  oben.
   Das Release-Badge am Kopf der `README.md` (beide Sprachteile, statisches
   shields.io-Badge) trägt dieselbe Version samt Datum/Uhrzeit und wird bei
   jedem Bump mitgezogen.
