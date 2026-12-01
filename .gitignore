@@ -15,3 +15,5 @@ data/song_fingerprints.db
 data/vosk-model-*/
 data/vosk-models/
 data/whisper_cache/
+data/titel/
+graphify-out/

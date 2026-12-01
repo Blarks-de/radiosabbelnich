@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.13.0: Titel-Logbuch in eigener Datenbank, mit Rohtext und Backup.
 - v1.8.0: Titel-Logbuch (SQLite, Standard aus).
 - v1.7.0: echte Songtitel für alle Sender (Mitlesen im Audiostrom).
 - v1.6.0: Interpreten-Schutzliste "Hier wird nicht gezappt".
@@ -46,6 +47,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-01
 
+- v1.13.0: Titel-Logbuch in eigener Datenbank (`data/titel/`) mit Rohtext und Herkunft, Schutz vor Datenverlust und Doppelzählung, Backup-Skript.
 - **Android:** v1.12.0: Titel-Logbuch mit eigener Ansicht (Standard aus).
 - **Android:** v1.11.0: Album und Erscheinungsjahr zum Song (MusicBrainz, Standard aus).
 - **Android:** v1.10.1: vorgewärmter Sender wird alle 15 s neu verbunden, nach dem Wechsel kein altes Audio mehr.

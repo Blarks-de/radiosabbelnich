@@ -195,7 +195,7 @@ DEFAULTS = {
     # Titel-Logbuch (python/logbook.py). Default AUS.
     "title_log": {
         "enabled": False,
-        "retention_days": 30,
+        "retention_days": 3650,
     },
     "update_check": {
         "enabled": True,

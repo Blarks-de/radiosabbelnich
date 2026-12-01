@@ -190,6 +190,9 @@ services:
       # als Datei existieren"-Muster wie oben, einmalig `touch
       # data/song_fingerprints.db`, siehe README-Setup.
       - ./data/song_fingerprints.db:/app/song_fingerprints.db
+      # Titel-Logbuch (logbook.py): bewusst das VERZEICHNIS, damit auch das
+      # SQLite-Journal auf dem Host liegt und einen Neubau übersteht.
+      - ./data/titel:/app/titel
       # Rotierende Logdatei (immer DEBUG, siehe logging_setup.py) — hier
       # gemountet, damit man sie ohne `docker exec` direkt vom Host lesen
       # kann, auch nachdem der Container neugestartet ist.

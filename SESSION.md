@@ -10901,3 +10901,75 @@ zu NDR2 beim selben Song -> kein zweiter Eintrag. Nicht getestet: das Verhalten
 ohne Icecast-Hörer.
 
 **Bewusst NICHT gemacht**: kein Export, kein Löschknopf.
+
+## 2026-11-29 — Phase 3c begonnen: Cache bereinigt, Messaufnahme läuft
+
+**Bereinigung** (freigegeben): Sicherung der `song_fingerprints.db` außerhalb
+des Projekts, danach 3056 Fingerabdrücke ohne manuellen Titel und das
+Vergleichsprotokoll gelöscht; die 7 manuellen Titel bleiben,
+Deutsch-Markierungen entfernt. `title_log` und Cloud-Protokoll unberührt.
+
+**Messaufnahme**: ffn und ANTENNE BAYERN, 24 h ab ca. 18:41, Titelwechsel mit
+Byteposition, nur lokal, nach der Auswertung zu löschen. Danach: Ähnlichkeit
+gleicher/verschiedener Songs messen, Schwelle und Zahl der Ausschnitte
+festlegen, erst dann bauen.
+
+**Offen**: Die Song-Erkennung läuft weiter mit Schwelle 0,65 und sammelt
+deshalb bis zur Kalibrierung wieder unbrauchbare Einträge.
+
+## 2026-11-30 — Phase 3c: Messergebnis zum Fingerprint-Cache
+
+**Messung**: 24 h ffn + ANTENNE BAYERN (713 Ausstrahlungen, 460 Songs), Titel
+aus dem Stream als Wahrheit, Fingerabdrücke mit `compute_fingerprint()`,
+Vergleich identisch zu `similarity()` (Abweichung 0). Gelernt aus der ersten
+Ausstrahlung, abgefragt mit späteren (2390 Abfragen). Aufnahmen danach
+gelöscht. Wichtig bei der Auswertung: ffn und Antenne schreiben denselben Song
+verschieden ("A UND B" / "A feat. B") -- ohne Zusammenfassen sieht das wie
+5-11 % Fehltreffer aus.
+
+**Ergebnis**:
+- Schwelle 0,65 (heute): bei 28 % der Abfragen falscher Name, unbekannte Songs
+  zu 92 % "erkannt". Höchster fremder Treffer insgesamt 0,81.
+- Schwelle 0,83: kein Fehltreffer in 2390 Abfragen. Ein Ausschnitt je 45 s
+  gelernt: nur rund 20-25 % der Abfragen erkannt; je 10 s: 79 %.
+- Bei Lernabstand 10 s und 0,82 werden 96 % der Wiederholungen innerhalb der
+  Ausstrahlung erkannt (eine Abfrage alle 45 s), 0 falsch benannt.
+- Die reine Python-Suche kostet 0,3 ms je Eintrag (bei 30 000 Einträgen ~9 s je
+  Abfrage), mit numpy ~0,1 s.
+- Nutzen: 26-28 % der Zeit steht kein Songtitel im Stream; in 10,7 h solcher
+  Abschnitte lief nur in EINEM ein dem Cache bekannter Song.
+
+**Folgerung**: Der Ausbau (mehrere Ausschnitte, numpy-Suche, Cache-Titel in
+Anzeige/Schutzliste) lohnt seit v1.7.0 nicht. Entscheidung beim Nutzer.
+**Grenzen**: nur zwei Pop-Sender, 24 h, Bestand 460 Songs; bei viel größerem
+Bestand steigt das Zufallsrisiko, "0 Fehltreffer" heißt nicht "nie".
+
+## 2026-12-01 — v1.13.0: Server-Logbuch dauerhaft sammeln
+
+**Auslöser**: Für eine spätere Auswertung darf nichts verloren gehen;
+Nachrichtenpause, Musiksammlung und Nicht-Songs prüfen. (Android läuft separat.)
+
+**Befund vor dem Umbau** (498 Einträge seit 29.11.): keine Zeilengrenze oder
+Rotation; alle gesichteten Einträge Songs; in 43 Nachrichtenpausen kein Eintrag
+und keine Doppelung. Lücken: Default 30 Tage und Löschen auch bei
+ausgeschaltetem Logbuch (`data/settings.json` ist in Git, der alte Stand hat
+keinen `title_log`-Block); SQLite-Journal bei Einzeldatei-Mount nur im
+Container; Rohtext fehlte; Pause bis 14,25 min nah an der 15-Minuten-Grenze;
+kein Reset nach der Musiksammlung; kein Backup.
+
+**Umsetzung**: eigene `data/titel/title_log.db` (Verzeichnis-Mount), Spalten
+`raw`/`origin`/`order_sure`, `Song.raw`, `pause()`, Reset nach Unterbrechung,
+abgelaufene Titel überspringen, Aufräumen nur wenn eingeschaltet, Default 3650,
+`scripts/backup_titel_log.py` mit Cron 03:15 (Gotify bei Fehler). Vorher
+Datenbank und `settings.json` nach `___Backup/radiosabbelnich/vor-umbau-*`.
+Eigene MP3s bleiben unerfasst.
+
+**Verifiziert**: 40 Unit-Tests grün, `compileall` und Ruff ohne Befund,
+`docker compose build` ok. Live: 498 Einträge übernommen, alle mit Gegenstück
+in der alten Tabelle, `integrity_check` ok; Backup nach CIFS per Hand und mit
+leerer Umgebung wie unter Cron; Fehlerfall (Ziel fehlt) endet mit Exit 1.
+Nicht live geprüft: Pause und Moduswechsel (nur Tests), Gotify-Meldung, erster
+echter Cron-Lauf.
+
+**Bewusst NICHT gemacht**: keine Auswertung, keine Zusammenführung von
+Schreibweisen, kein zusätzlicher Wortfilter; alte Tabelle nicht gelöscht.

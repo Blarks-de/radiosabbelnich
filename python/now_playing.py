@@ -107,6 +107,7 @@ class Song:
     starts_at: float | None = None  # Unix-Zeit des ersten Auftauchens
     ends_at: float | None = None
     duration_known: bool = False    # ends_at stammt aus der echten Songdauer
+    raw: str | None = None          # StreamTitle, wie der Sender ihn geschickt hat
 
     def is_running(self, now: float) -> bool:
         return self.ends_at is None or now < self.ends_at
@@ -166,7 +167,7 @@ def song_from_stream_title(raw: str | None, icy_name: str | None, now: float,
         return None
     artist, title = reversed(parts) if order == "reversed" else parts
     return Song(f"{artist} - {title}", "icy" if order == "unknown" else "stream", artist, title, now,
-                now + MAX_TITLE_SECONDS if order == "normal" else None)
+                now + MAX_TITLE_SECONDS if order == "normal" else None, raw=raw)
 
 
 def bob_duration(data, title: str) -> float | None:
@@ -330,9 +331,9 @@ def current_icy(station: dict, timeout: float = 3) -> tuple[str | None, Song | N
         return cached[1]
     raw, icy_name = fetch_icy_title(station["url"], timeout)  # außerhalb des Locks: Netzwerk
     parts = split_song_title(raw, (station.get("name"), icy_name))
-    song = Song(raw, "icy", *parts) if parts else None
+    song = Song(raw, "icy", *parts, raw=raw) if parts else None
     if song and stream_order(station["url"]) == "reversed":
-        song = Song(f"{parts[1]} - {parts[0]}", "stream", parts[1], parts[0])
+        song = Song(f"{parts[1]} - {parts[0]}", "stream", parts[1], parts[0], raw=raw)
     result = raw, song
     with _lock:
         _cache[key] = (now, result)

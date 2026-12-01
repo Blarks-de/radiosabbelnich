@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.12.0%20%C2%B7%202026-12-01%2016:44%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.13.0%20%C2%B7%202026-12-01%2017:25%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,12 +19,9 @@
 
 ## Neu
 
-**v1.12.0 (01.12.2026):** Android-App mit eigenem Titel-Logbuch (Standard aus).
-Seit v1.11.0 zeigt sie auf Wunsch Album und Erscheinungsjahr.
-
-**v1.8.0 (29.11.2026):** Titel-Logbuch (auf der Config-Seite einschaltbar): welche
-Songs auf dem gehörten Sender liefen. NDR-Titel stehen jetzt richtig herum.
-Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
+**v1.13.0 (01.12.2026):** Titel-Logbuch in eigener Datenbank, mit unverändertem
+Radiotext, Schutz vor Datenverlust und Doppelzählung und einem Backup-Skript.
+Seit v1.12.0 hat auch die Android-App ein Logbuch. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ## Was ist RadioSabbelNich?
 
@@ -958,11 +955,15 @@ Erreichbar unter `http://<host>:5000/`:
   Browser-Taste) schließt das Fenster.
 - **Titel-Logbuch** — merkt sich auf Wunsch (Config-Seite, Standard: aus),
   welche Songs auf dem gerade gehörten Sender liefen: Zeit, Sender,
-  Interpret, Titel und Quelle in `data/song_fingerprints.db`. Jede
-  Ausstrahlung einmal; erst ab 20 Sekunden am Stück, nicht ohne
-  Icecast-Hörer und nicht während der Nachrichten-Pause. Aufbewahrung
-  einstellbar (Vorgabe 30 Tage). Die letzten 100 Einträge stehen auf der
-  Config-Seite.
+  Interpret, Titel, unveränderter Radiotext und Quelle in
+  `data/titel/title_log.db`. Jede Ausstrahlung einmal, auch über Neustart
+  und Nachrichten-Pause hinweg; erst ab 20 Sekunden am Stück, nicht ohne
+  Icecast-Hörer, nicht während der Nachrichten-Pause und nicht in der
+  Musiksammlung. Aufbewahrung einstellbar (Vorgabe 3650 Tage); gelöscht
+  wird nur bei eingeschaltetem Logbuch. Die letzten 100 Einträge stehen auf
+  der Config-Seite. Sicherung:
+  `python3 scripts/backup_titel_log.py ZIELORDNER` (z.B. täglich per Cron,
+  behält 30 Tages- und 12 Monatsstände).
 - **Hier wird nicht gezappt** — die Schutzfunktion sorgt dafür, dass nicht
   weggezappt wird, wenn der Moderator meint, in den Song sabbeln zu müssen.
   Schutzliste für Interpreten (Config-Seite, Standard: aus, vorbelegt mit
@@ -1147,6 +1148,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (MusicBrainz) |
 | `python/protection.py` | Interpreten-Schutzliste: Namensvergleich, Verfall, Titelabfrage im Hintergrund |
 | `python/logbook.py` | Titel-Logbuch (SQLite): einmal pro Ausstrahlung, Aufbewahrung |
+| `scripts/backup_titel_log.py` | Sichert das Titel-Logbuch (geprüft, gepackt, 30 Tages-/12 Monatsstände) |
 | `scripts/titel_check.py` | Prüft, welche aktiven Sender brauchbare Titelangaben senden |
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
 | `python/ad_skip_prebuffer.py` | Hintergrund-VAD-Detector fürs Werbeblock-Vorbuffering nach der Nachrichten-Pause |
@@ -1181,6 +1183,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `data/fingerprints.db`, `data/fingerprint_clips/` | Fingerprint-Datenbank + gelernte Clip-Mitschnitte |
 | `data/song_fingerprints.db` | Song-Erkennung Phase 1: lokaler Chromaprint-Fingerprint-Cache (siehe `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Wertet `song_match_log` aus `data/song_fingerprints.db` aus, für die `similarity_threshold`-Kalibrierung (siehe "Song-Erkennung") |
+| `data/titel/` | Titel-Logbuch (`title_log.db`); wird beim Start angelegt |
 | `data/logs/` | Rotierende Logdatei (siehe "Logging" unten) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Standard-Mountziele für `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/faster-whisper-Cache (überschreibbar in `.env`) |
 | `data/music_library/` | Standard-Mountziel für `MUSIC_LIBRARY_FOLDER` (überschreibbar in `.env`) |
@@ -1604,7 +1607,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.12.0%20%C2%B7%202026-12-01%2016:44%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.13.0%20%C2%B7%202026-12-01%2017:25%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1616,12 +1619,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.12.0 (2026-12-01):** The Android app gets its own title logbook (off by default).
-Since v1.11.0 it can show album and release year.
-
-**v1.8.0 (2026-11-29):** Title logbook (switch it on in the config page): which
-songs played on the station you listened to. NDR titles are now the right way
-round. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
+**v1.13.0 (2026-12-01):** The title logbook moves to its own database, stores the
+unchanged radio text, is protected against data loss and double counting and has
+a backup script. Since v1.12.0 the Android app has a logbook too. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
 
 ## What is RadioSabbelNich?
 
@@ -2455,10 +2455,14 @@ Reachable at `http://<host>:5000/`:
   closes it.
 - **Title logbook** — optionally (config page, default: off) records which
   songs played on the station you are listening to: time, station, artist,
-  title and source in `data/song_fingerprints.db`. Once per airing; only after
-  20 seconds in a row, not without Icecast listeners and not during the news
-  break. Retention is configurable (default 30 days). The last 100 entries are
-  shown on the config page.
+  title, unchanged radio text and source in `data/titel/title_log.db`. Once
+  per airing, also across restarts and the news break; only after 20 seconds in
+  a row, not without Icecast listeners, not during the news break and not in
+  music collection mode. Retention is configurable (default 3650 days); entries
+  are only deleted while the logbook is switched on. The last 100 entries are
+  shown on the config page. Backup:
+  `python3 scripts/backup_titel_log.py TARGET_FOLDER` (e.g. daily via cron,
+  keeps 30 daily and 12 monthly copies).
 - **No zapping here** — the protection keeps the station on when the presenter
   feels the need to talk over the song. Protection list for artists (config
   page, default: off, pre-filled with Queen and Freddie Mercury, one per
@@ -2638,6 +2642,7 @@ beyond the debug signing (see above).
 | `python/song_info.py` | Album and release year for the current song (MusicBrainz) |
 | `python/protection.py` | Artist protection list: name matching, expiry, background title polling |
 | `python/logbook.py` | Title logbook (SQLite): once per airing, retention |
+| `scripts/backup_titel_log.py` | Backs up the title logbook (verified, gzipped, 30 daily/12 monthly copies) |
 | `scripts/titel_check.py` | Checks which active stations send usable title data |
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |
 | `python/ad_skip_prebuffer.py` | Background VAD detector for the post-news-break ad-skip prebuffer |
@@ -2672,6 +2677,7 @@ beyond the debug signing (see above).
 | `data/fingerprints.db`, `data/fingerprint_clips/` | Fingerprint database + learned clip recordings |
 | `data/song_fingerprints.db` | Song recognition phase 1: local Chromaprint fingerprint cache (see `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Analyzes `song_match_log` from `data/song_fingerprints.db`, for `similarity_threshold` calibration (see "Song recognition") |
+| `data/titel/` | Title logbook (`title_log.db`); created on start |
 | `data/logs/` | Rotating log file (see "Logging" below) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Default mount targets for `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/the faster-whisper cache (overridable in `.env`) |
 | `data/music_library/` | Default mount target for `MUSIC_LIBRARY_FOLDER` (overridable in `.env`) |

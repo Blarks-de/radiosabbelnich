@@ -395,14 +395,39 @@ namens "Queen" schützt dort also ebenfalls.
 
 ## Titel-Logbuch (logbook.py)
 
-Tabelle `title_log` in `song_fingerprints.db` (kein neuer Mount; Cache leeren
-rührt sie nicht an). `observe()` läuft pro Fenster im Hauptloop und tut nur
-Billiges, die Datenbank bedient ein eigener Thread. Gezählt wird nur der
-aktuelle Sender nach 20 s am Stück (Zapp-Durchgänge sonst im Buch) und nur,
-wenn laut Icecast jemand hört (im Zweifel ja). Neue Ausstrahlung = derselbe
-Song 15 Minuten nicht gesehen. NDR sendet "Titel - Interpret" und wird beim
-Einlesen gedreht (`stream_order()`); bei nicht gemessenen Sendern könnte die
-Reihenfolge im Buch vertauscht sein.
+Eigene Datenbank `data/titel/title_log.db`, Tabelle `title_log`. Getrennt von
+`song_fingerprints.db`, weil das Gesammelte unwiederbringlich ist, und als
+**Verzeichnis** gemountet: bei einem Einzeldatei-Mount läge das SQLite-Journal
+im Container und ginge bei dessen Neubau verloren. Die Tabelle aus der alten
+Datenbank wird einmalig kopiert (`PRAGMA user_version`) und dort stehen
+gelassen.
+
+`observe()` läuft pro Fenster im Hauptloop und tut nur Billiges, die Datenbank
+bedient ein eigener Thread. Gezählt wird nur der aktuelle Sender nach 20 s am
+Stück (Zapp-Durchgänge sonst im Buch) und nur, wenn laut Icecast jemand hört
+(im Zweifel ja). Neue Ausstrahlung = derselbe Song 15 Minuten nicht gesehen,
+geprüft gegen die Datenbank, also auch nach Neustart. Dazu:
+
+- Die Nachrichtenpause (`pause()`) zählt nicht als Abstand: eine Pause kann
+  samt letzter MP3 länger als 15 Minuten werden.
+- Blieb `observe()` länger als 30 s aus (Musiksammlung, toter Stream), beginnt
+  die Zählung neu, sonst entstünden Einträge mit alter Startzeit.
+- Laut Metadaten abgelaufene Titel (`Song.is_running()`) zählen nicht.
+- Gelöscht wird nur bei eingeschaltetem Logbuch: fehlt der Block in
+  `settings.json`, gelten Defaults, und die dürfen nichts kosten.
+
+`raw` ist der StreamTitle des Senders (nur Leerraum am Rand entfernt), `origin`
+die Herkunft (`sender`; Erkennung schreibt bisher nicht), `source` der
+technische Weg (`Stream`/`Kurzabfrage`), `order_sure` 0, wenn Interpret und
+Titel vertauscht sein könnten. NDR sendet "Titel - Interpret" und wird beim
+Einlesen gedreht (`stream_order()`). Bei Einträgen von vor der Umstellung sind
+`raw` und `order_sure` leer. Zeiten sind Unix-Zeit.
+
+Grenze: Zeigt ein Sender nach der Pause noch einen schon beendeten Song ohne
+bekannte Dauer, zählt er mit.
+
+Sicherung: `scripts/backup_titel_log.py` (SQLite-Backup-Funktion, lokal
+geprüft und gepackt, dann aufs Ziel).
 
 ## Song-Erkennung (song_fingerprint.py)
 

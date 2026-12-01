@@ -160,6 +160,7 @@ FINGERPRINT_DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "
 # und song_fingerprint.py) -- eigene DB-Datei, komplett getrennt von
 # FINGERPRINT_DB_FILE oben (andere Domäne: Songs statt Sprache-Clips/Jingles).
 SONG_FINGERPRINT_DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "song_fingerprints.db")
+TITLE_LOG_DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "titel", "title_log.db")
 
 # Jeder Fingerprint-Check (Treffer oder neu gelernter Clip) wird zusätzlich
 # als WAV mitgeschnitten -> falls ein Treffer einen unerwünschten Switch
@@ -568,6 +569,8 @@ def main():
     parser.add_argument("--song-recognition-db", default=SONG_FINGERPRINT_DB_FILE,
                          help=f"Pfad zur Song-Fingerprint-SQLite-DB "
                               f"(default: {SONG_FINGERPRINT_DB_FILE})")
+    parser.add_argument("--title-log-db", default=TITLE_LOG_DB_FILE,
+                         help=f"Pfad zur Titel-Logbuch-SQLite-DB (default: {TITLE_LOG_DB_FILE})")
     parser.add_argument("--webui-port", type=int, default=0,
                          help="Port für das Web-Interface (0 = deaktiviert)")
     parser.add_argument("--icecast-admin-url", default=None,
@@ -982,7 +985,7 @@ def main():
     log_protection_state()
 
     # Titel-Logbuch: nur der gehörte Sender (siehe logbook.py).
-    title_log = logbook.TitleLog(args.song_recognition_db)
+    title_log = logbook.TitleLog(args.title_log_db, args.song_recognition_db)
     state.title_log = title_log
 
     def log_title_log_state():
@@ -993,9 +996,16 @@ def main():
     def feed_title_log():
         now = time.time()
         cfg = state.title_log_cfg
-        title_log.prune_if_due(cfg["retention_days"], now)
+        # Bei ausgeschaltetem Logbuch wird auch nichts gelöscht: fehlt der
+        # Block in settings.json, gelten die Defaults, und die dürfen keine
+        # gesammelten Einträge kosten.
+        if cfg["enabled"]:
+            title_log.prune_if_due(cfg["retention_days"], now)
+        if news_break_active:
+            title_log.pause(now)
+            return
         # Ohne Hörer (laut Icecast; im Zweifel "ja") wird nichts notiert.
-        if (not cfg["enabled"] or news_break_active
+        if (not cfg["enabled"]
                 or (listener_gate and not listener_gate.has_listeners())):
             title_log.reset()
             return
