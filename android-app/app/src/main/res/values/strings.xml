@@ -137,4 +137,9 @@
     <string name="fp_clear_confirm_message">All learned jingle/ad clips will be deleted. Detection then starts learning from scratch.</string>
 
     <string name="btn_zapping_error">🛑 Zap error</string>
+
+    <string name="show_titles_checkbox">Show song titles</string>
+    <string name="title_line_radio">📻 %1$s</string>
+    <string name="title_line_song">🎵 %1$s</string>
+    <string name="title_line_unknown">🎵 not recognized yet</string>
 </resources>

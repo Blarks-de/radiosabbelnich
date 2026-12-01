@@ -29,7 +29,9 @@ import com.radiozapper.mvp.databinding.ItemStationBinding
 import com.radiozapper.mvp.fingerprint.FingerprintOutcome
 import com.radiozapper.mvp.model.Station
 import com.radiozapper.mvp.model.StationRepository
+import com.radiozapper.mvp.nowplaying.TitleSettings
 import com.radiozapper.mvp.newsbreak.NewsBreakSettings
+import com.radiozapper.mvp.playback.NowPlaying
 import com.radiozapper.mvp.playback.PlaybackService
 import com.radiozapper.mvp.playback.PlaybackStatus
 import com.radiozapper.mvp.playback.StationLockReason
@@ -56,6 +58,8 @@ class MainActivity : AppCompatActivity() {
     private var newsBreakFileNameJob: Job? = null
     private var fingerprintOutcomeJob: Job? = null
     private var fingerprintMatchJob: Job? = null
+    private var nowPlayingJob: Job? = null
+    private var latestNowPlaying = NowPlaying()
     private var sttModelMissingJob: Job? = null
     private var analyzerErrorJob: Job? = null
     private var calibrationJob: Job? = null
@@ -163,6 +167,14 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            nowPlayingJob?.cancel()
+            nowPlayingJob = lifecycleScope.launch {
+                service.nowPlaying.collect { nowPlaying ->
+                    latestNowPlaying = nowPlaying
+                    renderTitleLines()
+                }
+            }
+
             // Sprache, fuer die kein Vosk-Modell heruntergeladen ist (siehe
             // PlaybackService.play() - loest dort einen Passthrough OHNE
             // Analyse aus, nicht sichtbar ohne diesen Hinweis).
@@ -210,6 +222,7 @@ class MainActivity : AppCompatActivity() {
             newsBreakFileNameJob?.cancel()
             fingerprintOutcomeJob?.cancel()
             fingerprintMatchJob?.cancel()
+            nowPlayingJob?.cancel()
             sttModelMissingJob?.cancel()
             analyzerErrorJob?.cancel()
             calibrationJob?.cancel()
@@ -254,6 +267,12 @@ class MainActivity : AppCompatActivity() {
             updateManager.setBaseUrl(binding.updateServerUrlInput.text.toString())
             binding.updateServerUrlInput.setText(updateManager.getBaseUrl())
             binding.updateStatusText.text = getString(R.string.update_server_saved)
+        }
+
+        binding.showTitlesCheckbox.isChecked = TitleSettings.isShown(this)
+        binding.showTitlesCheckbox.setOnCheckedChangeListener { _, isChecked ->
+            TitleSettings.setShown(this, isChecked)
+            renderTitleLines()
         }
 
         binding.stopButton.setOnClickListener {
@@ -380,7 +399,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** "Läuft: ..."-Text: waehrend einer Nachrichten-Pause die MP3, sonst der normale Sendername. Kein Live-Countdown (reiner Kosmetik-Tick, siehe Bullshitometer-Begruendung). */
+    /** Zeile 1: roher Sendertext, Zeile 2: erkannter Song - wie im Web-Interface. */
+    private fun renderTitleLines() {
+        val shown = TitleSettings.isShown(this) && latestStation != null && !latestNewsBreakActive
+        val visibility = if (shown) android.view.View.VISIBLE else android.view.View.GONE
+        binding.radioTextLine.visibility = visibility
+        binding.songLine.visibility = visibility
+        binding.radioTextLine.text = getString(R.string.title_line_radio, latestNowPlaying.radioText ?: "–")
+        binding.songLine.text = latestNowPlaying.song?.let { getString(R.string.title_line_song, it.text) }
+            ?: getString(R.string.title_line_unknown)
+    }
+
     private fun renderCurrentDisplay() {
+        renderTitleLines()
         binding.currentStationText.text = if (latestNewsBreakActive) {
             getString(R.string.news_break_now_playing, latestNewsBreakFileName ?: "")
         } else {

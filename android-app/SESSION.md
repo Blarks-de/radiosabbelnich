@@ -1986,3 +1986,27 @@ AcoustID bewusst nicht eingebaut.
 mit vorher angelegtem Test-Token und DB-Datei -- beide danach weg, Sender,
 Modelle und übrige Einstellungen erhalten; Deutschlandfunk -> Sprache ->
 Wechsel zu SWR3, Fingerprint lernt weiter, Crash-Log leer. Kein echtes Handy.
+
+## 2026-12-01 — Songtitel aus dem Stream, zweizeilige Anzeige (Phase 3)
+
+**Auslöser**: Phase 3 des Gleichziehens mit dem Server.
+
+**Umsetzung**: `nowplaying/NowPlaying.kt` portiert Filter, NDR-Drehung und
+Verfall aus `now_playing.py`; Titel liefert ExoPlayer (ICY), kein eigener
+Stream-Leser. Schalter "Songtitel anzeigen", Standard aus. JUnit ergänzt (nach
+OK), Testfälle wie auf dem Server. **Bewusst NICHT**: keine Songdauer über
+`flow.json` (verfeinert nur den Verfall bei BOB, braucht die ID-Tabelle und
+eigene Abfragen), Benachrichtigung unverändert.
+
+**Gefunden**: RADIO BOB lieferte im Player gar keine Metadaten. Ursache:
+Regiocast schickt an `User-Agent: Dalvik/...` kein `icy-metaint` (per curl mit
+vier Kennungen nachgestellt). Alle Player entstehen jetzt in
+`newRadioPlayer()` mit `RadioSabbelNich/1.0` - das wirkt auch bei
+ausgeschalteter Anzeige.
+
+**Verifiziert**: 5 Unit-Tests, `assembleDebug`. Emulator: Anzeige anfangs aus;
+BOB Sendertext nach ~10 s, "T. Rex - Get It On" nach ~50 s; ffn; NDR2 gedreht;
+SWR3; Titel auch nach Vorwärm-Übernahme; Nachrichten-Pause mit lokalen MP3
+(neue Datenquelle) lief, Zeilen ausgeblendet, danach NDR2 wieder mit Titel;
+Crash-Log leer. Nicht geprüft: R.SH, die übrigen Sender, deutsches UI, echtes
+Handy, Mobilfunknetz. Emulator-Zustand danach zurückgesetzt.

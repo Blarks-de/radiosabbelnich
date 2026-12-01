@@ -194,6 +194,21 @@ merkt (siehe "Bekannte Grenzen").
   gelernt. Chip "🔎 Fingerprint" zeigt das letzte Ereignis, Button "🛑
   Zapping-Fehler" nimmt einen fälschlichen Treffer zurück (Clip aus der
   DB werfen, kein automatisches Umschalten rückgängig machen).
+- **Songtitel des Senders** (`nowplaying/NowPlaying.kt`, Vorbild
+  `now_playing.py`) - Schalter "Songtitel anzeigen", **Standard aus**. Zeigt
+  unter dem Sendernamen zwei Zeilen: 📻 den Text, den der Sender gerade
+  mitschickt (auch Eigenwerbung), und 🎵 den erkannten Song oder "noch nicht
+  erkannt". Sendernamen, Werbewendungen, Webadressen und Telefonnummern
+  gelten nicht als Song; NDR-Titel werden gedreht ("Titel - Interpret").
+  Die Titel kommen aus der Wiedergabe-Verbindung (ICY), passen also zum
+  Gehörten. Bei RADIO BOB! und R.SH verschwindet der Song nach spätestens
+  5 Minuten, sonst bleibt er, bis der Sender ihn ersetzt. Anders als der
+  Docker-Dienst fragt die App die echte Songdauer bei BOB nicht ab. Während
+  der Nachrichten-Pause sind die Zeilen ausgeblendet. Bei BOB kommt der erste
+  Song erst rund 30 s nach dem Einschalten, vorher nur der Sendername.
+- **Eigene Kennung beim Abruf** (`playback/RadioPlayer.kt`): die Player
+  melden sich als `RadioSabbelNich/1.0`. Auf Androids Standardkennung
+  `Dalvik/...` liefern die Regiocast-Server (RADIO BOB!) keine Titel.
 - **"⏭ Andere Pause-MP3"-Knopf** (`PlaybackService.
   manualNewsBreakSkip()`) - nur während einer laufenden Nachrichten-
   Pause aktiv, wählt eine andere zufällige MP3 aus demselben Ordner, die
@@ -334,6 +349,8 @@ für künftige nahtlose Updates ist danach derselbe Debug-Signierschlüssel
 "Update-Mechanismus" unten).
 
 ## Bauen und Testen
+
+Unit-Tests der reinen Logik: `./gradlew testDebugUnitTest`.
 
 ```bash
 cd android-app

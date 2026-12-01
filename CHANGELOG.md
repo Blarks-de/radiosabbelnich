@@ -46,6 +46,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-01
 
+- **Android:** v1.9.0: Songtitel aus dem Stream, zweizeilige Anzeige (Standard aus); eigene Abrufkennung, damit BOB Titel liefert; erste Unit-Tests.
 - **Android:** v1.8.2: AudD-Lookup, Song-Cache und Song-Anzeige entfernt; gespeicherter Token und Cache werden beim Start gelöscht.
 - **Android:** v1.8.1: neues App-Icon (komplettes Titelbild auf Schwarz, maskensicher); die Benachrichtigung hat ein eigenes einfarbiges Symbol.
 

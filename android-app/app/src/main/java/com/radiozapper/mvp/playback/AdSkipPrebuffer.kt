@@ -72,7 +72,7 @@ class AdSkipPrebuffer(
         val cfg = SttSettings.getLanguages(context)[language] ?: return
         val modelPath = VoskModelManager.modelPathOrNull(context, language, cfg.modelUrl) ?: return
 
-        exoPlayer = ExoPlayer.Builder(context).build().apply {
+        exoPlayer = newRadioPlayer(context).apply {
             setWakeMode(C.WAKE_MODE_NETWORK)
             volume = 0f // hoerbar wird das erst bei tatsaechlicher Uebernahme, siehe takePlayer()
             setMediaItem(MediaItem.fromUri(station.url))

@@ -36,8 +36,10 @@ wenn sich Verhalten/Architektur ändert.
 
 ## Bauen, Installieren, Testen
 
-Kein Test-Framework, keine CI (analog zum Docker-Projekt). Verifikation
-läuft über Live-Tests im Emulator, protokolliert in `SESSION.md`.
+Unit-Tests (JUnit 4, seit 2026-12-01, `app/src/test/`) für reine Logik ohne
+Android-Bezug: vor jedem Commit `./gradlew testDebugUnitTest`. Die CI baut nur
+die APK. Alles andere wird per Live-Test im Emulator geprüft und in
+`SESSION.md` protokolliert.
 
 ```bash
 cd android-app
@@ -203,6 +205,16 @@ den Resume- statt den Ring-Nachfolger-Sender). Anders als Docker (dort
 bewusst NUR VAD) nutzt das hier Vosk/`StreamAnalyzer`, weil Android kein
 VAD hat. Details in `README.md`, Abschnitte "Sprache-Gate für den
 Pause-Start" und "Werbeblock-Vorbuffering".
+
+### Songtitel: `nowplaying/NowPlaying.kt` + `playback/RadioPlayer.kt`
+
+Titel kommen von ExoPlayer selbst (`onMediaMetadataChanged`), kein eigener
+Stream-Leser. `PlaybackService.nowPlaying` hält Rohtext und geprüften `Song`
+getrennt: Verhalten darf nur `song` steuern. Nach einer Vorwärm-Übernahme muss
+`player.mediaMetadata` aktiv gelesen werden, der Titel ist dann schon gemeldet.
+Filter und Listen entsprechen `now_playing.py` und gehören gemeinsam gepflegt.
+**Jeden Player über `newRadioPlayer()` erzeugen** - ohne eigene Kennung kommen
+bei BOB keine Titel.
 
 ### Mehrsprachiges STT: `stt/SttSettings.kt` + `vosk/VoskModelCache.kt`
 

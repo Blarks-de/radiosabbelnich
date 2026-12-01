@@ -137,4 +137,9 @@
     <string name="fp_clear_confirm_message">Alle gelernten Jingle-/Werbe-Clips werden gelöscht. Die Erkennung lernt danach von vorn.</string>
 
     <string name="btn_zapping_error">🛑 Zapping-Fehler</string>
+
+    <string name="show_titles_checkbox">Songtitel anzeigen</string>
+    <string name="title_line_radio">📻 %1$s</string>
+    <string name="title_line_song">🎵 %1$s</string>
+    <string name="title_line_unknown">🎵 noch nicht erkannt</string>
 </resources>

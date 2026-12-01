@@ -77,4 +77,7 @@ dependencies {
     // AndroidX-Standardweg, um Kind-Dateien einer persistierten Tree-Uri aufzulisten,
     // ohne DocumentsContract-Cursor-Handling von Hand.
     implementation("androidx.documentfile:documentfile:1.0.1")
+
+    // Nur Tests (laufen auf dem Rechner, nicht in der APK).
+    testImplementation("junit:junit:4.13.2")
 }

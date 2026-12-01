@@ -19,6 +19,7 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -31,6 +32,8 @@ import com.radiozapper.mvp.model.StationRepository
 import com.radiozapper.mvp.newsbreak.NewsBreak
 import com.radiozapper.mvp.newsbreak.NewsBreakConfig
 import com.radiozapper.mvp.newsbreak.NewsBreakSettings
+import com.radiozapper.mvp.nowplaying.Song
+import com.radiozapper.mvp.nowplaying.songFromStreamTitle
 import com.radiozapper.mvp.stt.CalibrationLevel
 import com.radiozapper.mvp.stt.CalibrationSuggestion
 import com.radiozapper.mvp.stt.SttSettings
@@ -82,6 +85,9 @@ private const val BUFFERING_TIMEOUT_SECONDS = 15L
 // gelten (Review-Befund 2, siehe SESSION.md).
 private const val ANALYZER_RETRY_SECONDS = 15L
 private const val ANALYZER_MAX_RETRIES = 3
+
+/** Roher Sendertext (reine Anzeige) und der daraus geprüfte Song - nur `song` darf Verhalten steuern. */
+data class NowPlaying(val radioText: String? = null, val song: Song? = null)
 
 /**
  * Foreground Service: haelt den ExoPlayer fuer die eigentliche Wiedergabe UND
@@ -300,6 +306,35 @@ class PlaybackService : LifecycleService() {
     /** Fuer den "🛑 Zapping-Fehler"-Knopf - nur bei Match gesetzt (Learned kann nicht "falsch" sein, da kein Wechsel ausgeloest wurde). */
     val lastFingerprintMatch: StateFlow<FingerprintOutcome.Match?> = _lastFingerprintMatch
 
+    // Titel aus der Wiedergabe-Verbindung (ICY), siehe nowplaying/NowPlaying.kt.
+    private val _nowPlaying = MutableStateFlow(NowPlaying())
+    val nowPlaying: StateFlow<NowPlaying> = _nowPlaying
+    private var titleExpiryJob: Job? = null
+
+    private fun clearNowPlaying() {
+        titleExpiryJob?.cancel()
+        titleExpiryJob = null
+        _nowPlaying.value = NowPlaying()
+    }
+
+    private fun updateNowPlaying(metadata: MediaMetadata) {
+        if (_newsBreakActive.value) return // dann sind es die Tags der Pausen-MP3
+        val station = _currentStation.value ?: return
+        val raw = metadata.title?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        if (raw == _nowPlaying.value.radioText) return // sonst zählte die Titeldauer neu
+        clearNowPlaying()
+        if (raw == null) return
+        val now = System.currentTimeMillis()
+        val song = songFromStreamTitle(raw, station.url, listOf(station.name, metadata.station?.toString()), now)
+        _nowPlaying.value = NowPlaying(raw, song)
+        Log.d(TAG, "📻 '$raw' (${station.name}) -> ${song?.text ?: "kein Song"}")
+        val endsAt = song?.endsAtMs ?: return
+        titleExpiryJob = lifecycleScope.launch {
+            delay(endsAt - now)
+            _nowPlaying.value = NowPlaying(raw)
+        }
+    }
+
     // Mehrsprachiges STT (Phase 7, siehe stt/SttSettings.kt): eine einzige,
     // langlebige VoskModelCache-Instanz gehoert diesem Service (analog
     // fingerprintDb) - LRU-verwaltet, mehrere Sprachen koennen sich so ueber
@@ -335,6 +370,10 @@ class PlaybackService : LifecycleService() {
     val calibrationSampleCounts: StateFlow<Pair<Int, Int>> = _calibrationSampleCounts
 
     private val playerListener = object : Player.Listener {
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            updateNowPlaying(mediaMetadata)
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             if (_newsBreakActive.value) {
                 Log.w(TAG, "Nachrichten-Pause-Datei '${_newsBreakFileName.value}' fehlgeschlagen", error)
@@ -407,7 +446,7 @@ class PlaybackService : LifecycleService() {
         super.onCreate()
         analyzer = StreamAnalyzer(lifecycleScope)
         fingerprintDb = FingerprintDb(this)
-        player = ExoPlayer.Builder(this).build().apply {
+        player = newRadioPlayer(this).apply {
             // Nutzt die im Manifest laengst deklarierte WAKE_LOCK-Berechtigung
             // (Review-Befund 7): ohne Wake-Mode kann die CPU bei
             // ausgeschaltetem Display schlafen und Wiedergabe/Analyse stocken -
@@ -524,6 +563,7 @@ class PlaybackService : LifecycleService() {
      */
     fun play(station: Station) {
         _currentStation.value = station
+        clearNowPlaying()
         // Neuer Sender = neue Analyse-Ausgangslage (siehe handleAnalyzerError()).
         analyzerRetryJob?.cancel()
         analyzerRetryJob = null
@@ -547,6 +587,8 @@ class PlaybackService : LifecycleService() {
             // Uebernehmen noch nicht STATE_READY, muss der Timer manuell
             // angestossen werden.
             if (warm.playbackState == Player.STATE_BUFFERING) armBufferingWatchdog()
+            // Beim Vorwaermen schon gemeldete Titel loesen kein Ereignis mehr aus.
+            updateNowPlaying(warm.mediaMetadata)
         } else {
             clearPreload() // falscher Kandidat stand bereit - verworfen statt uebernommen
             player?.apply {
@@ -691,7 +733,7 @@ class PlaybackService : LifecycleService() {
         clearPreload()
         preloadedStationId = candidate.id
         Log.d(TAG, "Waerme '${candidate.name}' als naechsten Kandidaten vor")
-        preloadedPlayer = ExoPlayer.Builder(this).build().apply {
+        preloadedPlayer = newRadioPlayer(this).apply {
             setWakeMode(C.WAKE_MODE_NETWORK) // siehe player-Erzeugung in onCreate()
             addListener(preloadFailureListener)
             setMediaItem(MediaItem.fromUri(candidate.url))
@@ -798,6 +840,7 @@ class PlaybackService : LifecycleService() {
         // Sender" fehlgedeutet werden (siehe handleStatusForAutoSwitch()).
         analyzer.stop()
         _newsBreakActive.value = true
+        clearNowPlaying()
         startNewsBreakAdSkipTicker()
         Log.i(
             TAG,
@@ -912,6 +955,8 @@ class PlaybackService : LifecycleService() {
             addListener(playerListener)
             playWhenReady = true
         }
+        clearNowPlaying()
+        updateNowPlaying(warmPlayer.mediaMetadata)
         startForegroundNotification(station.name)
         refreshAnalyzer(station)
         refreshPreload()
@@ -937,6 +982,7 @@ class PlaybackService : LifecycleService() {
 
     fun stopPlayback() {
         _currentStation.value = null
+        clearNowPlaying()
         autoSwitchAttempts = 0
         autoSwitchPausedUntil = 0L
         stationCooldownUntil.clear()
