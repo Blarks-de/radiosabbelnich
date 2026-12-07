@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.16.0%20%C2%B7%202026-12-01%2018:48%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.17.0%20%C2%B7%202026-12-07%2009:36%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,8 +19,8 @@
 
 ## Neu
 
-**v1.16.0 (01.12.2026):** Das Titel-Logbuch der Android-App arbeitet wie das des Dienstes
-(Einträge bleiben 3650 Tage). Seit v1.15.0 spielt die App Pausen-MP3s zu Ende. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
+**v1.17.0 (07.12.2026):** Statistik-Seite 📊 im Web-Interface: Welcher Sender sabbelt am
+meisten, welche Songs laufen am häufigsten? (Config-Seite, Standard: aus.) Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ## Was ist RadioSabbelNich?
 
@@ -952,6 +952,26 @@ Erreichbar unter `http://<host>:5000/`:
 - **Config ohne Unterbrechung** — ⚙ öffnet die Config-Seite als Fenster
   über der Hauptseite, das Radio spielt weiter; "zurück" (Link oder
   Browser-Taste) schließt das Fenster.
+- **Statistik** — Knopf 📊 neben dem Zahnrad (Config-Seite, Standard: aus).
+  Wie die Config-Seite als Fenster über dem Player, umschaltbar zwischen
+  7 Tagen, 30 Tagen und allem:
+  - **Sabbel-Ranking**: Zapps pro Stunde je Sender, getrennt nach
+    Moderation, Jingle/Werbung und ZAPPEN!-Knopf; der Sender mit den
+    wenigsten ist als "Am wenigsten Gesabbel" markiert. Ranking erst ab
+    1 Stunde gemessener Zeit.
+  - **Sprache in Stichproben**: wie oft der Sender gerade redete, als er
+    als Wechselziel geprüft wurde (ab 10 Stichproben).
+  - **Tageszeit**: Zapps pro Stunde je Sender und Uhrzeit.
+  - **Top-Songs, Top-Interpreten, Songs pro Sender** aus dem Titel-Logbuch
+    (muss eingeschaltet sein). Schreibweisen werden zusammengefasst
+    (Groß/klein, "feat.", Apostrophe, vertauschte Reihenfolge).
+
+  Nicht gezählt werden Nachrichtenpausen (samt dem Sprache-Fenster davor),
+  ausgefallene oder stumme Sender, abgeschalteter Sabbelfilter,
+  Kalibrierung und Musik-Modus. Die Zähler laufen immer, auch bei
+  ausgeschalteter Seite und ohne Hörer; sie liegen in
+  `data/titel/title_log.db` und werden mit dem Logbuch gesichert. Das
+  Ranking beginnt mit v1.17.0, ältere Zapps gibt es nicht.
 - **Titel-Logbuch** — merkt sich auf Wunsch (Config-Seite, Standard: aus),
   welche Songs auf dem gerade gehörten Sender liefen: Zeit, Sender,
   Interpret, Titel, unveränderter Radiotext und Quelle in
@@ -1147,6 +1167,8 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (MusicBrainz) |
 | `python/protection.py` | Interpreten-Schutzliste: Namensvergleich, Verfall, Titelabfrage im Hintergrund |
 | `python/logbook.py` | Titel-Logbuch (SQLite): einmal pro Ausstrahlung, Aufbewahrung |
+| `python/stats.py` | Statistik: Zähler je Stunde und Sender, Auswertung für `/api/stats` |
+| `python/stats_page.py` | HTML der Statistik-Seite (Diagramme ohne Bibliothek) |
 | `scripts/backup_titel_log.py` | Sichert das Titel-Logbuch (geprüft, gepackt, 30 Tages-/12 Monatsstände) |
 | `scripts/titel_check.py` | Prüft, welche aktiven Sender brauchbare Titelangaben senden |
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
@@ -1606,7 +1628,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.16.0%20%C2%B7%202026-12-01%2018:48%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.17.0%20%C2%B7%202026-12-07%2009:36%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1618,8 +1640,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.16.0 (2026-12-01):** The Android app's title logbook now works like the service's
-(entries are kept for 3650 days). Since v1.15.0 break MP3s are played to the end. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
+**v1.17.0 (2026-12-07):** Statistics page 📊 in the web interface: which station chatters
+the most, which songs play most often? (config page, default: off). All changes: [CHANGELOG.md](CHANGELOG.md) (German)
 
 ## What is RadioSabbelNich?
 
@@ -2451,6 +2473,24 @@ Reachable at `http://<host>:5000/`:
 - **Config without interruption** — ⚙ opens the config page as an overlay on
   the main page, the radio keeps playing; "back" (link or browser button)
   closes it.
+- **Statistics** — 📊 button next to the gear (config page, default: off).
+  Opens over the player like the config page, switchable between 7 days,
+  30 days and everything:
+  - **Chatter ranking**: zaps per hour per station, split into presenter
+    talk, jingle/ad and ZAP! button; the station with the fewest is marked
+    "Least chatter". Ranked from 1 hour of measured time.
+  - **Talk in spot checks**: how often the station was talking when it was
+    checked as a switch target (from 10 samples).
+  - **Time of day**: zaps per hour by station and hour.
+  - **Top songs, top artists, songs per station** from the title logbook
+    (has to be switched on). Spellings are merged (case, "feat.",
+    apostrophes, swapped order).
+
+  Not counted: news breaks (including the speech window before them), dead
+  or silent stations, disabled chatter filter, calibration and music mode.
+  Counting always runs, even with the page off and without listeners; the
+  counters live in `data/titel/title_log.db` and are backed up with the
+  logbook. The ranking starts with v1.17.0, older zaps were not recorded.
 - **Title logbook** — optionally (config page, default: off) records which
   songs played on the station you are listening to: time, station, artist,
   title, unchanged radio text and source in `data/titel/title_log.db`. Once
@@ -2640,6 +2680,8 @@ beyond the debug signing (see above).
 | `python/song_info.py` | Album and release year for the current song (MusicBrainz) |
 | `python/protection.py` | Artist protection list: name matching, expiry, background title polling |
 | `python/logbook.py` | Title logbook (SQLite): once per airing, retention |
+| `python/stats.py` | Statistics: counters per hour and station, evaluation for `/api/stats` |
+| `python/stats_page.py` | HTML of the statistics page (charts without a library) |
 | `scripts/backup_titel_log.py` | Backs up the title logbook (verified, gzipped, 30 daily/12 monthly copies) |
 | `scripts/titel_check.py` | Checks which active stations send usable title data |
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |

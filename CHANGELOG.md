@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.17.0: Statistik-Seite (Sabbel-Ranking, Top-Songs; Standard aus).
 - **Android:** v1.16.0: Titel-Logbuch wie auf dem Server (3650 Tage, Rohtext, Herkunft, kein Doppelzählen über die Nachrichten-Pause).
 - **Android:** v1.15.0: Pausen-MP3 aus Unterordnern (5 Ebenen), spielt über das Fensterende hinaus zu Ende, zeigt Tags.
 - **Android:** v1.14.0: Deutsch-Skip und manuelles Benennen am Stream-Titel (Standard aus).
@@ -47,6 +48,11 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
   Logging/-Skript (`check_song_calibration.py`)
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
+
+## 2026-12-07
+
+- v1.17.0: Statistik-Seite `/stats` mit 📊-Knopf (Standard aus): Sabbel-Ranking, Stichproben-Sprachanteil, Tageszeit-Heatmap, Top-Songs/Interpreten, Songs pro Sender; Zeitraum 7/30 Tage/alles.
+- v1.17.0: Zapps, gemessene Zeit und Stichproben je Stunde und Sender werden erfasst (Tabelle `station_stats` in `title_log.db`).
 
 ## 2026-12-01
 

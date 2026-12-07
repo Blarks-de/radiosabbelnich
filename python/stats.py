@@ -1,0 +1,291 @@
+# Copyright (C) 2026 RadioSabbelNich
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 (or
+# later), as published by the Free Software Foundation. See LICENSE.
+
+"""
+stats.py — Zahlen für die Statistik-Seite: erfassen und auswerten.
+
+Erfasst wird je Stunde, Sender und "hört jemand?" eine Zeile mit Zählern in
+station_stats. Die Tabelle liegt bewusst in title_log.db: sie lässt sich so
+wenig wiederherstellen wie das Logbuch und wird von dessen Sicherung
+mitgenommen. Die Erfassung läuft immer, nur die Anzeige hängt am Schalter
+statistics.enabled.
+
+Was NICHT zählt (Nachrichtenpause, Totluft, Sabbelfilter aus ...),
+entscheidet der Hauptloop, der diese Fälle als einziger kennt.
+
+window()/zap()/probe()/flush_if_due() laufen im Hauptloop und rechnen nur im
+Speicher; geschrieben wird einmal pro Minute in einem eigenen Thread.
+build() läuft im Webserver-Thread mit eigener Verbindung.
+"""
+
+import datetime
+import logging
+import os
+import queue
+import re
+import sqlite3
+import threading
+import unicodedata
+import zoneinfo
+
+log = logging.getLogger("radiozapper")
+
+FLUSH_SECONDS = 60.0
+# Darunter steht ein Sender als "zu wenig Daten" da: ein einziger Zapp in fünf
+# Minuten ergäbe sonst 12 Zapps pro Stunde.
+MIN_RANK_SECONDS = 3600.0
+MIN_PROBES = 10
+MIN_CELL_SECONDS = 600.0
+TOP_SONGS = 20
+TOP_ARTISTS = 15
+
+ZAP_KINDS = ("speech", "jingle", "manual", "german")
+_COUNTERS = ("seconds", "speech_seconds", "zaps_speech", "zaps_jingle", "zaps_manual",
+             "zaps_german", "probes", "probes_speech")
+
+
+class StationStats:
+    def __init__(self, db_path: str):
+        self.db_path = db_path
+        self._pending = {}  # (Stunde, station_id, listener) -> [Name, {Zähler}]
+        self._last_flush = 0.0
+        self._queue: queue.Queue = queue.Queue(maxsize=100)
+        os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
+        conn = self._connect()
+        with conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS station_stats ("
+                "hour INTEGER NOT NULL, station_id TEXT NOT NULL, listener INTEGER NOT NULL,"
+                " station_name TEXT NOT NULL, "
+                + ", ".join(f"{c} REAL NOT NULL DEFAULT 0" for c in _COUNTERS)
+                + ", PRIMARY KEY (hour, station_id, listener))")
+        conn.close()
+        threading.Thread(target=self._run, daemon=True, name="station-stats").start()
+
+    def _connect(self):
+        return sqlite3.connect(self.db_path, timeout=10)
+
+    def _add(self, station: dict, listener: bool, now: float, **values):
+        key = (int(now // 3600) * 3600, station["id"], int(bool(listener)))
+        entry = self._pending.setdefault(key, [station["name"], dict.fromkeys(_COUNTERS, 0)])
+        entry[0] = station["name"]
+        for name, value in values.items():
+            entry[1][name] += value
+
+    def window(self, station: dict, speech: bool, listener: bool, now: float, seconds: float):
+        """Ein gezähltes Analysefenster des laufenden Senders."""
+        self._add(station, listener, now, seconds=seconds, speech_seconds=seconds if speech else 0)
+
+    def zap(self, station: dict, kind: str, listener: bool, now: float):
+        """Von diesem Sender wurde weggeschaltet (kind aus ZAP_KINDS)."""
+        if kind not in ZAP_KINDS:
+            raise ValueError(f"Unbekannte Zapp-Art: {kind}")
+        self._add(station, listener, now, **{f"zaps_{kind}": 1})
+
+    def probe(self, station: dict, speech: bool, listener: bool, now: float):
+        """Der Sender wurde als Wechselkandidat geprüft: eine Stichprobe zu
+        einem Zeitpunkt, den er nicht selbst bestimmt -- anders als die Zeit,
+        in der er läuft und bei Sprache sofort verlassen wird."""
+        self._add(station, listener, now, probes=1, probes_speech=1 if speech else 0)
+
+    def flush_if_due(self, now: float):
+        if now - self._last_flush >= FLUSH_SECONDS:
+            self._last_flush = now
+            self.flush()
+
+    def flush(self):
+        if not self._pending:
+            return
+        pending, self._pending = self._pending, {}
+        try:
+            self._queue.put_nowait(pending)
+        except queue.Full:
+            log.warning("📊 Statistik kommt nicht nach, eine Minute verworfen.")
+
+    def close(self):
+        self.flush()
+        self._queue.join()
+
+    def _run(self):
+        while True:
+            pending = self._queue.get()
+            try:
+                self._write(pending)
+            except sqlite3.Error as e:
+                log.warning("📊 Statistik: Datenbankfehler: %s", e)
+            finally:
+                self._queue.task_done()
+
+    def _write(self, pending: dict):
+        columns = ", ".join(_COUNTERS)
+        marks = ", ".join("?" * (4 + len(_COUNTERS)))
+        updates = ", ".join(f"{c} = {c} + excluded.{c}" for c in _COUNTERS)
+        sql = (f"INSERT INTO station_stats (hour, station_id, listener, station_name, {columns})"
+               f" VALUES ({marks}) ON CONFLICT (hour, station_id, listener) DO UPDATE SET"
+               f" station_name = excluded.station_name, {updates}")
+        conn = self._connect()
+        try:
+            with conn:
+                conn.executemany(sql, [(*key, name, *(counts[c] for c in _COUNTERS))
+                                       for key, (name, counts) in pending.items()])
+        finally:
+            conn.close()
+
+
+# ---------------------------------------------------------------- Auswertung
+
+_APOSTROPHES = str.maketrans({c: "'" for c in "’‘´`ʼ"})
+# "feat."-Zusätze: in Klammern auch ohne Punkt, frei stehend nur eindeutig
+# ("ft" ohne Punkt ist in "6 ft Under" ein normales Wort).
+_FEAT_BRACKET = re.compile(r"\s*[(\[]\s*(?:feat\.?|ft\.?|featuring)\s[^)\]]*[)\]]", re.IGNORECASE)
+_FEAT_TAIL = re.compile(r"\s+(?:feat\.?|ft\.|featuring)\s+[^()\[\]]+", re.IGNORECASE)
+
+
+def strip_feat(text: str) -> str:
+    cleaned = _FEAT_TAIL.sub("", _FEAT_BRACKET.sub("", text))
+    return " ".join(cleaned.split()) or " ".join(text.split())
+
+
+def normalize(text: str) -> str:
+    """Vergleichsschlüssel für Titel und Interpreten."""
+    text = unicodedata.normalize("NFKC", text).translate(_APOSTROPHES)
+    return strip_feat(text).casefold()
+
+
+def merge_songs(rows) -> list:
+    """rows: (artist, title, order_sure, Anzahl). Fasst Schreibweisen
+    zusammen, auch vertauschtes "Titel - Interpret". Angezeigt wird die
+    häufigste Schreibweise, bevorzugt aus Einträgen mit sicherer Reihenfolge."""
+    songs = {}
+    for artist, title, order_sure, count in rows:
+        a, t = normalize(artist), normalize(title)
+        if not a or not t:
+            continue
+        song = songs.setdefault(tuple(sorted((a, t))), {"count": 0, "spellings": {}})
+        song["count"] += count
+        spelling = (strip_feat(artist), strip_feat(title))
+        sure, total = song["spellings"].get(spelling, (0, 0))
+        song["spellings"][spelling] = (sure + (count if order_sure else 0), total + count)
+    result = []
+    for song in songs.values():
+        artist, title = max(song["spellings"], key=lambda s: (song["spellings"][s], s))
+        result.append({"artist": artist, "title": title, "count": song["count"]})
+    result.sort(key=lambda s: (-s["count"], s["artist"].casefold(), s["title"].casefold()))
+    return result
+
+
+def top_artists(songs: list) -> list:
+    artists = {}
+    for song in songs:
+        entry = artists.setdefault(normalize(song["artist"]), {"artist": song["artist"], "count": 0})
+        entry["count"] += song["count"]
+    return sorted(artists.values(), key=lambda a: (-a["count"], a["artist"].casefold()))
+
+
+def _zone(name):
+    try:
+        return zoneinfo.ZoneInfo(name) if name else datetime.timezone.utc
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError, OSError):
+        return datetime.timezone.utc
+
+
+def _ranking(rows, zone):
+    """rows: (hour, station_id, name, *_COUNTERS), nach hour sortiert."""
+    stations, cells = {}, {}
+    for hour, station_id, name, *values in rows:
+        counts = dict(zip(_COUNTERS, values))
+        station = stations.setdefault(station_id, dict.fromkeys(_COUNTERS, 0))
+        station["name"] = name  # jüngster Name gewinnt
+        for key in _COUNTERS:
+            station[key] += counts[key]
+        local = datetime.datetime.fromtimestamp(hour, zone).hour
+        cell = cells.setdefault((station_id, local), [0.0, 0.0])
+        cell[0] += counts["seconds"]
+        cell[1] += counts["zaps_speech"] + counts["zaps_jingle"] + counts["zaps_manual"]
+
+    ranking = []
+    for station_id, s in stations.items():
+        seconds = s["seconds"]
+        zaps = s["zaps_speech"] + s["zaps_jingle"] + s["zaps_manual"]
+        ranked = seconds >= MIN_RANK_SECONDS
+        ranking.append({
+            "id": station_id,
+            "name": s["name"],
+            "seconds": round(seconds),
+            "ranked": ranked,
+            "zaps_per_hour": round(zaps * 3600 / seconds, 2) if ranked else None,
+            "zaps_speech": int(s["zaps_speech"]),
+            "zaps_jingle": int(s["zaps_jingle"]),
+            "zaps_manual": int(s["zaps_manual"]),
+            "zaps_german": int(s["zaps_german"]),
+            "probes": int(s["probes"]),
+            "probe_speech_share": (round(s["probes_speech"] / s["probes"], 3)
+                                   if s["probes"] >= MIN_PROBES else None),
+            "speech_share": round(s["speech_seconds"] / seconds, 3) if seconds else None,
+        })
+    # "Sabbelste" zuerst; Sender mit zu wenig Daten hinten, die längsten oben.
+    ranking.sort(key=lambda r: (not r["ranked"], -(r["zaps_per_hour"] or 0), -r["seconds"],
+                                r["name"].casefold()))
+
+    ranked = [r for r in ranking if r["ranked"]]
+    best = (min(ranked, key=lambda r: (r["zaps_per_hour"], -r["seconds"]))["id"]
+            if len(ranked) > 1 else None)
+
+    heatmap = []
+    for row in ranked:
+        values = []
+        for hour in range(24):
+            seconds, zaps = cells.get((row["id"], hour), (0.0, 0.0))
+            values.append(round(zaps * 3600 / seconds, 1) if seconds >= MIN_CELL_SECONDS else None)
+        heatmap.append({"name": row["name"], "values": values})
+    return ranking, best, heatmap
+
+
+def build(db_path: str, days, now: float, tz: str = None) -> dict:
+    """Alles für die Statistik-Seite, fertig zusammengefasst. days=None: alles."""
+    since = 0 if days is None else now - days * 86400
+    result = {
+        "days": days, "ranking": [], "best_station_id": None, "heatmap": [],
+        "songs": [], "artists": [], "stations": [], "airings": 0,
+        "stats_since": None, "songs_since": None,
+        "min_rank_seconds": MIN_RANK_SECONDS,
+    }
+    if not os.path.isfile(db_path):
+        return result
+    conn = sqlite3.connect(db_path, timeout=10)
+    try:
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        if "station_stats" in tables:
+            rows = conn.execute(
+                "SELECT hour, station_id, station_name, "
+                + ", ".join(f"SUM({c})" for c in _COUNTERS)
+                + " FROM station_stats WHERE hour >= ? GROUP BY hour, station_id ORDER BY hour",
+                (int(since // 3600) * 3600,)).fetchall()
+            result["ranking"], result["best_station_id"], result["heatmap"] = _ranking(rows, _zone(tz))
+            result["stats_since"] = conn.execute("SELECT MIN(hour) FROM station_stats").fetchone()[0]
+        if "title_log" in tables:
+            songs = merge_songs(conn.execute(
+                "SELECT artist, title, order_sure, COUNT(*) FROM title_log WHERE started_at >= ?"
+                " GROUP BY artist, title, order_sure", (since,)))
+            result["songs"] = songs[:TOP_SONGS]
+            result["artists"] = top_artists(songs)[:TOP_ARTISTS]
+            stations = {}
+            for station_id, name, artist, title, count, _last in conn.execute(
+                    "SELECT station_id, station_name, artist, title, COUNT(*), MAX(started_at)"
+                    " FROM title_log WHERE started_at >= ? GROUP BY station_id, artist, title"
+                    " ORDER BY 6", (since,)):
+                station = stations.setdefault(station_id, {"airings": 0, "songs": set()})
+                station["name"] = name
+                station["airings"] += count
+                station["songs"].add(tuple(sorted((normalize(artist), normalize(title)))))
+            result["stations"] = sorted(
+                ({"name": s["name"], "airings": s["airings"], "songs": len(s["songs"])}
+                 for s in stations.values()),
+                key=lambda s: (-s["airings"], s["name"].casefold()))
+            result["airings"] = sum(s["airings"] for s in result["stations"])
+            result["songs_since"] = conn.execute("SELECT MIN(started_at) FROM title_log").fetchone()[0]
+    finally:
+        conn.close()
+    return result

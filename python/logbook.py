@@ -67,6 +67,8 @@ class TitleLog:
                 raw TEXT, origin TEXT NOT NULL DEFAULT 'sender', order_sure INTEGER)""")
             conn.execute("CREATE INDEX IF NOT EXISTS title_log_song"
                          " ON title_log (station_id, last_seen)")
+            conn.execute("CREATE INDEX IF NOT EXISTS title_log_started"
+                         " ON title_log (started_at)")
         conn.close()
         if legacy_db_path:
             self._take_over(legacy_db_path)

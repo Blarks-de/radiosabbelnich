@@ -1,0 +1,270 @@
+"""Tests für python/stats.py und die Zählstellen im Hauptloop:
+python3 -m unittest discover -s tests"""
+import os
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "python"))
+import logbook  # noqa: E402
+import stats  # noqa: E402
+
+try:
+    import numpy as np
+    import radiosabbelnich
+except ImportError:  # ohne numpy bleiben die Hauptloop-Tests aus
+    radiosabbelnich = None
+
+A = {"id": "a", "name": "Plapper FM"}
+B = {"id": "b", "name": "Musik FM"}
+NOW = 1_800_000_000.0
+DAY = 86400.0
+
+
+class StatsDbTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = os.path.join(tmp.name, "title_log.db")
+        self.log = logbook.TitleLog(self.path)
+        self.stats = stats.StationStats(self.path)
+
+    def listen(self, station, hours, zaps=0, kind="speech", when=NOW, listener=True):
+        self.stats.window(station, False, listener, when, hours * 3600)
+        for _ in range(zaps):
+            self.stats.zap(station, kind, listener, when)
+
+    def build(self, days=None, tz="UTC"):
+        self.stats.close()
+        return stats.build(self.path, days, NOW, tz)
+
+    def air(self, artist, title, when=NOW, order_sure=1, station=A):
+        self.log.record(station["id"], station["name"], artist, title, "Stream",
+                        when, when, order_sure=order_sure)
+
+
+class RankingTests(StatsDbTest):
+    def test_sorted_by_zaps_per_hour_with_best_marked(self):
+        self.listen(A, 2, zaps=10)
+        self.listen(B, 4, zaps=2)
+        data = self.build()
+        self.assertEqual([(r["id"], r["zaps_per_hour"]) for r in data["ranking"]],
+                         [("a", 5.0), ("b", 0.5)])
+        self.assertEqual(data["best_station_id"], "b")
+
+    def test_manual_counts_german_does_not(self):
+        self.listen(A, 1, zaps=2, kind="manual")
+        self.listen(A, 0, zaps=7, kind="german")
+        row = self.build()["ranking"][0]
+        self.assertEqual((row["zaps_per_hour"], row["zaps_manual"], row["zaps_german"]), (2.0, 2, 7))
+
+    def test_little_data_is_not_ranked(self):
+        self.listen(A, 2, zaps=1)
+        self.listen(B, 0.5)
+        data = self.build()
+        self.assertEqual([r["ranked"] for r in data["ranking"]], [True, False])
+        self.assertIsNone(data["ranking"][1]["zaps_per_hour"])
+        self.assertIsNone(data["best_station_id"])  # nur einer vergleichbar
+
+    def test_probe_share_needs_enough_samples(self):
+        self.listen(A, 1)
+        self.listen(B, 1)
+        for i in range(20):
+            self.stats.probe(A, i < 5, True, NOW)
+        self.stats.probe(B, True, True, NOW)
+        shares = {r["id"]: r["probe_speech_share"] for r in self.build()["ranking"]}
+        self.assertEqual(shares, {"a": 0.25, "b": None})
+
+    def test_flushes_add_up_and_listener_rows_are_merged(self):
+        self.listen(A, 1, zaps=1)
+        self.stats.flush()
+        self.listen(A, 1, zaps=1)
+        self.listen(A, 2, listener=False)
+        row = self.build()["ranking"][0]
+        self.assertEqual((row["seconds"], row["zaps_speech"]), (4 * 3600, 2))
+
+    def test_range_filter(self):
+        self.listen(A, 2, zaps=2, when=NOW - 20 * DAY)
+        self.listen(B, 2, zaps=2)
+        self.assertEqual([r["id"] for r in self.build(days=7)["ranking"]], ["b"])
+        self.assertEqual(len(self.build(days=30)["ranking"]), 2)
+
+    def test_heatmap_uses_local_hour(self):
+        self.listen(A, 1, zaps=3, when=1_800_000_000)  # 15.01.2027 08:00 UTC
+        values = self.build(tz="Europe/Berlin")["heatmap"][0]["values"]
+        self.assertEqual((values[9], values[8]), (3.0, None))
+
+    def test_unknown_time_zone_falls_back(self):
+        self.listen(A, 1)
+        self.assertEqual(len(self.build(tz="../nirgends")["heatmap"]), 1)
+
+    def test_missing_database(self):
+        self.assertEqual(stats.build(self.path + ".fehlt", None, NOW)["ranking"], [])
+
+
+class SongTests(StatsDbTest):
+    def test_spellings_are_merged(self):
+        for i, (artist, title) in enumerate([
+                ("Slash", "Crossroads"), ("SLASH", "crossroads "),
+                ("Slash", "Crossroads (feat. Gary Clark Jr.)"), ("Slash feat. Myles", "Crossroads"),
+                ("Slash", "Crossroads")]):
+            self.air(artist, title, when=NOW - (10 - i) * 3600)
+        data = self.build()
+        self.assertEqual(data["songs"], [{"artist": "Slash", "title": "Crossroads", "count": 5}])
+        self.assertEqual(data["artists"], [{"artist": "Slash", "count": 5}])
+
+    def test_swapped_order_follows_the_sure_entries(self):
+        self.air("Innuendo", "Queen", when=NOW - 7200, order_sure=0)
+        self.air("Innuendo", "Queen", when=NOW - 3600, order_sure=0)
+        self.air("Queen", "Innuendo")
+        self.assertEqual(self.build()["songs"],
+                         [{"artist": "Queen", "title": "Innuendo", "count": 3}])
+
+    def test_live_version_and_little_feat_stay_apart(self):
+        self.air("Queen", "Radio Ga Ga (live)", when=NOW - 3600)
+        self.air("Queen", "Radio Ga Ga")
+        self.assertEqual(len(self.build()["songs"]), 2)
+        self.assertEqual(stats.strip_feat("Little Feat"), "Little Feat")
+        self.assertEqual(stats.strip_feat("6 ft Under"), "6 ft Under")
+
+    def test_range_and_per_station(self):
+        self.air("Europe", "Carrie", when=NOW - 40 * DAY, station=B)
+        self.air("Queen", "innuendo", when=NOW - 3600)
+        self.air("Queen", "Innuendo")
+        data = self.build(days=30)
+        self.assertEqual(data["airings"], 2)
+        self.assertEqual(data["stations"], [{"name": "Plapper FM", "airings": 2, "songs": 1}])
+
+
+@unittest.skipIf(radiosabbelnich is None, "numpy fehlt")
+class MainLoopTests(unittest.TestCase):
+    """Der echte Hauptloop mit Fake-Stream, Fake-VAD und Fake-Uhr: pro
+    Lesevorgang vergeht eine Sekunde. Sender "a" läuft, geredet wird nur dort,
+    wo das jeweilige Skript es sagt."""
+
+    START = 1_800_000_000.0
+
+    def run_loop(self, duration, speaking, news=None, silent=None):
+        """speaking(url, sek)/silent(sek) -> bool, news=(von, bis) in Sekunden."""
+        test = self
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        db = os.path.join(tmp.name, "title_log.db")
+        clock = [self.START]
+
+        class Clock:
+            def time(self):
+                return clock[0]
+
+            monotonic = time
+
+            def sleep(self, seconds):
+                clock[0] += seconds
+
+            def strftime(self, fmt):
+                return "x"
+
+        class Source:
+            reads_titles, song, radio_text, url = True, None, None, None
+
+            def __init__(self, rate):
+                self.left = None
+
+            def start(self, url, realtime=False):
+                self.url = url
+                self.left = 60 if url.endswith(".mp3") else None  # MP3: 60 s lang
+
+            def stop(self):
+                pass
+
+            def read_window(self, seconds):
+                clock[0] += seconds
+                at = clock[0] - test.START
+                if at > duration:
+                    raise KeyboardInterrupt
+                empty = np.array([], dtype=np.int16)
+                if self.left is not None:
+                    self.left -= seconds
+                    if self.left < 0:
+                        return empty, empty
+                if silent and silent(at):
+                    mono = np.zeros(100, dtype=np.int16)
+                else:
+                    talk = self.left is None and speaking(self.url, at)
+                    mono = np.full(100, 2000 if talk else 1000, dtype=np.int16)
+                return mono, np.repeat(mono, 2)
+
+        class Detector:
+            available = True
+
+            def __init__(self, rate):
+                pass
+
+            def classify(self, pcm):
+                speech = pcm[0] == 2000
+                return ("speech" if speech else "music"), float(speech)
+
+            def reset(self):
+                pass
+
+        def slot(cfg):
+            at = clock[0] - test.START
+            return "slot" if news and news[0] <= at < news[1] else None
+
+        stations = os.path.join(tmp.name, "stations.json")
+        settings = os.path.join(tmp.name, "settings.json")
+        with open(stations, "w", encoding="utf-8") as f:
+            f.write('[{"id": "a", "name": "A", "url": "http://a", "category": "x", "enabled": true},'
+                    ' {"id": "b", "name": "B", "url": "http://b", "category": "x", "enabled": true}]')
+        with open(settings, "w", encoding="utf-8") as f:
+            f.write('{"prebuffer_count": 0, "news_break": {"enabled": true, "mp3_folder": "/x",'
+                    ' "require_speech_in_window": false}}')
+
+        r = radiosabbelnich
+        argv = ["x", "--icecast-url", "icecast://x@y/z", "--no-fingerprint",
+                "--no-song-recognition", "--title-log-db", db, "--log-file", ""]
+        with mock.patch.object(sys, "argv", argv), \
+                mock.patch.object(r.webui.stations_store, "STATIONS_FILE", stations), \
+                mock.patch.object(r.settings_store, "SETTINGS_FILE", settings), \
+                mock.patch.object(r.logging_setup, "setup", return_value=None), \
+                mock.patch.object(r, "StreamSource", Source), \
+                mock.patch.object(r, "SpeechDetector", Detector), \
+                mock.patch.object(r, "IcecastOutput", mock.Mock()), \
+                mock.patch.object(r, "time", Clock()), \
+                mock.patch.object(r.news_break, "active_slot", slot), \
+                mock.patch.object(r.news_break, "pick_random_mp3", return_value="/x/pause.mp3"), \
+                mock.patch.object(r.audio_tags, "read_display_tags", return_value=None), \
+                mock.patch.object(r.audio_tags, "read_duration_seconds", return_value=None):
+            r.main()
+
+        conn = sqlite3.connect(db)
+        self.addCleanup(conn.close)
+        return {row[0]: row[1:] for row in conn.execute(
+            "SELECT station_id, SUM(seconds), SUM(speech_seconds), SUM(zaps_speech),"
+            " SUM(probes), SUM(probes_speech) FROM station_stats GROUP BY station_id")}
+
+    def test_zap_is_charged_to_the_talking_station(self):
+        rows = self.run_loop(100, lambda url, at: url == "http://a")
+        seconds, speech, zaps, _, _ = rows["a"]
+        self.assertEqual(zaps, 1)
+        self.assertEqual(speech, 3)  # die drei Fenster bis zum Wegschalten
+        self.assertEqual(rows["b"][2], 0)
+        self.assertEqual(rows["b"][3:], (1, 0))  # einmal geprüft, Musik
+
+    def test_news_break_counts_neither_time_nor_zap(self):
+        # Pause von Sekunde 30 an, die MP3 dauert 60 s.
+        rows = self.run_loop(200, lambda url, at: False, news=(30, 40))
+        self.assertEqual(sum(r[2] for r in rows.values()), 0)
+        total = sum(r[0] for r in rows.values())
+        self.assertTrue(125 <= total <= 142, total)  # 200 s ohne die rund 60 s Pause
+
+    def test_silence_of_a_dead_station_is_not_listening_time(self):
+        rows = self.run_loop(100, lambda url, at: False, silent=lambda at: 20 < at <= 50)
+        self.assertLessEqual(rows["a"][0], 21)
+        self.assertEqual(rows["a"][2], 0)  # Watchdog-Wechsel ist kein Zapp
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -197,6 +197,11 @@ DEFAULTS = {
         "enabled": False,
         "retention_days": 3650,
     },
+    # Statistik-Seite (python/stats.py). Schaltet nur die Anzeige, erfasst
+    # wird immer. Default AUS.
+    "statistics": {
+        "enabled": False,
+    },
     "update_check": {
         "enabled": True,
         "last_checked_at": None,          # Unix-Timestamp, None = noch nie geprüft
@@ -307,6 +312,7 @@ def _defaults_copy() -> dict:
             "song_recognition": dict(DEFAULTS["song_recognition"]),
             "artist_protection": copy.deepcopy(DEFAULTS["artist_protection"]),
             "title_log": dict(DEFAULTS["title_log"]),
+            "statistics": dict(DEFAULTS["statistics"]),
             "update_check": dict(DEFAULTS["update_check"]),
             "night_scan": copy.deepcopy(DEFAULTS["night_scan"])}
 
@@ -391,6 +397,10 @@ def _read_raw() -> dict:
             merged["title_log"].update(
                 {kk: vv for kk, vv in v.items() if kk in DEFAULTS["title_log"]}
             )
+        elif k == "statistics" and isinstance(v, dict):
+            merged["statistics"].update(
+                {kk: vv for kk, vv in v.items() if kk in DEFAULTS["statistics"]}
+            )
         elif k == "update_check" and isinstance(v, dict):
             # Gleiches Muster wie "song_recognition" direkt oben: ein
             # settings.json von vor diesem Feature funktioniert dadurch
@@ -447,6 +457,7 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            artist_protection_enabled=None, artist_protection_artists=None,
            artist_protection_max_minutes=None,
            title_log_enabled=None, title_log_retention_days=None,
+           statistics_enabled=None,
            night_scan_enabled=None, night_scan_enabled_hours=UNSET,
            night_scan_whisper_model_size=None,
            night_scan_capture_timeout_seconds=None,
@@ -712,6 +723,9 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
             if not 1 <= days <= 3650:
                 raise ValueError("title_log_retention_days muss zwischen 1 und 3650 liegen.")
             data["title_log"]["retention_days"] = days
+
+        if statistics_enabled is not None:
+            data["statistics"]["enabled"] = bool(statistics_enabled)
 
         if update_check_enabled is not None:
             data["update_check"]["enabled"] = bool(update_check_enabled)

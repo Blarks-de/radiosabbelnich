@@ -24,6 +24,7 @@ import logging
 import os
 import re
 import shutil
+import sqlite3
 import ssl
 import threading
 import time
@@ -45,6 +46,8 @@ import resource_monitor
 import settings_store
 import song_info
 import song_fingerprint
+import stats
+from stats_page import STATS_PAGE_HTML
 import station_import
 import stations_store
 import vosk_catalog
@@ -218,6 +221,7 @@ class SwitcherState:
         self._artist_protection_cfg = dict(settings_store.DEFAULTS["artist_protection"])
         self._title_log_cfg = dict(settings_store.DEFAULTS["title_log"])
         self.title_log = None  # logbook.TitleLog, vom Hauptloop gesetzt
+        self._statistics_cfg = dict(settings_store.DEFAULTS["statistics"])
         self._stt_status = {"engine": None, "available": False, "error": None}
         self._stt_language_status = {}  # lang -> Fehlertext|None, siehe set_stt_language_status()
         self._calibration = None  # {"language", "stage", "speech_samples", "music_samples"} oder None
@@ -259,6 +263,7 @@ class SwitcherState:
             self._song_recognition_cfg = settings["song_recognition"]
             self._artist_protection_cfg = settings["artist_protection"]
             self._title_log_cfg = settings["title_log"]
+            self._statistics_cfg = settings["statistics"]
             # Nur der Startwert -- danach ist der Hauptloop über set_mode()
             # (NACH dem echten Übergang) die alleinige Quelle für _mode zur
             # Laufzeit. reload() läuft ohnehin nur im radio-Zweig
@@ -321,6 +326,11 @@ class SwitcherState:
     def title_log_cfg(self) -> dict:
         with self._lock:
             return dict(self._title_log_cfg)
+
+    @property
+    def statistics_cfg(self) -> dict:
+        with self._lock:
+            return dict(self._statistics_cfg)
 
     @property
     def artist_protection_cfg(self) -> dict:
@@ -1545,6 +1555,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "stream_mount": icecast_cfg.get("mount"),
         "stream_url": state.stream_url,
         "filter_enabled": state.filter_enabled,
+        "statistics_enabled": state.statistics_cfg["enabled"],
         "news_break_active": state.news_break_active,
         "stt_status": state.stt_status,
         "speech_probability": state.speech_probability,
@@ -1743,9 +1754,13 @@ _PAGE_HTML = """<!doctype html>
     font-size: 1.3rem; box-shadow: 0 1px 4px #0006;
   }
   a.gear-link:active { background: #000c; }
+  a.stats-link { right: 3.55rem; }
+  a.stats-link[hidden] { display: none; }
 </style>
 </head>
 <body>
+<a class="gear-link stats-link" href="/stats" hidden title="Statistik" data-i18n-title="idx_stats_link"
+   aria-label="Statistik" data-i18n-aria-label="idx_stats_link">📊</a>
 <a class="gear-link" href="/config" title="⚙ Sender verwalten" data-i18n-title="idx_config_link"
    aria-label="Sender verwalten" data-i18n-aria-label="idx_config_link">⚙</a>
 <img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
@@ -2003,6 +2018,7 @@ async function longPollLoop() {
 }
 
 function applyStatus(data) {
+  document.querySelector('.stats-link').hidden = !data.statistics_enabled;
   lastVersion = data.version || 0;
   lastStatus = data;
 
@@ -2653,18 +2669,18 @@ function removeConfigFrame() {
 }
 window.closeConfig = () => history.back();
 window.addEventListener('popstate', removeConfigFrame);
-document.querySelector('.gear-link').addEventListener('click', (ev) => {
+document.querySelectorAll('.gear-link').forEach((link) => link.addEventListener('click', (ev) => {
   if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;  // "in neuem Tab" bleibt
   ev.preventDefault();
   if (configFrame) return;
   configFrame = document.createElement('iframe');
   configFrame.className = 'config-frame';
-  configFrame.src = '/config';
-  configFrame.title = 'Config';
+  configFrame.src = link.getAttribute('href');
+  configFrame.title = link.getAttribute('aria-label');
   document.body.appendChild(configFrame);
   document.body.style.overflow = 'hidden';
   history.pushState({config: true}, '');
-});
+}));
 </script>
 </body>
 </html>
@@ -3625,6 +3641,15 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <summary data-i18n="cfg_log_show">Letzte 100 Einträge anzeigen</summary>
   <div style="overflow-x:auto"><table style="width:100%; font-size:.85rem"><tbody id="title-log-rows"></tbody></table></div>
 </details>
+
+<h2 data-i18n="cfg_stats_heading">📊 Statistik</h2>
+<form id="stats-form">
+  <p class="hint" data-i18n="cfg_stats_hint">Zeigt auf der Startseite den Knopf 📊 mit Sabbel-Ranking und Top-Songs. Gezählt wird immer, auch wenn die Seite ausgeschaltet ist.</p>
+  <label class="checkbox">
+    <input type="checkbox" id="stats-enabled"> <span data-i18n="cfg_stats_checkbox">Statistik-Seite anzeigen</span>
+  </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
 
 <h2 data-i18n="cfg_stt_heading">🗣 STT-Sprachfilter</h2>
 <form id="stt-form">
@@ -4691,6 +4716,8 @@ async function loadSettings() {
     document.getElementById('title-log-enabled').checked = !!titleLog.enabled;
     document.getElementById('title-log-days').value = titleLog.retention_days ?? 30;
 
+    document.getElementById('stats-enabled').checked = !!(settings.statistics || {}).enabled;
+
     const protection = settings.artist_protection || {};
     document.getElementById('protect-enabled').checked = !!protection.enabled;
     document.getElementById('protect-artists').value = (protection.artists || []).join('\\n');
@@ -4811,6 +4838,20 @@ document.getElementById('title-log-form').addEventListener('submit', async (ev) 
       }),
     });
     showMsg(t('cfg_log_saved'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+});
+
+document.getElementById('stats-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await api('/api/config/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({statistics_enabled: document.getElementById('stats-enabled').checked}),
+    });
+    showMsg(t('cfg_stats_saved'), false);
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -5571,6 +5612,7 @@ def _render_i18n_variants(template: str, template_name: str) -> dict:
 _PAGE_HTML_BYTES = _render_i18n_variants(_PAGE_HTML, "_PAGE_HTML")
 _MUSIC_PAGE_HTML_BYTES = _render_i18n_variants(_MUSIC_PAGE_HTML, "_MUSIC_PAGE_HTML")
 _CONFIG_PAGE_HTML_BYTES = _render_i18n_variants(_CONFIG_PAGE_HTML, "_CONFIG_PAGE_HTML")
+_STATS_PAGE_HTML_BYTES = _render_i18n_variants(STATS_PAGE_HTML, "STATS_PAGE_HTML")
 
 
 def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: str,
@@ -5639,6 +5681,13 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send(_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
             elif self.path == "/config":
                 self._send(_CONFIG_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
+            elif self.path == "/stats":
+                if state.statistics_cfg["enabled"]:
+                    self._send(_STATS_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
+                else:
+                    self.send_error(404)
+            elif self.path == "/api/stats" or self.path.startswith("/api/stats?"):
+                self._handle_stats()
             elif self.path == "/musik":
                 self._send(_MUSIC_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
             elif self.path == "/radiosabbelnich.webp":
@@ -5903,6 +5952,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     update_check_enabled=payload.get("update_check_enabled"),
                     title_log_enabled=payload.get("title_log_enabled"),
                     title_log_retention_days=payload.get("title_log_retention_days"),
+                    statistics_enabled=payload.get("statistics_enabled"),
                     artist_protection_enabled=payload.get("artist_protection_enabled"),
                     artist_protection_artists=payload.get("artist_protection_artists"),
                     artist_protection_max_minutes=payload.get("artist_protection_max_minutes"),
@@ -5921,6 +5971,21 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send_json({"ok": True, "settings": settings})
             except ValueError as e:
                 self._send_json({"ok": False, "error": str(e)}, status=400)
+
+        def _handle_stats(self):
+            if not state.statistics_cfg["enabled"] or state.title_log is None:
+                self._send_json({"error": "Statistik ist ausgeschaltet."}, status=404)
+                return
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            days = {"7": 7, "30": 30, "all": None}.get(query.get("range", ["30"])[0], 30)
+            try:
+                data = stats.build(state.title_log.db_path, days, time.time(),
+                                   query.get("tz", [""])[0])
+            except sqlite3.Error as e:
+                log.warning("📊 Statistik nicht lesbar: %s", e)
+                self._send_json({"error": f"Datenbankfehler: {e}"}, status=500)
+                return
+            self._send_json(data)
 
         def _handle_browse_folder(self):
             # Gemeinsamer Baustein für die Breadcrumb-Ordnerauswahl (siehe

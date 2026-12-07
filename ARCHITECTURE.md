@@ -12,6 +12,7 @@
 - [Album und Jahr (song_info.py)](#album-und-jahr-song_infopy)
 - [Interpreten-Schutzliste (protection.py)](#interpreten-schutzliste-protectionpy)
 - [Titel-Logbuch (logbook.py)](#titel-logbuch-logbookpy)
+- [Statistik (stats.py)](#statistik-statspy)
 - [Song-Erkennung (song_fingerprint.py)](#song-erkennung-song_fingerprintpy)
 - [Logging](#logging)
 - [Sender-Import](#sender-import)
@@ -428,6 +429,45 @@ bekannte Dauer, zählt er mit.
 
 Sicherung: `scripts/backup_titel_log.py` (SQLite-Backup-Funktion, lokal
 geprüft und gepackt, dann aufs Ziel).
+
+## Statistik (stats.py)
+
+```mermaid
+flowchart LR
+  H[Hauptloop] -->|window / zap / probe| M[Zähler im Speicher]
+  M -->|1× pro Minute, eigener Thread| DB[(title_log.db<br/>station_stats + title_log)]
+  DB -->|build, eigene Verbindung| API[/api/stats]
+  API --> P[/stats: HTML/CSS-Balken]
+```
+
+Eine Zeile je Stunde (UTC), Sender und "hört jemand?" mit Zählern, keine
+Einzelereignisse. Sie liegt in `title_log.db`, weil sie so unwiederbringlich
+ist wie das Logbuch und dessen Sicherung sie mitnimmt. Erfasst wird immer,
+`statistics.enabled` schaltet nur Knopf, Seite und API.
+
+**Was zählt, entscheidet `stats_counting()` im Hauptloop**: nicht in der
+Nachrichtenpause und nicht im Sprache-Gate davor (dort laufen die Nachrichten
+und es wird absichtlich nicht gezappt), nicht bei abgeschaltetem Sabbelfilter
+(ohne Zappen sähe jeder Sender gut aus), nicht bei Kalibrierung. Fenster mit
+`silence_streak > 0` und leere Reads sind keine Hörzeit. Watchdog-Wechsel und
+manuelle Senderwahl sind keine Zapps. Beim ZAPPEN!-Knopf wird
+`stats_counting()` VOR dem Beenden der Pause gefragt.
+
+**Sprachanteil aus Stichproben**: Der naheliegende Wert "Sprache / Hörzeit"
+taugt nicht, weil nach drei Sprachfenstern weggeschaltet wird, jeder Sender
+sähe fast sprachfrei aus. Die Prüfung eines Wechselkandidaten in
+`do_switch()` trifft ihn dagegen zu einem Zeitpunkt, den er nicht bestimmt.
+Gezählt wird dort das reine VAD-Urteil, nicht das mit STT verknüpfte: der
+STT-Befund stammt noch vom vorigen Sender.
+
+**Titel zusammenführen** passiert erst beim Lesen (`merge_songs()`), das
+Logbuch bleibt unverändert. Der Schlüssel ist das ungeordnete Paar aus
+Interpret und Titel, weil manche Sender "Titel - Interpret" senden.
+
+**Zeitzone**: Der Container läuft auf UTC, die Seite schickt ihre Zone mit
+und die Tageszeit wird beim Lesen umgerechnet.
+
+Keine Diagramm-Bibliothek: Balken und Heatmap sind HTML/CSS.
 
 ## Song-Erkennung (song_fingerprint.py)
 
@@ -1938,6 +1978,10 @@ hat vollen Zugriff.
 - `sync_prebuffer()`/`pb.stop()` können den Hauptloop blockieren (bis
   ~9 s pro Quelle, siehe Prebuffering oben).
 - Das Web-Interface zeigt keinen Stream-Health-Status.
+- Statistik: Beim harten Beenden des Containers geht höchstens die letzte
+  Minute Zähler verloren. `station_stats` wird nie aufgeräumt. Bei Zeiträumen
+  über eine Zeitumstellung stimmt die Heatmap, die UTC-Stundenzeilen werden
+  einzeln umgerechnet; Zonen mit halben Stunden werden gerundet.
 - Die Fingerprint-DB wächst ohne Pruning. Gleiches gilt für die
   `song_fingerprints.db` (Song-Erkennung) — zusätzlich läuft deren Matching
   per Brute-Force gegen ALLE gecachten Songs, was nur bis zu einigen

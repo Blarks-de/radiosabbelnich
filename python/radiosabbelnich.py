@@ -65,6 +65,7 @@ import news_break
 import protection
 import settings_store
 import song_fingerprint
+import stats
 import stt_filter
 import webui
 from ad_skip_prebuffer import AdSkipPrebuffer
@@ -643,10 +644,14 @@ def main():
     else:
         log.info("🗣  Sprache-Erkennung: Signal-Heuristik (Fallback)")
 
+    last_vad_label = None  # Urteil ohne STT-Verknüpfung, für die Statistik
+
     def classify(pcm: np.ndarray, stt_lang: str) -> str:
+        nonlocal last_vad_label
         label, prob = detector.classify(pcm)
         if label is None:
             label, prob = classify_window(pcm, SAMPLE_RATE)  # Heuristik-Fallback
+        last_vad_label = label
         # Rohwert VOR der STT-Verknüpfung fürs Web-Interface-
         # "Bullshitometer" -- bewusst der reine VAD/Heuristik-Wert, nicht
         # das kombinierte Ergebnis: STT sampelt viel seltener (Sekunden
@@ -1014,6 +1019,28 @@ def main():
 
     log_title_log_state()
 
+    # Zahlen für die Statistik-Seite (stats.py). Erfasst wird immer, der
+    # Schalter statistics.enabled blendet nur die Anzeige ein.
+    station_stats = stats.StationStats(args.title_log_db)
+
+    def log_statistics_state():
+        log.info("📊 Statistik-Seite: %s (Erfassung läuft immer)",
+                 "aktiv" if state.statistics_cfg["enabled"] else "inaktiv")
+
+    def stats_counting() -> bool:
+        """Darf gerade gezählt werden? Nicht in der Nachrichtenpause und nicht
+        im Sprache-Gate davor (dort laufen die Nachrichten und es wird mit
+        Absicht nicht gezappt), nicht bei abgeschaltetem Sabbelfilter (kein
+        Zappen, der Sender sähe zu gut aus), nicht bei Kalibrierung."""
+        return (not news_break_active and not speech_gate_active
+                and state.filter_enabled and state.calibration_language is None)
+
+    def has_listener() -> bool:
+        return listener_gate is None or listener_gate.has_listeners()
+
+    log_statistics_state()
+    speech_gate_active = False  # wird unten pro Durchlauf neu bestimmt
+
     speech_streak = 0
     last_switch_time = 0.0
     speech_buffer = []       # sammelt PCM-Chunks des aktuellen Sprache-Laufs
@@ -1284,7 +1311,7 @@ def main():
             state.set_music_status(False)
             log.info("🎵 Musiksammlung: Wiedergabe gestoppt.")
 
-    def do_switch(reason: str):
+    def do_switch(reason: str, zap: str = None, count: bool = None):
         """Springt reihum zum nächsten (aktivierten) Sender, bis Musik läuft
         (oder alle durch sind). Wird sowohl von der Heuristik als auch bei
         einem Fingerprint-Treffer aufgerufen.
@@ -1301,8 +1328,16 @@ def main():
         probiert.
 
         Kandidaten, die der Watchdog gerade als tot markiert hat, werden
-        übersprungen, ohne sie überhaupt anzufassen."""
+        übersprungen, ohne sie überhaupt anzufassen.
+
+        `zap` ist die Art für die Statistik (stats.ZAP_KINDS), None bei
+        Watchdog-Wechseln. `count` überstimmt stats_counting(), wenn der
+        Aufrufer den Zustand von VOR seiner Aktion kennt."""
         nonlocal current, last_switch_time, source, stream_failures, silence_streak
+        if count is None:
+            count = stats_counting()
+        if count and zap:
+            station_stats.zap(current, zap, has_listener(), time.time())
         log.info("🎙  %s auf '%s' — schalte um ...", reason, current["name"])
         active = state.active_stations
         if not active:
@@ -1360,7 +1395,11 @@ def main():
                     detector.reset()
                     if song_recognizer:
                         song_recognizer.reset()
-                    if classify(tail, candidate_stt_lang) == "music":
+                    verdict_label = classify(tail, candidate_stt_lang)
+                    if count:
+                        station_stats.probe(candidate, last_vad_label == "speech",
+                                            has_listener(), time.time())
+                    if verdict_label == "music":
                         current = candidate
                         source.stop()
                         source = candidate_source
@@ -1396,7 +1435,11 @@ def main():
                 write_audio(probe_stereo)
                 candidate_stt_lang = settings_store.resolve_stt_language(
                     current, state.stt_filter_cfg)
-                if classify(probe_mono, candidate_stt_lang) == "music":
+                verdict_label = classify(probe_mono, candidate_stt_lang)
+                if count:
+                    station_stats.probe(current, last_vad_label == "speech",
+                                        has_listener(), time.time())
+                if verdict_label == "music":
                     break
             else:
                 # Gar nichts gekommen: der Sender ist nicht bloß gerade am
@@ -1427,6 +1470,7 @@ def main():
 
     try:
         while True:
+            station_stats.flush_if_due(time.time())
             # Modus-Fork (siehe CLAUDE.md): request/pop wie beim manuellen
             # Senderwechsel, weil der eigentliche Übergang `source` anfasst
             # -- das darf nur der Hauptloop. Erst NACH dem echten Übergang
@@ -1564,7 +1608,10 @@ def main():
                 prev_stt_cfg = state.stt_filter_cfg
                 prev_protection = state.artist_protection_cfg
                 prev_title_log = state.title_log_cfg
+                prev_statistics = state.statistics_cfg
                 state.reload()
+                if state.statistics_cfg != prev_statistics:
+                    log_statistics_state()
                 if state.title_log_cfg != prev_title_log:
                     log_title_log_state()
                     title_log.prune_soon()  # kürzere Aufbewahrung wirkt sofort
@@ -1667,11 +1714,12 @@ def main():
             if state.pop_skip_request():
                 # "ZAPPEN!"-Knopf: Nutzer hat selbst Sprache erkannt,
                 # auch wenn VAD/Heuristik (noch) nicht angeschlagen haben
+                count = stats_counting()  # VOR dem Beenden der Pause fragen
                 note_news_break_interrupted()
                 speech_streak = 0
                 speech_buffer = []
                 fp_checked_this_run = False
-                do_switch("Nutzer meldete Gesabbel (ZAPPEN!-Knopf)")
+                do_switch("Nutzer meldete Gesabbel (ZAPPEN!-Knopf)", "manual", count)
                 continue
 
             if state.pop_news_break_skip_request():
@@ -1945,6 +1993,11 @@ def main():
 
             label = classify(pcm, stt_lang)
 
+            # Totluft-Fenster zählen nicht als Hörzeit (Sender fällt aus).
+            if stats_counting() and silence_streak == 0:
+                station_stats.window(current, label == "speech", has_listener(),
+                                     time.time(), WINDOW_SECONDS)
+
             if calibration_lang is not None:
                 # Kalibrierung läuft: STT sampelt oben normal weiter (dafür
                 # ist classify() gerade gelaufen), aber die automatische
@@ -2001,7 +2054,7 @@ def main():
                         speech_streak = 0
                         speech_buffer = []
                         fp_checked_this_run = False
-                        do_switch("Bekannte Werbung/Jingle erkannt")
+                        do_switch("Bekannte Werbung/Jingle erkannt", "jingle")
                         continue
                     else:
                         save_fingerprint_debug_clip(
@@ -2053,7 +2106,7 @@ def main():
                         if recognized and recognized.get("is_german"):
                             hit = protected_artist()
                             if not hit:
-                                do_switch("Deutschsprachiger Song übersprungen")
+                                do_switch("Deutschsprachiger Song übersprungen", "german")
                                 continue
                             # protect_logged wird in jedem Musikfenster geleert,
                             # deshalb hier nur auf DEBUG.
@@ -2073,7 +2126,7 @@ def main():
                 if hit:
                     log_prevented("Moderation erkannt", hit)
                 else:
-                    do_switch("Moderation erkannt")
+                    do_switch("Moderation erkannt", "speech")
 
     except KeyboardInterrupt:
         log.info("Beende.")
@@ -2087,6 +2140,7 @@ def main():
         for pb in prebuffer.values():
             pb.stop()
         stop_ad_skip_bg()
+        station_stats.close()
         output.close()
         if fp_db:
             fp_db.close()

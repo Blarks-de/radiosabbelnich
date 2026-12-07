@@ -10973,3 +10973,38 @@ echter Cron-Lauf.
 
 **Bewusst NICHT gemacht**: keine Auswertung, keine Zusammenführung von
 Schreibweisen, kein zusätzlicher Wortfilter; alte Tabelle nicht gelöscht.
+
+## 2026-12-07 — v1.17.0: Statistik-Seite
+
+**Auslöser**: Die gesammelten Daten sollen als Auswertung mit Grafiken sichtbar
+werden (Sabbel-Ranking, Top-Songs, Zeitraumfilter). Plan vorab freigegeben.
+
+**Befund vor dem Bau**: Titel lagen seit 29.11. im Logbuch (1900 Einträge),
+Zapps dagegen nur im rotierenden Log (455 in rund 4,5 Tagen: 311 Moderation,
+142 Jingle, 2 manuell), Hörzeit je Sender nirgends. Entscheidungen des Nutzers:
+Zeit ohne Hörer zählt mit, kein Nachtrag aus den Logs, Ranking ab 1 Stunde.
+
+**Umsetzung**: `stats.py` (Zähler je Stunde/Sender/Hörer in `title_log.db`,
+Auswertung), `stats_page.py` (HTML/CSS-Diagramme, keine Bibliothek),
+`/stats` + `/api/stats`, 📊-Knopf, Schalter `statistics.enabled` (aus), Index
+`title_log(started_at)`. Sprachanteil aus Stichproben beim Kandidaten-Test
+(reines VAD), weil "Sprache / Hörzeit" durch das Wegschalten nichts aussagt.
+Die Seite öffnet wie die Config-Seite als Fenster, der Ton läuft weiter.
+
+**Verifiziert**: 56 Tests grün im Container (auf dem Host 3 Hauptloop-Tests
+übersprungen, `aubio` fehlt); die Hauptloop-Tests fahren das echte `main()` mit
+Fake-Stream und Fake-Uhr: Zapp, Nachrichtenpause, Totluft. `compileall`, Ruff,
+Docker-Build ok, Palette hell/dunkel geprüft. Screenshots einer Testinstanz mit
+Testdaten (mobil, dunkel, Startseite). `/api/stats` über 1906 Logbuch-Einträge:
+5,9 KB in 31 ms. Live: Schalter aus -> 404, an -> 200; 625 s gezählt in rund
+10 min; ein ausgelöster ZAPPEN! ergab 1 manuellen Zapp beim alten und 1
+Stichprobe beim neuen Sender (den Test-Zapp danach wieder abgezogen).
+Logbuch-Sicherung vor dem Deploy nach `___Backup/radiosabbelnich/`.
+
+**Nicht live geprüft**: automatischer Zapp (in der Testzeit keiner), Pause um
+:00/:30 mit laufender Erfassung (nur Test), Statistik-Seite auf einem echten
+Handy.
+
+**Bewusst NICHT gemacht**: kein Chart.js, kein Export, kein Nachtrag alter
+Logdaten. Der Container läuft auf UTC; das betrifft evtl. auch
+`night_scan.enabled_hours`, nicht untersucht.
