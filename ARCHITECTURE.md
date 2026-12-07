@@ -13,6 +13,7 @@
 - [Interpreten-Schutzliste (protection.py)](#interpreten-schutzliste-protectionpy)
 - [Titel-Logbuch (logbook.py)](#titel-logbuch-logbookpy)
 - [Statistik (stats.py)](#statistik-statspy)
+- [Sender-Infos (station_info.py)](#sender-infos-station_infopy)
 - [Song-Erkennung (song_fingerprint.py)](#song-erkennung-song_fingerprintpy)
 - [Logging](#logging)
 - [Sender-Import](#sender-import)
@@ -468,6 +469,46 @@ Interpret und Titel, weil manche Sender "Titel - Interpret" senden.
 und die Tageszeit wird beim Lesen umgerechnet.
 
 Keine Diagramm-Bibliothek: Balken und Heatmap sind HTML/CSS.
+
+## Sender-Infos (station_info.py)
+
+```mermaid
+flowchart LR
+  RB[radio-browser.info] --> T
+  S[Stream-Kopfzeilen] --> T
+  L[Logo-Adresse] -->|ffmpeg, max. 64 px| T
+  T[Thread station-info<br/>nur bei Schalter an] --> DB[(title_log.db<br/>station_info + station_override<br/>+ titel/logos/)]
+  DB --> M[Stand im Speicher]
+  ST[stats.chatter] --> M
+  M -->|snapshot, ohne Netz| API[/api/status: stations.info]
+```
+
+**Eigener Thread, nicht der Audio-Pfad**: Codec und Bitrate stehen in
+Kopfzeilen, die auch `now_playing.feed()` liest. Von dort kämen sie aber nur
+für gerade laufende oder vorgepufferte Sender; die kurze eigene Verbindung je
+Sender hält den Audio-Pfad unberührt.
+
+**Lieber leer als geraten**: Ein radio-browser-Eintrag zählt nur bei gleichem
+Host und Pfad. Alles hinter `mp3-192`/`aac-64` wird ignoriert, weil dort nur
+eine Kennung des Abspielers folgt; der exakte URL-Vergleich traf 10 von 21
+Sendern, diese Regel 14. Widersprechen sich Treffer bei Land oder Bundesland,
+bleibt das Feld leer. Ein Land aus der Domain abzuleiten ist ausgeschlossen.
+
+**Ausfall ist nicht "kein Treffer"**: Antwortet kein API-Server, wird nichts
+gespeichert und eine Stunde gewartet. Ein erreichbarer Server ohne Treffer
+wird dagegen 30 Tage gemerkt.
+
+**Handwerte getrennt** (`station_override`): so kann kein Abruf sie
+überschreiben. Ein von Hand gesetztes Land verdrängt auch das gefundene
+Bundesland.
+
+**Logos kommen von Fremden**: nur öffentliche Adressen (auch nach
+Weiterleitungen), höchstens 1 MB, nur Rasterformate nach den ersten Bytes
+(kein SVG), ffmpeg mit fest vorgegebenem Eingabeformat. Nicht abgedeckt ist
+DNS-Rebinding zwischen Prüfung und Abruf.
+
+**Ampel ohne zweite Rechnung**: `stats.chatter()` nutzt dieselbe Funktion wie
+das Ranking, nur mit eigener Mindestzeit (30 Tage, 5 min zwischengespeichert).
 
 ## Song-Erkennung (song_fingerprint.py)
 
@@ -1867,7 +1908,7 @@ flowchart LR
         C2["stations.json / settings.json /<br/>fingerprints.db / music_library.db<br/>(je einzelne Datei gebindmountet)"]
         C3["news_mp3/ · music_library/ ·<br/>vosk-model-de/ · vosk-models/ (rw) ·<br/>whisper_cache/ (rw)"]
     end
-    H1 -->|"Dockerfile COPY, jede Datei einzeln<br/>(Ausnahme: language/ als ganzer Ordner)"| C1
+    H1 -->|"Dockerfile COPY, jede Datei einzeln<br/>(Ausnahmen: language/ und web/flags/<br/>als ganze Ordner)"| C1
     H3 -->|"Bind-Mount, einzelne Datei"| C2
     H4 -->|"Bind-Mount, Verzeichnis"| C3
 ```
@@ -1890,6 +1931,8 @@ flach.
   durchsucht den Ordner zur Laufzeit per `glob`, eine neue Sprachdatei
   soll durch bloßes Ablegen + Rebuild wirken, ohne eine eigene COPY-Zeile
   zu brauchen (sonst fehlt die Sprache im Image lautlos statt mit Fehler).
+  Ebenso als Ordner kommt `web/flags/` ins Image (`flags/`): rund 290
+  Flaggendateien einzeln aufzuführen wäre unsinnig.
 - `fix_silero_execstack.py` patcht zur Build-Zeit das PT_GNU_STACK-Bit der
   silero-vad-lite-`.so`. Ohne den Patch verweigert der Kernel dieses
   Hosts das `dlopen()` und die Spracherkennung fällt dauerhaft auf die
@@ -1982,6 +2025,13 @@ hat vollen Zugriff.
   Minute Zähler verloren. `station_stats` wird nie aufgeräumt. Bei Zeiträumen
   über eine Zeitumstellung stimmt die Heatmap, die UTC-Stundenzeilen werden
   einzeln umgerechnet; Zonen mit halben Stunden werden gerundet.
+- Sender-Infos: Die Ampelschwellen (4/8 Zapps/h) stammen aus Logauswertungen
+  und sind noch nicht an den echten Zählern nachgeprüft. Logos werden mit
+  höchstens 64 px gespeichert, in der Box "Läuft gerade" aber mit 104 px
+  gezeigt (etwas weich). Der Logo-Abruf ist nicht gegen DNS-Rebinding
+  geschützt, und nicht mehr benutzte Dateien in `titel/logos/` werden nicht
+  gelöscht. Die Android-App zeigt die Angaben nicht.
+- Die Knopfleiste der Startseite ist bei 360 px Breite zu breit (rund 434 px).
 - Die Fingerprint-DB wächst ohne Pruning. Gleiches gilt für die
   `song_fingerprints.db` (Song-Erkennung) — zusätzlich läuft deren Matching
   per Brute-Force gegen ALLE gecachten Songs, was nur bis zu einigen

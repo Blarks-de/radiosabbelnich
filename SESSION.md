@@ -11008,3 +11008,48 @@ Handy.
 **Bewusst NICHT gemacht**: kein Chart.js, kein Export, kein Nachtrag alter
 Logdaten. Der Container läuft auf UTC; das betrifft evtl. auch
 `night_scan.enabled_hours`, nicht untersucht.
+
+## 2026-12-07 — v1.18.0: Sender-Infos in Senderliste und "Läuft gerade"
+
+**Auslöser**: Nutzerwunsch: Flagge (bei DE Bundesland/Stadt), Sabbel-Ampel,
+Codec/Bitrate und Logo. Entscheidungen: Bundesland mit Landesflagge, Ampel
+grün bis 4 / rot ab 8 Zapps/h / grau unter 2 h, Sender ohne Treffer bleiben
+leer. Während des Live-Tests kam dazu: Logo und Flaggen auch oben bei
+"Läuft gerade".
+
+**Umsetzung**: `station_info.py` (eigener Thread, radio-browser per DNS-Liste,
+Cache und Handwerte in `title_log.db`, Logos in `data/titel/logos/`),
+`stats.chatter()` auf der Ranking-Funktion, `web/flags/` (flag-icons 7.6.0 MIT,
+16 Bundesländer Public Domain von Wikimedia), Feld `info` in `/api/status` nur
+bei Schalter an. Design und Gründe: `ARCHITECTURE.md`.
+
+**Verifiziert**: 77 Tests grün im Container, `compileall`, Ruff, `node --check`.
+Live mit 21 Sendern: Codec/Bitrate 21/21, Land 14/21, Logos 7/21 (Radio Bob:
+Quelle liefert 404, NDR2: 403; die übrigen ohne Logo-Adresse). Schalter aus:
+kein `info`-Feld, keine Logos geladen. Browser (Chrome headless): Start- und
+Config-Seite fragen nur `localhost:5000` an, keine JS-Fehler. Handwerte,
+Ablehnung von Bundesland ohne DE und von `127.0.0.1` als Logo-Adresse live.
+Sicherung vor dem Deploy: `___Backup/radiosabbelnich/vor-v1.18.0/`.
+
+**Offen**: Ampel ist bei 2 h Mindestzeit noch überall grau (Zähler laufen erst
+seit heute, höchstens 0,4 h je Sender); mit testweise 0,2 h waren grün, gelb
+und rot zu sehen. Schwellen nach einer Woche echter Zähler nachprüfen. Nicht
+auf einem echten Handy geprüft. Schon vorher vorhanden und nicht angefasst:
+die Knopfleiste ist bei 360 px zu breit (434 px). Android nutzt die Server-API
+nicht und bekommt diese Anzeige nicht.
+
+## 2026-12-07 — v1.18.1: Logo bei "Läuft gerade" rechts oben und größer
+
+**Auslöser**: Nutzerwunsch, ausdrücklich nur Layout.
+
+**Umsetzung**: Logo absolut rechts oben in `#now-playing-box` (104 px, bis
+480 px Breite 72 px, runde Ecken), alle Textzeilen halten per `padding-right`
+Abstand. Ohne Logo (oder wenn es nicht lädt) fehlt die Klasse `with-logo`.
+
+**Verifiziert**: Chrome headless bei 900 und 360 px: Logo 104 bzw. 72 px,
+16 px Abstand oben und rechts; ohne Logo keine Lücke; langer Name bricht um.
+77 Tests grün im Container, keine JS-Fehler.
+
+**Bewusst NICHT gemacht**: Die gespeicherten Logos sind höchstens 64 px groß
+und werden bei 104 px hochskaliert (leicht weich). `LOGO_PIXELS` bleibt, weil
+nur das Layout geändert werden sollte.

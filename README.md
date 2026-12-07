@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.17.0%20%C2%B7%202026-12-07%2009:36%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.1%20%C2%B7%202026-12-07%2013:34%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,8 +19,10 @@
 
 ## Neu
 
-**v1.17.0 (07.12.2026):** Statistik-Seite 📊 im Web-Interface: Welcher Sender sabbelt am
-meisten, welche Songs laufen am häufigsten? (Config-Seite, Standard: aus.) Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
+**v1.18.1 (07.12.2026):** Senderlogo bei "Läuft gerade" größer und rechts oben.
+Seit v1.18.0: Sender-Infos in der Senderliste: Flagge (bei deutschen Sendern
+mit Bundesland), Logo, Codec/Bitrate und Sabbel-Ampel (Config-Seite, Standard: aus).
+Seit v1.17.0 außerdem die Statistik-Seite 📊. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ## Was ist RadioSabbelNich?
 
@@ -972,6 +974,25 @@ Erreichbar unter `http://<host>:5000/`:
   ausgeschalteter Seite und ohne Hörer; sie liegen in
   `data/titel/title_log.db` und werden mit dem Logbuch gesichert. Das
   Ranking beginnt mit v1.17.0, ältere Zapps gibt es nicht.
+- **Sender-Infos** (Config-Seite, Standard: aus) — zeigt in der Senderliste
+  und oben bei "Läuft gerade"
+  Logo, Landesflagge (bei deutschen Sendern zusätzlich Flagge und Name des
+  Bundeslands), Codec/Bitrate und die **Sabbel-Ampel**: grün bis 4 Zapps pro
+  Stunde, gelb darüber, rot ab 8, grau bei weniger als 2 Stunden Daten in den
+  letzten 30 Tagen (alle drei Werte einstellbar). Auf dem Handy steht das in
+  einer zweiten Zeile.
+  - Land, Bundesland und Logo kommen von
+    [radio-browser.info](https://www.radio-browser.info/), Codec und Bitrate
+    aus dem Stream selbst. Je Sender einmal, danach höchstens alle 30 Tage;
+    unter "Bearbeiten" gibt es "Infos neu holen".
+  - Gezeigt wird nur, was sicher zur Stream-Adresse passt. Ohne Treffer
+    bleiben die Felder leer. Beim Test mit 21 Sendern waren es 14 Treffer
+    und 7 Logos.
+  - Land, Bundesland und Logo-Adresse lassen sich pro Sender von Hand
+    eintragen. Das hat Vorrang und wird nie überschrieben.
+  - Nach außen fragt nur der Server, und nur bei eingeschaltetem Schalter:
+    radio-browser.info, die Stream-Adressen und die Logo-Adressen. Der Browser
+    lädt alles vom eigenen Server.
 - **Titel-Logbuch** — merkt sich auf Wunsch (Config-Seite, Standard: aus),
   welche Songs auf dem gerade gehörten Sender liefen: Zeit, Sender,
   Interpret, Titel, unveränderter Radiotext und Quelle in
@@ -1169,6 +1190,8 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/logbook.py` | Titel-Logbuch (SQLite): einmal pro Ausstrahlung, Aufbewahrung |
 | `python/stats.py` | Statistik: Zähler je Stunde und Sender, Auswertung für `/api/stats` |
 | `python/stats_page.py` | HTML der Statistik-Seite (Diagramme ohne Bibliothek) |
+| `python/station_info.py` | Sender-Infos: radio-browser.info, Codec/Bitrate, Logos, Handwerte, Ampel |
+| `web/flags/` | Lokale Flaggen: Länder (flag-icons) und 16 Bundesländer (Wikimedia Commons), Lizenzen liegen dabei |
 | `scripts/backup_titel_log.py` | Sichert das Titel-Logbuch (geprüft, gepackt, 30 Tages-/12 Monatsstände) |
 | `scripts/titel_check.py` | Prüft, welche aktiven Sender brauchbare Titelangaben senden |
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
@@ -1599,6 +1622,8 @@ eigenen Lizenz genutzt, nicht modifiziert:
 | [Vosk](https://github.com/alphacep/vosk-api) (alphacep) | Offline-Spracherkennung für den STT-Sprachfilter (`stt_filter.py`, `vosk_language_check.py`) | Apache-2.0 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (SYSTRAN) | Alternative STT-Engine sowie Sprach-Erkennung beim nächtlichen Sender-Scan (`stt_filter.py`, `night_scan.py`) | MIT |
 | [Chromaprint](https://github.com/acoustid/chromaprint) / `fpcalc` | Extrahiert die Audio-Fingerprint-Rohdaten für die Song-Erkennung Phase 1 (`song_fingerprint.py`, per Subprozess) | LGPL-2.1 |
+| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Länderflaggen in der Senderliste (`web/flags/`, Lizenztext in `web/flags/LICENSE-flag-icons`) | MIT |
+| Länderflaggen von [Wikimedia Commons](https://commons.wikimedia.org/) | Flaggen der 16 deutschen Bundesländer (`web/flags/de-*.svg`, Quellen in `web/flags/README.md`); Hoheitszeichen unterliegen unabhängig vom Urheberrecht amtlichen Verwendungsregeln | Public Domain |
 | [mutagen](https://github.com/quodlibet/mutagen) | Liest Audio-Tags aus Musikdateien (`audio_tags.py`) | GPL-2.0-or-later |
 | [aubio](https://aubio.org/) | BPM-Erkennung in der Musik-Library (`music_bpm.py`) | GPL-3.0-or-later |
 | [SQLite](https://sqlite.org/) | Speichert Fingerprint- und Musik-Library-Daten (`fingerprint.py`, über Pythons `sqlite3`) | Public Domain |
@@ -1628,7 +1653,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.17.0%20%C2%B7%202026-12-07%2009:36%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.1%20%C2%B7%202026-12-07%2013:34%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1640,8 +1665,10 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.17.0 (2026-12-07):** Statistics page 📊 in the web interface: which station chatters
-the most, which songs play most often? (config page, default: off). All changes: [CHANGELOG.md](CHANGELOG.md) (German)
+**v1.18.1 (2026-12-07):** Larger station logo, now top right in the "now playing" box.
+Since v1.18.0: station info in the station list: flag (with the state for German
+stations), logo, codec/bitrate and a chatter light (config page, default: off).
+Since v1.17.0 also the statistics page 📊. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
 
 ## What is RadioSabbelNich?
 
@@ -2491,6 +2518,24 @@ Reachable at `http://<host>:5000/`:
   Counting always runs, even with the page off and without listeners; the
   counters live in `data/titel/title_log.db` and are backed up with the
   logbook. The ranking starts with v1.17.0, older zaps were not recorded.
+- **Station info** (config page, default: off) — adds to the station list and
+  the "now playing" box a logo, the country flag (German stations also get the flag and name of the
+  state), codec/bitrate and the **chatter light**: green up to 4 zaps per hour,
+  yellow above, red from 8, grey with less than 2 hours of data in the last
+  30 days (all three values are configurable). On phones this goes on a second
+  line.
+  - Country, state and logo come from
+    [radio-browser.info](https://www.radio-browser.info/), codec and bitrate
+    from the stream itself. Once per station, then at most every 30 days;
+    "Edit" has a "Fetch info again" button.
+  - Only what safely matches the stream address is shown. Without a match the
+    fields stay empty. In a test with 21 stations there were 14 matches and
+    7 logos.
+  - Country, state and logo URL can be entered by hand per station. These win
+    and are never overwritten.
+  - Only the server talks to the outside, and only while switched on:
+    radio-browser.info, the stream addresses and the logo addresses. The
+    browser loads everything from this server.
 - **Title logbook** — optionally (config page, default: off) records which
   songs played on the station you are listening to: time, station, artist,
   title, unchanged radio text and source in `data/titel/title_log.db`. Once
@@ -2682,6 +2727,8 @@ beyond the debug signing (see above).
 | `python/logbook.py` | Title logbook (SQLite): once per airing, retention |
 | `python/stats.py` | Statistics: counters per hour and station, evaluation for `/api/stats` |
 | `python/stats_page.py` | HTML of the statistics page (charts without a library) |
+| `python/station_info.py` | Station info: radio-browser.info, codec/bitrate, logos, manual values, chatter light |
+| `web/flags/` | Local flags: countries (flag-icons) and the 16 German states (Wikimedia Commons), with licences |
 | `scripts/backup_titel_log.py` | Backs up the title logbook (verified, gzipped, 30 daily/12 monthly copies) |
 | `scripts/titel_check.py` | Checks which active stations send usable title data |
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |
@@ -3092,6 +3139,8 @@ included unmodified — depending on the component, via subprocess call
 | [Vosk](https://github.com/alphacep/vosk-api) (alphacep) | Offline speech recognition for the STT speech filter (`stt_filter.py`, `vosk_language_check.py`) | Apache-2.0 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (SYSTRAN) | Alternative STT engine and language detection during the nightly station scan (`stt_filter.py`, `night_scan.py`) | MIT |
 | [Chromaprint](https://github.com/acoustid/chromaprint) / `fpcalc` | Extracts raw audio fingerprint data for song recognition phase 1 (`song_fingerprint.py`, via subprocess) | LGPL-2.1 |
+| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Country flags in the station list (`web/flags/`, licence text in `web/flags/LICENSE-flag-icons`) | MIT |
+| State flags from [Wikimedia Commons](https://commons.wikimedia.org/) | Flags of the 16 German states (`web/flags/de-*.svg`, sources in `web/flags/README.md`); official insignia are subject to rules on use independent of copyright | Public Domain |
 | [mutagen](https://github.com/quodlibet/mutagen) | Reads audio tags from music files (`audio_tags.py`) | GPL-2.0-or-later |
 | [aubio](https://aubio.org/) | BPM detection in the music library (`music_bpm.py`) | GPL-3.0-or-later |
 | [SQLite](https://sqlite.org/) | Stores fingerprint and music library data (`fingerprint.py`, via Python's `sqlite3`) | Public Domain |

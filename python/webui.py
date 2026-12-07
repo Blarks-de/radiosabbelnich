@@ -122,6 +122,11 @@ except OSError as _e:
     log.warning("⚠ VERSION-Datei %s nicht lesbar (%s) — Seite zeigt keine Versionsnummer.",
                 _VERSION_PATH, _e)
 
+def version_number() -> str:
+    """"1.18.0" aus "v1.18.0 build ..." (für den User-Agent)."""
+    return (_VERSION_STRING.split() or ["v0"])[0].lstrip("v")
+
+
 # Vendorte QR-Code-Bibliothek (siehe qrcode.js) statt CDN-Einbindung: das
 # Web-Interface läuft laut CLAUDE.md nur im eigenen VPN, ein Client dort
 # hat nicht zwangsläufig Internetzugriff für ein <script src="cdn...">.
@@ -145,6 +150,14 @@ def _load_static(filename, binary=True):
     except OSError as e:
         log.warning("⚠ PWA-Asset %s nicht lesbar (%s) — Installierbarkeit eingeschränkt.", path, e)
         return None
+
+
+# Flaggen liegen lokal: im Container unter flags/, im Repo unter web/flags/.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_FLAG_DIR = next((d for d in (os.path.join(_HERE, "flags"), os.path.join(_HERE, "..", "web", "flags"))
+                  if os.path.isdir(d)), None)
+_FLAG_PATH_RE = re.compile(r"/flags/([a-z]{2}(?:-[a-z]{2,3})?)\.svg")
+_LOGO_PATH_RE = re.compile(r"/logos/([0-9a-f]{40}\.png)")
 
 
 _MANIFEST_JSON_BYTES = _load_static("manifest.json")
@@ -222,6 +235,8 @@ class SwitcherState:
         self._title_log_cfg = dict(settings_store.DEFAULTS["title_log"])
         self.title_log = None  # logbook.TitleLog, vom Hauptloop gesetzt
         self._statistics_cfg = dict(settings_store.DEFAULTS["statistics"])
+        self._station_info_cfg = dict(settings_store.DEFAULTS["station_info"])
+        self.station_info = None  # station_info.StationInfo, vom Hauptloop gesetzt
         self._stt_status = {"engine": None, "available": False, "error": None}
         self._stt_language_status = {}  # lang -> Fehlertext|None, siehe set_stt_language_status()
         self._calibration = None  # {"language", "stage", "speech_samples", "music_samples"} oder None
@@ -264,6 +279,7 @@ class SwitcherState:
             self._artist_protection_cfg = settings["artist_protection"]
             self._title_log_cfg = settings["title_log"]
             self._statistics_cfg = settings["statistics"]
+            self._station_info_cfg = settings["station_info"]
             # Nur der Startwert -- danach ist der Hauptloop über set_mode()
             # (NACH dem echten Übergang) die alleinige Quelle für _mode zur
             # Laufzeit. reload() läuft ohnehin nur im radio-Zweig
@@ -331,6 +347,11 @@ class SwitcherState:
     def statistics_cfg(self) -> dict:
         with self._lock:
             return dict(self._statistics_cfg)
+
+    @property
+    def station_info_cfg(self) -> dict:
+        with self._lock:
+            return dict(self._station_info_cfg)
 
     @property
     def artist_protection_cfg(self) -> dict:
@@ -1540,6 +1561,14 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
                     if acoustid_status and acoustid_status["state"] in ("rate_limited", "network_error", "acoustid_error"):
                         now_playing_tags["acoustid_problem"] = acoustid_status["state"]
                         now_playing_tags["acoustid_error_code"] = acoustid_status.get("error_code")
+    station_list = [{"id": s["id"], "name": s["name"]} for s in active]
+    if state.station_info and state.station_info_cfg["enabled"]:
+        try:
+            infos = state.station_info.snapshot(active)
+            for entry in station_list:
+                entry["info"] = infos[entry["id"]]
+        except Exception:  # Zusatzanzeige: der Status muss immer kommen
+            log.warning("🏷 Sender-Infos nicht lesbar.", exc_info=True)
     return {
         "current_id": current["id"] if current else None,
         "current_name": current["name"] if current else None,
@@ -1548,7 +1577,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "radio_box": radio_box,
         "radio_text": radio_text,
         "release_info": release_info,
-        "stations": [{"id": s["id"], "name": s["name"]} for s in active],
+        "stations": station_list,
         "listeners": listeners,
         "stream_port": icecast_cfg.get("public_port"),
         "stream_ssl_port": icecast_cfg.get("public_ssl_port"),
@@ -1696,6 +1725,36 @@ _PAGE_HTML = """<!doctype html>
     color: inherit; cursor: pointer;
   }
   ul#stations li button.active { border-color: #2a7a4a; background: #2a7a4a33; font-weight: 600; }
+  /* Sender-Infos: breit alles in einer Zeile, schmal die Angaben darunter. */
+  ul#stations li button.with-info { display: flex; align-items: center; gap: .6rem; }
+  .station-logo { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
+  .station-main {
+    flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: .15rem .6rem;
+  }
+  .station-meta {
+    display: flex; align-items: center; gap: .4rem; font-size: .75rem; color: #888;
+    font-weight: normal;
+  }
+  .station-meta img { height: .8rem; border: 1px solid #8886; }
+  .chatter { width: .75rem; height: .75rem; border-radius: 50%; display: inline-block; }
+  .chatter-green { background: #2ecc71; }
+  .chatter-yellow { background: #f1c40f; }
+  .chatter-red { background: #e74c3c; }
+  .chatter-grey { background: #8886; }
+  @media (max-width: 480px) { .station-meta { width: 100%; } }
+  /* Box "Läuft gerade": Angaben unter dem Namen, Logo groß rechts oben. Ohne
+     Logo fehlt die Klasse with-logo und damit auch der freigehaltene Platz. */
+  #now-playing-box { position: relative; --logo: 104px; }
+  #now-playing-box.with-logo { min-height: calc(var(--logo) + 1.4rem); }
+  #now-playing-box.with-logo > div { padding-right: calc(var(--logo) + 2rem); }
+  #current { overflow-wrap: anywhere; }
+  #current .station-logo {
+    position: absolute; top: 1rem; right: 1rem; width: var(--logo); height: var(--logo);
+    border-radius: .5rem;
+  }
+  #current .station-meta { width: 100%; margin-top: .25rem; flex-wrap: wrap; }
+  @media (max-width: 480px) { #now-playing-box { --logo: 72px; } }
   ul#stations li button:disabled { opacity: .5; cursor: default; }
   table { width: 100%; border-collapse: collapse; margin-top: .5rem; font-size: .9rem; }
   td, th { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #8884; }
@@ -1989,7 +2048,7 @@ async function refresh() {
     const res = await fetch('/api/status');
     data = await res.json();
   } catch (e) {
-    document.getElementById('current').textContent = t('idx_connection_lost');
+    showCurrent(t('idx_connection_lost'), null);
     return;
   }
   applyStatus(data);
@@ -2026,9 +2085,10 @@ function applyStatus(data) {
   document.getElementById('mode-radio-btn').classList.toggle('active', !musicMode);
   document.getElementById('mode-music-btn').classList.toggle('active', musicMode);
 
-  document.getElementById('current').textContent = musicMode
+  showCurrent(musicMode
     ? t('idx_music_mode_active')
-    : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active'));
+    : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active')),
+    musicMode ? null : data.stations.find((s) => s.id === data.current_id));
   // Radio-Modus: Zeile 1 📻 roher Text des Senders, Zeile 2 🎵 erkannter Song.
   // Titel aus Fingerprint-Cache/AcoustID/manueller
   // Eingabe werden dort bewusst (noch) nicht gezeigt, bis der Cache
@@ -2287,7 +2347,8 @@ function applyStatus(data) {
   for (const s of data.stations) {
     const li = document.createElement('li');
     const btn = document.createElement('button');
-    btn.textContent = s.name;
+    if (s.info) fillStationButton(btn, s);
+    else btn.textContent = s.name;
     btn.dataset.id = s.id;
     if (s.id === data.current_id) btn.classList.add('active');
     btn.disabled = switching || musicMode;
@@ -2319,6 +2380,86 @@ function applyStatus(data) {
     t('idx_meta_updated', {time: new Date().toLocaleTimeString(LANG === 'de' ? 'de-DE' : 'en-GB')});
 }
 
+// Zusatzangaben aus /api/status (nur bei eingeschalteten Sender-Infos).
+// Alle Bilder kommen vom eigenen Server.
+const countryNames = window.Intl && Intl.DisplayNames
+  ? new Intl.DisplayNames([LANG], {type: 'region'}) : null;
+function countryName(code) {
+  try { return (countryNames && countryNames.of(code)) || code; } catch (e) { return code; }
+}
+function infoImage(src, label) {
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = label;
+  img.title = label;
+  img.onerror = () => img.remove();
+  return img;
+}
+function fillStationButton(btn, s) {
+  const info = s.info;
+  btn.classList.add('with-info');
+  const logo = info.logo ? infoImage(info.logo, '') : document.createElement('span');
+  logo.className = 'station-logo';
+  btn.appendChild(logo);
+  const main = document.createElement('span');
+  main.className = 'station-main';
+  const name = document.createElement('span');
+  name.textContent = s.name;
+  main.appendChild(name);
+  main.appendChild(stationMeta(info));
+  btn.appendChild(main);
+}
+function stationMeta(info) {
+  const meta = document.createElement('span');
+  meta.className = 'station-meta';
+  const text = (value) => {
+    const span = document.createElement('span');
+    span.textContent = value;
+    meta.appendChild(span);
+  };
+  if (info.country) {
+    meta.appendChild(infoImage('/flags/' + info.country.toLowerCase() + '.svg', countryName(info.country)));
+  }
+  if (info.state) {
+    const stateKey = 'si_state_' + info.state;
+    const stateName = t(stateKey);
+    meta.appendChild(infoImage('/flags/de-' + info.state + '.svg', stateName));
+    text(stateName);
+  }
+  const format = [info.codec, info.bitrate ? info.bitrate + ' kbit/s' : ''].filter(Boolean).join(' ');
+  if (format) text(format);
+  const dot = document.createElement('span');
+  dot.className = 'chatter chatter-' + info.chatter;
+  dot.title = info.zaps_per_hour === null
+    ? t('si_chatter_unknown')
+    : t('si_chatter_value', {value: info.zaps_per_hour.toLocaleString(LANG)});
+  dot.setAttribute('role', 'img');
+  dot.setAttribute('aria-label', dot.title);
+  meta.appendChild(dot);
+  return meta;
+}
+// "Läuft gerade": Text wie bisher, mit Sender-Infos zusätzlich Logo und Angaben.
+function showCurrent(text, station) {
+  const el = document.getElementById('current');
+  const info = station && station.info;
+  const box = el.parentElement;
+  box.classList.toggle('with-logo', !!(info && info.logo));
+  el.textContent = info ? '' : text;
+  if (!info) return;
+  if (info.logo) {
+    const logo = infoImage(info.logo, '');
+    logo.className = 'station-logo';
+    logo.onerror = () => { logo.remove(); box.classList.remove('with-logo'); };
+    el.appendChild(logo);
+  }
+  const main = document.createElement('span');
+  const name = document.createElement('span');
+  name.textContent = text;
+  main.appendChild(name);
+  main.appendChild(stationMeta(info));
+  el.appendChild(main);
+}
+
 // Zeigt einen Sender-Wechsel sofort im UI an, ohne auf die Server-Antwort
 // oder den nächsten Long-Poll/Intervall-Tick zu warten -- Sekunden-Verzug
 // wäre bei "von unterwegs zappen" spürbar unangenehm. Wird per
@@ -2328,7 +2469,7 @@ function applyStatus(data) {
 // nächsten Status-Update von selbst.
 function applyOptimistic(station) {
   if (!station) return;
-  document.getElementById('current').textContent = t('idx_current_playing', {name: station.name});
+  showCurrent(t('idx_current_playing', {name: station.name}), station);
   document.getElementById('now-playing').textContent = '';
   document.getElementById('now-playing-song').textContent = '';
   document.getElementById('now-playing-title').textContent = '';
@@ -3242,6 +3383,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   }
   form#settings-form button { padding: .6rem; font-size: 1rem; cursor: pointer; }
   form#settings-form .hint { font-size: .8rem; color: #888; margin: 0; }
+  form#si-form label { display: block; margin: .4rem 0; font-size: .9rem; }
   form#news-break-form, form#stt-form, form#music-library-form, form#night-scan-form {
     margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
     display: grid; gap: .6rem;
@@ -3648,6 +3790,21 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <label class="checkbox">
     <input type="checkbox" id="stats-enabled"> <span data-i18n="cfg_stats_checkbox">Statistik-Seite anzeigen</span>
   </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+
+<h2 data-i18n="cfg_si_heading">🏷 Sender-Infos</h2>
+<form id="si-form">
+  <p class="hint" data-i18n="cfg_si_hint">Zeigt in der Senderliste Flagge, Logo, Codec/Bitrate und die Sabbel-Ampel. Beim Einschalten fragt der Server radio-browser.info und die Logo-Adressen ab; der Browser lädt alles nur vom eigenen Server. Werte pro Sender lassen sich unter „Bearbeiten“ von Hand setzen.</p>
+  <label class="checkbox">
+    <input type="checkbox" id="si-enabled"> <span data-i18n="cfg_si_checkbox">Sender-Infos anzeigen</span>
+  </label>
+  <label><span data-i18n="cfg_si_green">Ampel grün bis (Zapps pro Stunde)</span>
+    <input type="number" id="si-green" min="0" max="1000" step="0.1"></label>
+  <label><span data-i18n="cfg_si_red">Ampel rot ab (Zapps pro Stunde)</span>
+    <input type="number" id="si-red" min="0" max="1000" step="0.1"></label>
+  <label><span data-i18n="cfg_si_min_hours">Grau unter (Stunden Daten in 30 Tagen)</span>
+    <input type="number" id="si-min-hours" min="0" max="1000" step="0.5"></label>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
 
@@ -4149,6 +4306,43 @@ function renderStationRow(s) {
     fields.appendChild(urlInput);
     fields.appendChild(catSelect);
     fields.appendChild(langSelect);
+
+    // Sender-Infos von Hand: haben Vorrang vor den geholten Werten.
+    const manual = s.info_override || {country: '', state: '', logo_url: ''};
+    const countryInput = document.createElement('input');
+    countryInput.type = 'text';
+    countryInput.maxLength = 2;
+    countryInput.value = manual.country;
+    countryInput.placeholder = t('cfg_si_country_placeholder');
+    const stateSelect = document.createElement('select');
+    stateSelect.title = t('cfg_si_state_label');
+    stateSelect.innerHTML = ['<option value="">' + esc(t('cfg_si_state_label')) + '</option>']
+      .concat(['bw', 'by', 'be', 'bb', 'hb', 'hh', 'he', 'mv', 'ni', 'nw', 'rp', 'sl', 'sn', 'st', 'sh', 'th']
+        .map(c => `<option value="${c}"${c === manual.state ? ' selected' : ''}>${esc(t(`si_state_${c}`))}</option>`))
+      .join('');
+    const logoInput = document.createElement('input');
+    logoInput.type = 'url';
+    logoInput.value = manual.logo_url;
+    logoInput.placeholder = t('cfg_si_logo_placeholder');
+    const refreshBtn = document.createElement('button');
+    refreshBtn.type = 'button';
+    refreshBtn.textContent = t('cfg_si_refresh_btn');
+    refreshBtn.onclick = async () => {
+      try {
+        await api('/api/config/stations/' + encodeURIComponent(s.id) + '/info', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({refresh: true}),
+        });
+        showMsg(t('cfg_si_refresh_started'), false);
+      } catch (e) {
+        showMsg(t('common_error', {msg: e.message}), true);
+      }
+    };
+    fields.appendChild(countryInput);
+    fields.appendChild(stateSelect);
+    fields.appendChild(logoInput);
+    fields.appendChild(refreshBtn);
     li.appendChild(fields);
 
     const saveBtn = document.createElement('button');
@@ -4162,6 +4356,13 @@ function renderStationRow(s) {
             name: nameInput.value, url: urlInput.value,
             category: catSelect.value, enabled: s.enabled,
             language: langSelect.value,
+          }),
+        });
+        await api('/api/config/stations/' + encodeURIComponent(s.id) + '/info', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            country: countryInput.value, state: stateSelect.value, logo_url: logoInput.value,
           }),
         });
         editingId = null;
@@ -4718,6 +4919,12 @@ async function loadSettings() {
 
     document.getElementById('stats-enabled').checked = !!(settings.statistics || {}).enabled;
 
+    const stationInfo = settings.station_info || {};
+    document.getElementById('si-enabled').checked = !!stationInfo.enabled;
+    document.getElementById('si-green').value = stationInfo.green_max;
+    document.getElementById('si-red').value = stationInfo.red_min;
+    document.getElementById('si-min-hours').value = stationInfo.min_hours;
+
     const protection = settings.artist_protection || {};
     document.getElementById('protect-enabled').checked = !!protection.enabled;
     document.getElementById('protect-artists').value = (protection.artists || []).join('\\n');
@@ -4838,6 +5045,25 @@ document.getElementById('title-log-form').addEventListener('submit', async (ev) 
       }),
     });
     showMsg(t('cfg_log_saved'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+});
+
+document.getElementById('si-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await api('/api/config/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        station_info_enabled: document.getElementById('si-enabled').checked,
+        station_info_green_max: document.getElementById('si-green').value,
+        station_info_red_min: document.getElementById('si-red').value,
+        station_info_min_hours: document.getElementById('si-min-hours').value,
+      }),
+    });
+    showMsg(t('cfg_saved'), false);
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -5668,6 +5894,22 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
         def _send_json(self, obj, status: int = 200):
             self._send(json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8", status=status)
 
+        def _send_file(self, folder, name: str, content_type: str):
+            """name ist vorher per Muster geprüft, enthält also keinen Pfad."""
+            try:
+                with open(os.path.join(folder, name), "rb") as f:
+                    body = f.read()
+            except (OSError, TypeError):
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "public, max-age=604800")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+            self.end_headers()
+            self.wfile.write(body)
+
         def _read_json_body(self) -> dict:
             length = int(self.headers.get("Content-Length", 0) or 0)
             raw = self.rfile.read(length) if length else b""
@@ -5700,6 +5942,12 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
                     self.wfile.write(_BANNER_BYTES)
+            elif _FLAG_PATH_RE.fullmatch(self.path):
+                self._send_file(_FLAG_DIR, _FLAG_PATH_RE.fullmatch(self.path)[1] + ".svg",
+                                "image/svg+xml")
+            elif _LOGO_PATH_RE.fullmatch(self.path):
+                self._send_file(state.station_info and state.station_info.logo_dir,
+                                _LOGO_PATH_RE.fullmatch(self.path)[1], "image/png")
             elif self.path == "/qrcode.js":
                 if _QRCODE_JS_BYTES is None:
                     self.send_error(404)
@@ -5760,8 +6008,12 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 # das ist nur ein Cache für die Rotation im Hauptloop und
                 # wird erst beim nächsten Reload-Poll dort aktualisiert —
                 # die Config-Seite muss aber eigene Änderungen sofort sehen
+                stations = stations_store.load_all()
+                if state.station_info:
+                    for s in stations:
+                        s["info_override"] = state.station_info.override(s["id"])
                 self._send_json({
-                    "stations": stations_store.load_all(),
+                    "stations": stations,
                     "categories": stations_store.CATEGORIES,
                 })
             elif self.path == "/api/config/settings":
@@ -5953,6 +6205,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     title_log_enabled=payload.get("title_log_enabled"),
                     title_log_retention_days=payload.get("title_log_retention_days"),
                     statistics_enabled=payload.get("statistics_enabled"),
+                    station_info_enabled=payload.get("station_info_enabled"),
+                    station_info_green_max=payload.get("station_info_green_max"),
+                    station_info_red_min=payload.get("station_info_red_min"),
+                    station_info_min_hours=payload.get("station_info_min_hours"),
                     artist_protection_enabled=payload.get("artist_protection_enabled"),
                     artist_protection_artists=payload.get("artist_protection_artists"),
                     artist_protection_max_minutes=payload.get("artist_protection_max_minutes"),
@@ -6596,8 +6852,25 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     station = stations_store.set_enabled(station_id, bool(payload.get("enabled", True)))
                     state.request_reload()
                     self._send_json({"ok": True, "station": station})
+                elif action == "info":
+                    station = next((s for s in stations_store.load_all() if s["id"] == station_id), None)
+                    if station is None:
+                        raise KeyError(station_id)
+                    if state.station_info is None:
+                        raise ValueError("Sender-Infos sind nicht verfügbar.")
+                    if payload.get("refresh"):
+                        if not state.station_info_cfg["enabled"]:
+                            raise ValueError("Sender-Infos sind ausgeschaltet.")
+                        state.station_info.refresh(station)
+                    else:
+                        state.station_info.set_override(
+                            station_id, str(payload.get("country") or ""),
+                            str(payload.get("state") or ""), str(payload.get("logo_url") or ""))
+                    self._send_json({"ok": True})
                 elif action == "delete":
                     stations_store.delete(station_id)
+                    if state.station_info:
+                        state.station_info.forget(station_id)
                     state.request_reload()
                     self._send_json({"ok": True})
                 else:

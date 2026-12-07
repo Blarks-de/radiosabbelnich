@@ -191,7 +191,7 @@ def _zone(name):
         return datetime.timezone.utc
 
 
-def _ranking(rows, zone):
+def _ranking(rows, zone, min_seconds=MIN_RANK_SECONDS):
     """rows: (hour, station_id, name, *_COUNTERS), nach hour sortiert."""
     stations, cells = {}, {}
     for hour, station_id, name, *values in rows:
@@ -209,7 +209,7 @@ def _ranking(rows, zone):
     for station_id, s in stations.items():
         seconds = s["seconds"]
         zaps = s["zaps_speech"] + s["zaps_jingle"] + s["zaps_manual"]
-        ranked = seconds >= MIN_RANK_SECONDS
+        ranked = seconds >= min_seconds and seconds > 0
         ranking.append({
             "id": station_id,
             "name": s["name"],
@@ -243,6 +243,28 @@ def _ranking(rows, zone):
     return ranking, best, heatmap
 
 
+def _station_rows(conn, since: float) -> list:
+    return conn.execute(
+        "SELECT hour, station_id, station_name, "
+        + ", ".join(f"SUM({c})" for c in _COUNTERS)
+        + " FROM station_stats WHERE hour >= ? GROUP BY hour, station_id ORDER BY hour",
+        (int(since // 3600) * 3600,)).fetchall()
+
+
+def chatter(db_path: str, now: float, days: int, min_seconds: float) -> dict:
+    """station_id -> Zapps pro Stunde, nur für Sender mit genug Daten (für die
+    Sabbel-Ampel in der Senderliste)."""
+    if not os.path.isfile(db_path):
+        return {}
+    conn = sqlite3.connect(db_path, timeout=10)
+    try:
+        rows = _station_rows(conn, now - days * 86400)
+    finally:
+        conn.close()
+    ranking = _ranking(rows, datetime.timezone.utc, min_seconds)[0]
+    return {r["id"]: r["zaps_per_hour"] for r in ranking if r["ranked"]}
+
+
 def build(db_path: str, days, now: float, tz: str = None) -> dict:
     """Alles für die Statistik-Seite, fertig zusammengefasst. days=None: alles."""
     since = 0 if days is None else now - days * 86400
@@ -258,11 +280,7 @@ def build(db_path: str, days, now: float, tz: str = None) -> dict:
     try:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         if "station_stats" in tables:
-            rows = conn.execute(
-                "SELECT hour, station_id, station_name, "
-                + ", ".join(f"SUM({c})" for c in _COUNTERS)
-                + " FROM station_stats WHERE hour >= ? GROUP BY hour, station_id ORDER BY hour",
-                (int(since // 3600) * 3600,)).fetchall()
+            rows = _station_rows(conn, since)
             result["ranking"], result["best_station_id"], result["heatmap"] = _ranking(rows, _zone(tz))
             result["stats_since"] = conn.execute("SELECT MIN(hour) FROM station_stats").fetchone()[0]
         if "title_log" in tables:

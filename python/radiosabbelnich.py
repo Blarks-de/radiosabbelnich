@@ -65,6 +65,7 @@ import news_break
 import protection
 import settings_store
 import song_fingerprint
+import station_info
 import stats
 import stt_filter
 import webui
@@ -1023,6 +1024,23 @@ def main():
     # Schalter statistics.enabled blendet nur die Anzeige ein.
     station_stats = stats.StationStats(args.title_log_db)
 
+    # Sender-Infos für die Senderliste (station_info.py): eigener Thread,
+    # Netzabrufe nur bei eingeschaltetem Schalter.
+    try:
+        infos = station_info.StationInfo(
+            args.title_log_db, "RadioSabbelNich/" + webui.version_number(),
+            lambda: state.station_info_cfg, lambda: state.active_stations)
+        infos.start()
+        state.station_info = infos
+    except Exception:  # Zusatzfunktion: darf den Start nie verhindern
+        log.warning("🏷 Sender-Infos nicht verfügbar.", exc_info=True)
+
+    def log_station_info_state():
+        log.info("🏷 Sender-Infos: %s", "aktiv (radio-browser.info)"
+                 if state.station_info_cfg["enabled"] else "inaktiv")
+
+    log_station_info_state()
+
     def log_statistics_state():
         log.info("📊 Statistik-Seite: %s (Erfassung läuft immer)",
                  "aktiv" if state.statistics_cfg["enabled"] else "inaktiv")
@@ -1609,7 +1627,12 @@ def main():
                 prev_protection = state.artist_protection_cfg
                 prev_title_log = state.title_log_cfg
                 prev_statistics = state.statistics_cfg
+                prev_station_info = state.station_info_cfg
                 state.reload()
+                if state.station_info_cfg != prev_station_info:
+                    log_station_info_state()
+                if state.station_info:
+                    state.station_info.wake()
                 if state.statistics_cfg != prev_statistics:
                     log_statistics_state()
                 if state.title_log_cfg != prev_title_log:

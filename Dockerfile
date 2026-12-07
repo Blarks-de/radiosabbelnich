@@ -73,6 +73,7 @@ COPY python/protection.py .
 COPY python/logbook.py .
 COPY python/stats.py .
 COPY python/stats_page.py .
+COPY python/station_info.py .
 COPY python/speech_detector.py .
 COPY python/ad_skip_prebuffer.py .
 COPY python/webui.py .
@@ -104,7 +105,9 @@ COPY web/sw.js .
 COPY pics/icon-192.png .
 COPY pics/icon-512.png .
 COPY pics/favicon.ico .
-# Einzige Ausnahme von "jede Datei einzeln per COPY" oben: language/ wird
+# Flaggen für die Senderliste (station_info.py), Lizenzen liegen dabei.
+COPY web/flags/ flags/
+# Neben flags/ oben die Ausnahme von "jede Datei einzeln per COPY": language/ wird
 # als ganzer Ordner kopiert, weil i18n.py ihn zur Laufzeit per glob nach
 # *.lng-Dateien durchsucht (siehe dortiges LANGUAGE_DIR) -- eine neue
 # Sprachdatei soll durch bloßes Ablegen + Rebuild wirken, ohne zusätzlich

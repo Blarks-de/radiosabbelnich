@@ -18,6 +18,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.18.1: Senderlogo bei „Läuft gerade“ größer, rechts oben.
+- v1.18.0: Sender-Infos in der Senderliste (Flagge, Logo, Codec/Bitrate, Ampel; Standard aus).
 - v1.17.0: Statistik-Seite (Sabbel-Ranking, Top-Songs; Standard aus).
 - **Android:** v1.16.0: Titel-Logbuch wie auf dem Server (3650 Tage, Rohtext, Herkunft, kein Doppelzählen über die Nachrichten-Pause).
 - **Android:** v1.15.0: Pausen-MP3 aus Unterordnern (5 Ebenen), spielt über das Fensterende hinaus zu Ende, zeigt Tags.
@@ -51,6 +53,9 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-07
 
+- v1.18.1: Senderlogo bei „Läuft gerade“ rechts oben und größer (104 px, auf dem Handy 72 px).
+- v1.18.0: Sender-Infos in der Senderliste und bei „Läuft gerade“ (Standard aus): Flagge, bei DE Bundesland mit Flagge, Logo, Codec/Bitrate, Sabbel-Ampel.
+- v1.18.0: Daten von radio-browser.info, je Sender zwischengespeichert; Land, Bundesland und Logo-URL pro Sender von Hand überschreibbar.
 - v1.17.0: Statistik-Seite `/stats` mit 📊-Knopf (Standard aus): Sabbel-Ranking, Stichproben-Sprachanteil, Tageszeit-Heatmap, Top-Songs/Interpreten, Songs pro Sender; Zeitraum 7/30 Tage/alles.
 - v1.17.0: Zapps, gemessene Zeit und Stichproben je Stunde und Sender werden erfasst (Tabelle `station_stats` in `title_log.db`).
 

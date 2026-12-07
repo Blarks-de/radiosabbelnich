@@ -202,6 +202,14 @@ DEFAULTS = {
     "statistics": {
         "enabled": False,
     },
+    # Sender-Infos in der Senderliste (python/station_info.py). Default AUS,
+    # nur dann wird radio-browser.info gefragt. Ampel in Zapps pro Stunde.
+    "station_info": {
+        "enabled": False,
+        "green_max": 4.0,
+        "red_min": 8.0,
+        "min_hours": 2.0,
+    },
     "update_check": {
         "enabled": True,
         "last_checked_at": None,          # Unix-Timestamp, None = noch nie geprüft
@@ -313,6 +321,7 @@ def _defaults_copy() -> dict:
             "artist_protection": copy.deepcopy(DEFAULTS["artist_protection"]),
             "title_log": dict(DEFAULTS["title_log"]),
             "statistics": dict(DEFAULTS["statistics"]),
+            "station_info": dict(DEFAULTS["station_info"]),
             "update_check": dict(DEFAULTS["update_check"]),
             "night_scan": copy.deepcopy(DEFAULTS["night_scan"])}
 
@@ -401,6 +410,10 @@ def _read_raw() -> dict:
             merged["statistics"].update(
                 {kk: vv for kk, vv in v.items() if kk in DEFAULTS["statistics"]}
             )
+        elif k == "station_info" and isinstance(v, dict):
+            merged["station_info"].update(
+                {kk: vv for kk, vv in v.items() if kk in DEFAULTS["station_info"]}
+            )
         elif k == "update_check" and isinstance(v, dict):
             # Gleiches Muster wie "song_recognition" direkt oben: ein
             # settings.json von vor diesem Feature funktioniert dadurch
@@ -458,6 +471,8 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            artist_protection_max_minutes=None,
            title_log_enabled=None, title_log_retention_days=None,
            statistics_enabled=None,
+           station_info_enabled=None, station_info_green_max=None,
+           station_info_red_min=None, station_info_min_hours=None,
            night_scan_enabled=None, night_scan_enabled_hours=UNSET,
            night_scan_whisper_model_size=None,
            night_scan_capture_timeout_seconds=None,
@@ -726,6 +741,24 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
 
         if statistics_enabled is not None:
             data["statistics"]["enabled"] = bool(statistics_enabled)
+
+        si = data["station_info"]
+        if station_info_enabled is not None:
+            si["enabled"] = bool(station_info_enabled)
+        for key, value in (("green_max", station_info_green_max),
+                           ("red_min", station_info_red_min),
+                           ("min_hours", station_info_min_hours)):
+            if value is None:
+                continue
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(f"station_info_{key} muss eine Zahl sein.")
+            if not 0 <= number <= 1000:
+                raise ValueError(f"station_info_{key} muss zwischen 0 und 1000 liegen.")
+            si[key] = number
+        if si["green_max"] >= si["red_min"]:
+            raise ValueError("Die Grün-Schwelle muss unter der Rot-Schwelle liegen.")
 
         if update_check_enabled is not None:
             data["update_check"]["enabled"] = bool(update_check_enabled)
