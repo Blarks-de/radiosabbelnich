@@ -11066,3 +11066,25 @@ i18n-Schlüssel.
 **Verifiziert**: alle drei Ziele antworten mit 200; Chrome headless bei 360 px
 in einer Zeile, keine JS-Fehler, beim Laden weiterhin nur Anfragen an den
 eigenen Server. 77 Tests grün, `compileall`, Ruff, Docker-Build.
+
+## 2026-12-07 — v1.19.0: Config-Seite in Reitern (Phase 1)
+
+**Auslöser**: Die Config-Seite war eine einzige lange Spalte. Plan vorab
+freigegeben; nur Struktur und Senderliste, Autosave erst in Phase 2.
+
+**Umsetzung**: Fünf Reiter mit Hash, 21 Karten (Überschrift, Kurzzeile, ⓘ,
+Felder), Senderliste als Tabelle, Dialog "Sender hinzufügen" (Einzeln/M3U),
+feste Meldung, "Neustart nötig" bei HTTPS und den drei Mount-Zeilen. Der
+Deutsch-Skip-Schalter ist eine eigene Karte unter "Pausen & Zappen", die
+Kennzahlen bleiben unter "Musik". API und Speicherlogik unverändert.
+
+**Verifiziert**: Testinstanz nur mit Web-Interface (neues Image, Kopie von
+Senderliste/Einstellungen, 359 Sender, kein Audio) und Chrome headless bei 900
+und 360 px: keine JS-Fehler, kein horizontales Scrollen, Reload bleibt auf dem
+Reiter. 13 Formulare, Haken, Bearbeiten, Hinzufügen und Löschen schicken die
+Daten an die bisherigen Endpunkte. Im Fenster über dem Player erzeugen drei
+Reiterwechsel keinen Verlaufseintrag, "zurück" schließt es.
+
+**Nicht geprüft**: echtes Handy; ein echter M3U-Import und Vosk-Download aus
+der neuen Oberfläche (Code unverändert); nicht deployt. Chrome im Container
+braucht `--shm-size`, sonst scheitern Anfragen mit ERR_INSUFFICIENT_RESOURCES.

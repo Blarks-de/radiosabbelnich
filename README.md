@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.2%20%C2%B7%202026-12-07%2013:39%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.19.0%20%C2%B7%202026-12-07%2014:53%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,10 +19,9 @@
 
 ## Neu
 
-**v1.18.2 (07.12.2026):** Links zu Website, GitHub und Changelog unter "Läuft gerade";
-das Senderlogo dort ist größer und steht rechts oben.
-Seit v1.18.0: Sender-Infos in der Senderliste: Flagge (bei deutschen Sendern
-mit Bundesland), Logo, Codec/Bitrate und Sabbel-Ampel (Config-Seite, Standard: aus).
+**v1.19.0 (07.12.2026):** Die Config-Seite ist in fünf Reiter aufgeteilt, die Senderliste
+ist eine kompakte Tabelle.
+Seit v1.18.0: Sender-Infos in der Senderliste (Config-Seite, Standard: aus).
 Seit v1.17.0 außerdem die Statistik-Seite 📊. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ## Was ist RadioSabbelNich?
@@ -240,8 +239,8 @@ Jingles/Musikstücke von einem SMB-Mount) — danach geht's automatisch
 mit dem pausierten Sender weiter, ganz normal.
 
 Konfiguriert wird das über den `news_break`-Block in `settings.json`,
-einstellbar über die Formular-Sektion "📰 Nachrichten-Pause" oberhalb der
-Senderliste auf der Config-Seite (`/config`) oder direkt per API:
+einstellbar über die Karte "📰 Nachrichten-Pause" im Reiter "Pausen & Zappen"
+der Config-Seite (`/config`) oder direkt per API:
 
 ```json
 "news_break": {
@@ -764,9 +763,8 @@ Anzeige zeigt dann nur, was vorhanden ist.
   markierte Songs (siehe "Deutschsprachige Musik ausblenden" unten).
   Eigener Schalter, UNABHÄNGIG von `enabled`/`acoustid_lookup_enabled` oben
   — wer nur die Wiedererkennung/Anzeige nutzen will, soll nicht überraschend
-  Sender übersprungen bekommen. Eigene Checkbox in der Statistik-Sektion auf
-  der Config-Seite ("🎵 Song-Erkennung – Statistik", direkt oberhalb der
-  informativen Kennzahlen — der einzige echte Einstellungs-Schalter dort).
+  Sender übersprungen bekommen. Eigene Karte "🇩🇪 Deutsche Songs überspringen"
+  auf der Config-Seite, Reiter "Pausen & Zappen".
   Aktueller Status steht außerdem als eigene Zeile im Startup-Log
   ("🇩🇪 Deutsch-Skip: aktiv/inaktiv").
 - **`auto_language_detect_enabled`** — erkennt deutschen Gesang automatisch
@@ -820,7 +818,7 @@ festes Fehlercode-Schema). Fehlt nur der API-Key oder ist
 erkannt" — das ist kein Fehlerzustand.
 
 **Statistik-Sektion auf der Config-Seite** ("🎵 Song-Erkennung –
-Statistik", direkt unterhalb von "🗑 Fingerprint-Datenbank"): zeigt Kennzahlen
+Statistik", Reiter "Musik"): zeigt Kennzahlen
 aus den bestehenden Tabellen, rein informativ zum Beobachten/Kalibrieren —
 Einträge in der lokalen DB, Sammelzeitraum, Hit-Rate samt Similarity-
 Perzentilen/Histogramm für Hits vs. Misses (dieselbe Auswertung wie
@@ -1094,16 +1092,21 @@ sondern zusätzlich über einen Long-Poll (`GET /api/status/wait`) an — ein
 Senderwechsel oder News-Break-Übergang erscheint dadurch binnen
 Millisekunden statt erst beim nächsten Poll-Tick.
 - **Hörer-Übersicht** — wer gerade zuhört (IP/Client/Verbindungsdauer)
-- **⚙ Sender verwalten** (`/config`) — Sender hinzufügen, bearbeiten,
-  löschen, per Haken (de)aktivieren, gruppiert nach Kategorie
-  (Lokal/Regional/National/International/Global/Interstellar/Unsortiert).
-  "Unsortiert" ist standardmäßig eingeklappt (zum Ausklappen anklicken) —
-  füllt sich nach einem Import mit hunderten Sendern und würde die Seite
-  sonst sprengen. Jede Kategorie hat einen "Alle deaktivieren"-Knopf
-  (praktisch nach einem Import mit hunderten neuen Sendern). Änderungen
-  wirken sofort,
-  ohne Neustart.
-- **📻 Sender-Import** (auf der Config-Seite) — lädt eine M3U-Playlist
+- **⚙ Sender verwalten** (`/config`) — fünf Reiter: Sender, Pausen &
+  Zappen, Spracherkennung, Musik, System. Der Reiter steht in der Adresse
+  (`#sender`, `#pausen`, `#sprache`, `#musik`, `#system`) und bleibt beim
+  Neuladen erhalten. Jeder Abschnitt ist eine Karte; die ausführliche
+  Erklärung klappt über ⓘ auf.
+- **Senderliste** (Reiter "Sender") — eine Tabelle je Kategorie mit Haken,
+  Name, Herkunft, Codec/Bitrate und Sprache. Ein Klick auf die Zeile zeigt
+  die Stream-URL, ✎ bearbeitet, 🗑 löscht (mit Rückfrage). Herkunft und
+  Codec gibt es nur für aktive Sender bei eingeschalteten Sender-Infos
+  (ein von Hand gesetztes Land auch sonst). Leere Kategorien stehen
+  gesammelt darunter, "Unsortiert" ist eingeklappt und zeigt die Anzahl.
+  Jede Kategorie hat einen "Alle deaktivieren"-Knopf. Änderungen wirken
+  sofort, ohne Neustart. "＋ Sender hinzufügen" öffnet ein Fenster mit
+  "Einzeln" und "M3U-Import".
+- **📻 Sender-Import** ("＋ Sender hinzufügen" → "M3U-Import") — lädt eine M3U-Playlist
   (Default: die Kodinerds-Kodi-Radioliste) und hört bei jedem Sender ein
   paar Sekunden mit (parallel, mit Fortschrittsanzeige). Übernommen wird
   nur, wer dabei *durchgehend* Audio liefert — inklusive der letzten
@@ -1122,7 +1125,7 @@ Millisekunden statt erst beim nächsten Poll-Tick.
   Fingerprint-DB, Logdatei (inkl. rotierter Backups) und Whisper-Modell-
   Cache — jeweils nur RadioSabbelNich selbst, nicht der ganze Host. Alle 5s
   aktualisiert.
-- **📰 Nachrichten-Pause** (auf der Config-Seite, oberhalb der Senderliste)
+- **📰 Nachrichten-Pause** (Config-Seite, Reiter "Pausen & Zappen")
   — siehe eigener Abschnitt oben.
 - **🗣 STT-Sprachfilter** (auf der Config-Seite) — siehe eigener Abschnitt
   oben.
@@ -1439,7 +1442,7 @@ stören nicht.
 
 Konfiguriert wird das über den `update_check`-Block in `settings.json`,
 einstellbar über die Formular-Sektion "🔄 Automatische Update-Prüfung" auf
-der Config-Seite (`/config`, direkt unterhalb von "🔒 HTTPS"):
+der Config-Seite (`/config`, Reiter "System"):
 
 ```json
 "update_check": {
@@ -1657,7 +1660,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.2%20%C2%B7%202026-12-07%2013:39%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.19.0%20%C2%B7%202026-12-07%2014:53%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1669,10 +1672,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.18.2 (2026-12-07):** Links to website, GitHub and changelog below the "now playing" box;
-the station logo there is larger and sits top right.
-Since v1.18.0: station info in the station list: flag (with the state for German
-stations), logo, codec/bitrate and a chatter light (config page, default: off).
+**v1.19.0 (2026-12-07):** The config page is split into five tabs and the station list is
+a compact table.
+Since v1.18.0: station info in the station list (config page, default: off).
 Since v1.17.0 also the statistics page 📊. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
 
 ## What is RadioSabbelNich?
@@ -1817,8 +1819,8 @@ mount) — afterwards it automatically resumes the paused station, as
 normal.
 
 Configured via the `news_break` block in `settings.json`, adjustable
-through the "📰 Nachrichten-Pause" form section above the station list
-on the config page (`/config`), or directly via the API:
+through the "📰 Nachrichten-Pause" card in the "Breaks & zapping" tab
+of the config page (`/config`), or directly via the API:
 
 ```json
 "news_break": {
@@ -2320,10 +2322,8 @@ all three, the display then just shows whatever is available.
 - **`skip_german_enabled`** — automatically skips songs marked as
   German-language (see "Hiding German-language music" below). Own switch,
   INDEPENDENT of `enabled`/`acoustid_lookup_enabled` above — anyone who
-  only wants recognition/display shouldn't get surprise station skips. Own
-  checkbox in the statistics section on the config page ("🎵 Song
-  recognition – statistics", right above the informational metrics — the
-  only actual settings toggle there). Current status is also shown as its
+  only wants recognition/display shouldn't get surprise station skips. Own card
+  "🇩🇪 Skip German songs" on the config page, "Breaks & zapping" tab. Current status is also shown as its
   own line in the startup log ("🇩🇪 Deutsch-Skip: aktiv/inaktiv").
 - **`auto_language_detect_enabled`** — detects German vocals automatically
   via Whisper (see "Hiding German-language music" below). Own switch, off
@@ -2375,7 +2375,7 @@ the API key is missing or `acoustid_lookup_enabled` is off, it stays at the
 neutral "🔍 not recognized yet" — that's not an error state.
 
 **Statistics section on the config page** ("🎵 Song recognition –
-statistics", right below "🗑 Fingerprint database"): shows metrics from
+statistics", "Music" tab): shows metrics from
 the existing tables, purely informational for observing/calibrating —
 entries in the local DB, collection period, hit rate with similarity
 percentiles/histogram for hits vs. misses (the same analysis as
@@ -2638,15 +2638,19 @@ switch or news-break transition appears within milliseconds instead of
 waiting for the next poll tick.
 - **Listener overview** — who's currently listening (IP/client/
   connection duration)
-- **⚙ Manage stations** (`/config`) — add, edit, delete stations,
-  (de)activate via checkbox, grouped by category (Local/Regional/
-  National/International/Global/Interstellar/Unsorted). "Unsorted" is
-  collapsed by default (click to expand) — it fills up with hundreds
-  of stations after an import and would otherwise blow up the page.
-  Each category has a "disable all" button (handy after importing
-  hundreds of new stations). Changes take effect immediately, no
-  restart needed.
-- **📻 Station import** (on the config page) — downloads an M3U
+- **⚙ Manage stations** (`/config`) — five tabs: stations, breaks &
+  zapping, speech detection, music, system. The tab is part of the address
+  (`#sender`, `#pausen`, `#sprache`, `#musik`, `#system`) and survives a
+  reload. Each section is a card; ⓘ expands the detailed explanation.
+- **Station list** ("Stations" tab) — one table per category with
+  checkbox, name, origin, codec/bitrate and language. Clicking a row shows
+  the stream URL, ✎ edits, 🗑 deletes (after confirmation). Origin and
+  codec only exist for active stations with station info switched on (a
+  manually set country also otherwise). Empty categories are listed in one
+  line below, "Unsorted" is collapsed and shows its count. Each category
+  has a "disable all" button. Changes take effect immediately, no restart
+  needed. "＋ Add station" opens a dialog with "Single" and "M3U import".
+- **📻 Station import** ("＋ Add station" → "M3U import") — downloads an M3U
   playlist (default: the Kodinerds Kodi radio list) and listens to
   each station for a few seconds (in parallel, with a progress
   indicator). Only stations that deliver audio *continuously* —
@@ -2665,7 +2669,7 @@ waiting for the next poll tick.
   of running ffmpeg processes, and disk usage of the fingerprint DB,
   log file (including rotated backups), and Whisper model cache — all
   for RadioSabbelNich itself, not the whole host. Refreshed every 5s.
-- **📰 News break** (on the config page, above the station list) — see
+- **📰 News break** (config page, "Breaks & zapping" tab) — see
   its own section above.
 - **🗣 STT speech filter** (on the config page) — see its own section
   above.
@@ -2964,7 +2968,7 @@ modified file also appears in the update; changes to other files (e.g.
 
 Configured via the `update_check` block in `settings.json`, adjustable
 via the "🔄 Automatic update check" form section on the config page
-(`/config`, right below "🔒 HTTPS"):
+(`/config`, "System" tab):
 
 ```json
 "update_check": {

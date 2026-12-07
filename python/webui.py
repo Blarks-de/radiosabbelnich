@@ -3324,153 +3324,152 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   :root { color-scheme: light dark; }
   body {
     font-family: system-ui, -apple-system, sans-serif;
-    max-width: 720px; margin: 2rem auto; padding: 0 1rem;
+    max-width: 720px; margin: 0 auto; padding: 0 1rem 4rem;
   }
-  h1 { font-size: 1.4rem; }
-  img.banner { width: 100%; height: auto; display: block; border-radius: .5rem; margin-bottom: 1rem; }
-  .version-tag { text-align: center; font-size: .7rem; color: #888; margin: -.6rem 0 1rem; }
-  a.back { display: inline-block; margin-bottom: 1rem; }
-  h2 {
-    font-size: 1.05rem; margin-top: 2rem; border-bottom: 1px solid #8884;
-    padding-bottom: .25rem;
+  [hidden] { display: none !important; }
+  .topbar {
+    position: sticky; top: 0; z-index: 10; background: Canvas;
+    border-bottom: 1px solid #8884; padding-top: .5rem;
   }
-  h2.category-header {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: .5rem; flex-wrap: wrap;
+  .topbar-row { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem; }
+  .topbar img.banner { height: 2rem; width: auto; border-radius: .3rem; }
+  .topbar h1 { font-size: 1.05rem; margin: 0; }
+  .version-tag { font-size: .7rem; color: #888; }
+  a.back { margin-left: auto; font-size: .9rem; }
+  .tabs, .subtabs { display: flex; gap: .2rem; overflow-x: auto; scrollbar-width: none; }
+  .tabs { margin-top: .4rem; }
+  .tabs button, .subtabs button {
+    flex-shrink: 0; background: none; border: 0; border-bottom: 3px solid transparent;
+    color: inherit; font: inherit; font-size: .9rem; padding: .45rem .7rem; cursor: pointer;
   }
-  h2.category-header .disable-all-btn {
-    font-size: .75rem; font-weight: normal; padding: .3rem .6rem;
-    border-radius: .4rem; border: 1px solid #999; background: none;
-    color: inherit; cursor: pointer; flex-shrink: 0;
+  .tabs button[aria-selected=true], .subtabs button[aria-selected=true] {
+    border-bottom-color: #2a7a4a; font-weight: 600;
   }
-  details.category-details { margin-top: 2rem; }
-  details.category-details summary {
-    cursor: pointer; list-style-position: outside;
+  .subtabs { border-bottom: 1px solid #8884; margin-bottom: .8rem; }
+  .card {
+    position: relative; margin-top: 1rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
   }
-  details.category-details summary h2.category-header {
-    display: inline-flex; margin-top: 0; border-bottom: none;
-    padding-bottom: 0; vertical-align: middle;
+  .card-head { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+  .card-head h2 { font-size: 1.05rem; margin: 0; }
+  .card > .card-head { padding-right: 2rem; }
+  .desc { font-size: .85rem; color: #888; margin: .3rem 0 .6rem; }
+  details.info { margin: 0 0 .6rem; }
+  details.info:not([open]) { margin: 0; }
+  details.info summary {
+    cursor: pointer; list-style: none; display: inline-block; color: #888;
+    font-size: 1.1rem; padding: 0 .2rem;
   }
-  ul.stations { list-style: none; padding: 0; margin: .5rem 0; }
-  ul.stations li {
-    display: flex; align-items: center; gap: .6rem; padding: .5rem 0;
-    border-bottom: 1px solid #8882;
+  /* In Karten sitzt das ⓘ oben rechts, damit es keine eigene Zeile kostet. */
+  .card > details.info > summary { position: absolute; top: .8rem; right: .8rem; }
+  details.info summary::-webkit-details-marker { display: none; }
+  details.info[open] summary { color: inherit; }
+  .hint { font-size: .8rem; color: #888; margin: .3rem 0; }
+  .badge {
+    display: inline-block; font-size: .7rem; font-weight: 600; padding: .05rem .4rem;
+    border-radius: .3rem; background: #8882; color: #888; white-space: nowrap;
   }
-  ul.stations li .name { flex: 1; min-width: 0; }
-  ul.stations li .name .lang-badge {
-    display: inline-block; margin-left: .5rem; font-size: .7rem; font-weight: 600;
-    padding: .05rem .35rem; border-radius: .3rem; background: #8882; color: #888;
-    vertical-align: middle; text-transform: uppercase;
+  .badge.restart { background: #c8801f33; color: inherit; }
+  .mount-line { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .card form { display: grid; gap: .6rem; }
+  .card label, dialog label { display: grid; gap: .25rem; font-size: .9rem; }
+  .card label.checkbox, dialog label.checkbox { display: flex; align-items: center; gap: .4rem; }
+  input, select, textarea { font: inherit; font-size: .95rem; box-sizing: border-box; }
+  .card input:not([type=checkbox]), .card form select, .card textarea,
+  dialog input:not([type=checkbox]), dialog select {
+    padding: .45rem; width: 100%; min-width: 0;
   }
-  ul.stations li .name .url {
-    display: block; font-size: .75rem; color: #888; word-break: break-all;
+  .grid2 {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; align-items: end;
   }
-  ul.stations li.disabled .name { opacity: .5; }
-  ul.stations li button {
-    font-size: .85rem; padding: .3rem .6rem; cursor: pointer; flex-shrink: 0;
-  }
-  .empty { color: #888; font-size: .9rem; font-style: italic; margin: .3rem 0; }
-  .edit-row { flex-wrap: wrap; }
-  .edit-row .fields { flex: 1 1 100%; display: grid; gap: .3rem; margin-bottom: .4rem; }
-  .edit-row input, .edit-row select {
-    font-size: .9rem; padding: .3rem; width: 100%; box-sizing: border-box;
-  }
-  form#add-form {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-    display: grid; gap: .6rem;
-  }
-  form#add-form input, form#add-form select {
-    padding: .5rem; font-size: 1rem; width: 100%; box-sizing: border-box;
-  }
-  form#add-form button { padding: .6rem; font-size: 1rem; cursor: pointer; }
-  form#settings-form {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-    display: grid; gap: .6rem;
-  }
-  form#settings-form label { display: grid; gap: .25rem; font-size: .9rem; }
-  form#settings-form input {
-    padding: .5rem; font-size: 1rem; width: 100%; box-sizing: border-box;
-  }
-  form#settings-form button { padding: .6rem; font-size: 1rem; cursor: pointer; }
-  form#settings-form .hint { font-size: .8rem; color: #888; margin: 0; }
-  form#si-form label { display: block; margin: .4rem 0; font-size: .9rem; }
-  form#news-break-form, form#stt-form, form#music-library-form, form#night-scan-form {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-    display: grid; gap: .6rem;
-  }
-  form#news-break-form label, form#stt-form label, form#music-library-form label,
-  form#night-scan-form label {
-    display: grid; gap: .25rem; font-size: .9rem;
-  }
-  form#news-break-form label.checkbox, form#stt-form label.checkbox,
-  form#night-scan-form label.checkbox {
-    display: flex; flex-direction: row; align-items: center; gap: .4rem;
-  }
-  form#news-break-form input, form#stt-form input, form#stt-form select,
-  form#night-scan-form input {
-    padding: .5rem; font-size: 1rem; width: 100%; box-sizing: border-box;
-  }
-  form#news-break-form input[type=checkbox], form#stt-form input[type=checkbox],
-  form#night-scan-form input[type=checkbox] {
-    width: auto; padding: 0;
-  }
-  form#news-break-form .hours-row, form#night-scan-form .hours-row {
-    display: flex; gap: .6rem; align-items: flex-end;
-  }
-  form#news-break-form .hours-row label, form#night-scan-form .hours-row label { flex: 1; }
-  form#news-break-form button, form#stt-form button, form#music-library-form button,
-  form#night-scan-form button {
-    padding: .6rem; font-size: 1rem; cursor: pointer;
-  }
-  form#news-break-form .hint, form#stt-form .hint, form#music-library-form .hint {
-    font-size: .8rem; color: #888; margin: 0;
-  }
-  /* Breadcrumb-Ordner-Browser -- gemeinsamer Baustein für News-Break-MP3-
-     Pfad UND Musiksammlung-Root (siehe CLAUDE.md/folder_browse.py), zwei
-     unabhängige Einbindungen mit demselben Markup/CSS. */
-  .folder-browser {
-    border: 1px solid #8884; border-radius: .4rem; padding: .5rem; margin-top: -.2rem;
-  }
+  button { cursor: pointer; }
+  .card button, dialog button { font-size: .9rem; padding: .45rem .9rem; }
+  .card form button[type=submit], dialog form button[type=submit] { justify-self: start; }
+  .folder-browser { border: 1px solid #8884; border-radius: .4rem; padding: .5rem; }
   .folder-browser-breadcrumb { font-size: .85rem; margin-bottom: .4rem; }
   .folder-browser-breadcrumb a { cursor: pointer; text-decoration: underline; }
   .folder-browser-list { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 8rem; overflow-y: auto; }
-  .folder-browser-list button {
+  .card .folder-browser-list button {
     font-size: .85rem; padding: .3rem .6rem; border-radius: .3rem; border: 1px solid #999;
-    background: none; color: inherit; cursor: pointer;
+    background: none; color: inherit;
   }
+  /* Senderliste */
+  h3.category-header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: .5rem; font-size: .95rem; margin: 1.2rem 0 .2rem;
+  }
+  details.category-details { margin-top: 1.2rem; }
+  details.category-details summary { cursor: pointer; font-weight: 600; font-size: .95rem; }
+  .card .disable-all-btn {
+    font-size: .75rem; font-weight: normal; padding: .2rem .5rem; margin-left: auto;
+    border-radius: .4rem; border: 1px solid #999; background: none; color: inherit;
+  }
+  table.station-table {
+    width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem;
+  }
+  table.station-table th {
+    text-align: left; font-size: .7rem; font-weight: normal; color: #888; padding: .2rem .3rem;
+  }
+  table.station-table td {
+    padding: .3rem; border-top: 1px solid #8882; vertical-align: middle; overflow-wrap: anywhere;
+  }
+  .col-on { width: 1.8rem; }
+  .col-origin { width: 9rem; }
+  .col-format { width: 7rem; }
+  .col-lang { width: 3rem; }
+  .col-actions { width: 4.6rem; }
+  td.col-origin, td.col-format { font-size: .8rem; color: #888; }
+  td.col-origin img { width: 1.2rem; height: .9rem; vertical-align: middle; margin-right: .25rem; }
+  td.col-actions { white-space: nowrap; text-align: right; }
+  td.col-lang .badge { text-transform: uppercase; }
+  tr.station-row { cursor: pointer; }
+  tr.station-row.disabled .col-name { opacity: .5; }
+  .name-toggle {
+    background: none; border: 0; color: inherit; text-align: left; font: inherit;
+  }
+  .card .name-toggle { padding: 0; font-size: .9rem; }
+  .card .icon-btn, dialog .icon-btn {
+    background: none; border: 1px solid #8886; border-radius: .3rem; color: inherit;
+    padding: .2rem .4rem; margin-left: .2rem;
+  }
+  tr.station-detail td { border-top: 0; font-size: .8rem; color: #888; word-break: break-all; }
+  .detail-format, .name-lang { display: none; }
+  .edit-fields { display: grid; gap: .3rem; margin-bottom: .4rem; }
+  .empty { color: #888; font-size: .85rem; font-style: italic; margin: .6rem 0 0; }
+  #import-progress, #import-progress-list { font-size: .85rem; }
+  #import-progress:empty, #import-progress-list:empty { display: none; }
+  dialog {
+    width: min(30rem, calc(100vw - 1.5rem)); max-height: 90vh; box-sizing: border-box;
+    border: 1px solid #8886; border-radius: .6rem; background: Canvas; color: CanvasText;
+  }
+  dialog::backdrop { background: #0009; }
+  dialog .card-head { justify-content: space-between; margin-bottom: .5rem; }
+  dialog form { display: grid; gap: .6rem; }
+  /* Spracherkennung */
   #stt-status-line { font-size: .85rem; font-weight: 600; }
-  section#stt-lang-section, section#stt-cat-lang-section {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-  }
-  table#stt-lang-table, table#stt-cat-lang-table {
+  .table-scroll { overflow-x: auto; }
+  table#stt-lang-table, table#stt-cat-lang-table, table#night-scan-suggestions-table,
+  table#stt-calib-summary-table {
     width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .5rem;
   }
-  table#stt-lang-table th, table#stt-lang-table td,
-  table#stt-cat-lang-table th, table#stt-cat-lang-table td {
+  table#stt-lang-table th, table#stt-lang-table td, table#stt-cat-lang-table td,
+  table#night-scan-suggestions-table th, table#night-scan-suggestions-table td,
+  table#stt-calib-summary-table td {
     text-align: left; padding: .3rem .4rem; border-bottom: 1px solid #8884;
   }
-  table#stt-lang-table td.status-ok { color: #2a7a4a; }
-  table#stt-lang-table td.status-error { color: #d33; }
-  table#stt-lang-table button, table#stt-cat-lang-table select {
-    font-size: .85rem; padding: .25rem .5rem;
+  table#stt-lang-table td.status-ok, table#night-scan-suggestions-table td.label-detected { color: #2a7a4a; }
+  table#stt-lang-table td.status-error, table#night-scan-suggestions-table td.label-unreachable { color: #d33; }
+  table#night-scan-suggestions-table td.label-music { color: #888; }
+  .card table#stt-lang-table button, .card table#night-scan-suggestions-table button {
+    font-size: .85rem; padding: .25rem .5rem; margin-right: .3rem;
   }
-  form#stt-lang-add-form {
+  .card form#stt-lang-add-form, #stt-lang-download-fields {
     margin-top: .8rem; padding-top: .8rem; border-top: 1px solid #8884;
-    display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
   }
-  form#stt-lang-add-form input {
-    padding: .4rem; font-size: .9rem; box-sizing: border-box;
+  #stt-lang-add-form .fields {
+    display: grid; grid-template-columns: 5rem minmax(0, 1fr) 5rem; gap: .5rem;
   }
-  form#stt-lang-add-form #stt-lang-code { width: 5rem; }
-  form#stt-lang-add-form #stt-lang-vosk-path { flex: 1; min-width: 10rem; }
-  form#stt-lang-add-form #stt-lang-threshold { width: 5rem; }
-  form#stt-lang-add-form button { padding: .5rem 1rem; font-size: .9rem; cursor: pointer; }
-  #stt-lang-download-fields {
-    margin-top: .8rem; padding-top: .8rem; border-top: 1px solid #8884;
-    display: flex; flex-wrap: wrap; gap: .5rem; align-items: center;
-  }
-  #stt-lang-download-fields select { flex: 1; min-width: 12rem; padding: .4rem; font-size: .9rem; }
-  #stt-lang-download-fields button { padding: .5rem 1rem; font-size: .9rem; cursor: pointer; }
+  #stt-lang-download-fields { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .card #stt-lang-download-fields select { flex: 1; width: auto; min-width: 12rem; padding: .4rem; }
   #stt-lang-download-progress { margin-top: .6rem; }
   #stt-lang-download-progress .bar-track {
     width: 100%; height: .6rem; border-radius: .3rem; background: #8883; overflow: hidden;
@@ -3479,37 +3478,14 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     height: 100%; background: #2a7a4a; width: 0%; transition: width .3s ease;
   }
   #stt-lang-download-progress p { font-size: .85rem; color: #888; margin: .3rem 0 0; }
-  section#stt-calib-section, section#night-scan-section {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-  }
   #night-scan-controls { display: flex; gap: .5rem; margin-top: .8rem; }
-  #night-scan-controls button { padding: .5rem 1rem; font-size: .9rem; cursor: pointer; }
   #night-scan-progress-text:empty { display: none; }
-  table#night-scan-suggestions-table {
-    width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .8rem;
-  }
-  table#night-scan-suggestions-table th, table#night-scan-suggestions-table td {
-    text-align: left; padding: .3rem .4rem; border-bottom: 1px solid #8884;
-  }
-  table#night-scan-suggestions-table button {
-    font-size: .85rem; padding: .25rem .5rem; margin-right: .3rem;
-  }
-  table#night-scan-suggestions-table td.label-detected { color: #2a7a4a; }
-  table#night-scan-suggestions-table td.label-music { color: #888; }
-  table#night-scan-suggestions-table td.label-unreachable { color: #d33; }
   #stt-calib-idle .fields { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-  #stt-calib-idle input {
-    width: 6rem; padding: .4rem; font-size: .9rem; box-sizing: border-box;
-  }
-  #stt-calib-idle button, #stt-calib-active button {
-    padding: .5rem 1rem; font-size: .9rem; cursor: pointer;
-  }
+  .card #stt-calib-idle input { width: 6rem; }
   #stt-calib-stage-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
   #stt-calib-stage-buttons button.active-stage {
     border-color: #2a7a4a; background: #2a7a4a33; font-weight: 600;
   }
-  table#stt-calib-summary-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: .5rem 0; }
-  table#stt-calib-summary-table td { padding: .3rem .4rem; border-bottom: 1px solid #8884; }
   #stt-calib-suggestion {
     margin-top: .8rem; padding: .8rem; border: 1px solid #2a7a4a; border-radius: .4rem;
   }
@@ -3518,101 +3494,151 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   #stt-calib-samples-list {
     font-size: .8rem; color: #888; max-height: 10rem; overflow-y: auto; padding-left: 1.2rem;
   }
-  form#import-form {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-    display: grid; gap: .6rem;
+  #title-log-details { margin-top: .8rem; font-size: .9rem; }
+  .card #btn-clear-fingerprints {
+    border-radius: .4rem; border: 1px solid #c33; color: #c33; background: none;
   }
-  form#import-form label { display: grid; gap: .25rem; font-size: .9rem; }
-  form#import-form input {
-    padding: .5rem; font-size: 1rem; width: 100%; box-sizing: border-box;
+  /* Kennzahlen */
+  #song-stats-section h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
+  #song-stats-section #song-stats-content details { margin-top: .8rem; }
+  #song-stats-content summary { cursor: pointer; font-size: .9rem; color: #888; }
+  table#resource-table, table.stats-table {
+    width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .5rem;
   }
-  form#import-form button { padding: .6rem; font-size: 1rem; cursor: pointer; }
-  form#import-form .hint { font-size: .8rem; color: #888; margin: 0; }
-  #import-progress { font-size: .9rem; margin-top: .5rem; min-height: 1.2em; }
-  form#stream-url-form, form#tls-form {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-    display: grid; gap: .6rem;
+  table#resource-table td, table.stats-table td { padding: .3rem 0; border-bottom: 1px solid #8882; }
+  table#resource-table td.label, table.stats-table td.label { color: #888; }
+  table#resource-table td.value, table.stats-table td.value {
+    text-align: right; font-variant-numeric: tabular-nums;
   }
-  form#stream-url-form label, form#tls-form label { display: grid; gap: .25rem; font-size: .9rem; }
-  form#tls-form label.checkbox { display: flex; flex-direction: row; align-items: center; gap: .4rem; }
-  form#stream-url-form input {
-    padding: .5rem; font-size: 1rem; width: 100%; box-sizing: border-box;
-  }
-  form#tls-form input[type=checkbox] { width: auto; padding: 0; }
-  form#stream-url-form button, form#tls-form button { padding: .6rem; font-size: 1rem; cursor: pointer; }
-  form#stream-url-form .hint, form#tls-form .hint { font-size: .8rem; color: #888; margin: 0; }
-  section#fingerprint-section {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-  }
-  section#fingerprint-section button {
-    padding: .6rem 1rem; font-size: 1rem; cursor: pointer; border-radius: .4rem;
-    border: 1px solid #c33; color: #c33; background: none;
-  }
-  section#resource-section {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-  }
-  table#resource-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .5rem; }
-  table#resource-table td { padding: .3rem 0; border-bottom: 1px solid #8882; }
-  table#resource-table td.label { color: #888; }
-  table#resource-table td.value { text-align: right; font-variant-numeric: tabular-nums; }
-  section#song-stats-section {
-    margin-top: 1.5rem; padding: 1rem; border: 1px solid #8884; border-radius: .5rem;
-  }
-  section#song-stats-section h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
-  table.stats-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .5rem; }
-  table.stats-table td { padding: .3rem 0; border-bottom: 1px solid #8882; }
-  table.stats-table td.label { color: #888; }
-  table.stats-table td.value { text-align: right; font-variant-numeric: tabular-nums; }
   table.stats-table.small td { padding: .15rem .4rem; font-size: .85rem; }
-  section#song-stats-section details { margin-top: .8rem; }
-  section#song-stats-section summary { cursor: pointer; font-size: .9rem; color: #888; }
   .hist-row { display: grid; grid-template-columns: 5rem 1fr 1fr; gap: .4rem; align-items: center;
     font-size: .8rem; margin: .15rem 0; }
   .hist-bar-track { position: relative; height: .9rem; background: #8882; border-radius: .2rem; }
   .hist-bar-hit { position: absolute; left: 0; top: 0; height: 100%; background: #2a7a4a; border-radius: .2rem; }
   .hist-bar-miss { position: absolute; left: 0; top: 0; height: 100%; background: #c33; border-radius: .2rem; }
-  #msg { margin-top: 1rem; font-size: .9rem; min-height: 1.2em; }
+  #msg {
+    position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 20;
+    width: max-content; max-width: calc(100vw - 2rem); box-sizing: border-box;
+    padding: .5rem .9rem; border-radius: .4rem; border: 1px solid; background: Canvas; font-size: .9rem;
+  }
+  #msg:empty { display: none; }
   #msg.error { color: #d33; }
   #msg.ok { color: #2a7a4a; }
+  @media (max-width: 560px) {
+    body { padding-left: .5rem; padding-right: .5rem; }
+    .card { padding: .7rem; }
+    .col-format, .col-lang, table.station-table thead { display: none; }
+    .col-on { width: 1.7rem; }
+    .col-origin { width: 3rem; }
+    .col-actions { width: 4.2rem; }
+    table.station-table td { padding: .3rem .15rem; }
+    .card table.station-table .icon-btn { padding: .2rem .3rem; margin-left: .1rem; }
+    td.col-origin img { width: 1.1rem; height: .82rem; margin-right: .15rem; }
+    td.col-origin .state-name { display: none; }
+    .detail-format { display: block; }
+    .name-lang { display: inline-block; margin-left: .35rem; text-transform: uppercase; }
+  }
 </style>
 </head>
 <body>
-<img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
-<div class="version-tag">%%VERSION%%</div>
+<header class="topbar">
+  <div class="topbar-row">
+    <img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
+    <h1 data-i18n="cfg_heading">⚙ Sender verwalten</h1>
+    <span class="version-tag">%%VERSION%%</span>
+    <a class="back" href="/" data-i18n="cfg_back_link">← zurück zum Player</a>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="sender" aria-controls="tab-sender" data-i18n="cfg_tab_stations">Sender</button>
+    <button type="button" role="tab" data-tab="pausen" aria-controls="tab-pausen" data-i18n="cfg_tab_breaks">Pausen &amp; Zappen</button>
+    <button type="button" role="tab" data-tab="sprache" aria-controls="tab-sprache" data-i18n="cfg_tab_speech">Spracherkennung</button>
+    <button type="button" role="tab" data-tab="musik" aria-controls="tab-musik" data-i18n="cfg_tab_music">Musik</button>
+    <button type="button" role="tab" data-tab="system" aria-controls="tab-system" data-i18n="cfg_tab_system">System</button>
+  </nav>
+</header>
 <div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
   <span id="update-banner-text"></span>
   <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-left:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
 </div>
-<a class="back" href="/" data-i18n="cfg_back_link">← zurück zum Player</a>
-<h1 data-i18n="cfg_heading">⚙ Sender verwalten</h1>
 
-<h2 data-i18n="cfg_news_break_heading">📰 Nachrichten-Pause</h2>
-<form id="news-break-form">
-  <p class="hint" data-i18n-html="cfg_news_break_hint">Spielt zur vollen/halben Stunde statt eines Radiosenders
+<div class="tab-panel" id="tab-sender" role="tabpanel" hidden>
+<section class="card" id="stations-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_stations_heading">📻 Senderliste</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_stations">Der Haken nimmt einen Sender in die Rotation. Ein Klick auf die Zeile zeigt die Stream-URL.</p>
+  <button type="button" class="primary" id="btn-add-open" data-i18n="cfg_add_open_btn">＋ Sender hinzufügen</button>
+  <p class="hint" id="import-progress-list"></p>
+  <div id="categories" data-i18n="common_loading">Lade …</div>
+</section>
+
+<section class="card" id="si-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_si_heading">🏷 Sender-Infos</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_si">Flagge, Logo, Codec/Bitrate und Sabbel-Ampel in der Senderliste.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_si_hint">Zeigt in der Senderliste Flagge, Logo, Codec/Bitrate und die Sabbel-Ampel. Beim Einschalten fragt der Server radio-browser.info und die Logo-Adressen ab; der Browser lädt alles nur vom eigenen Server. Werte pro Sender lassen sich unter „Bearbeiten“ von Hand setzen.</p>
+  </details>
+<form id="si-form">
+  <label class="checkbox">
+    <input type="checkbox" id="si-enabled"> <span data-i18n="cfg_si_checkbox">Sender-Infos anzeigen</span>
+  </label>
+  <div class="grid2">
+  <label><span data-i18n="cfg_si_green">Ampel grün bis (Zapps pro Stunde)</span>
+    <input type="number" id="si-green" min="0" max="1000" step="0.1"></label>
+  <label><span data-i18n="cfg_si_red">Ampel rot ab (Zapps pro Stunde)</span>
+    <input type="number" id="si-red" min="0" max="1000" step="0.1"></label>
+  <label><span data-i18n="cfg_si_min_hours">Grau unter (Stunden Daten in 30 Tagen)</span>
+    <input type="number" id="si-min-hours" min="0" max="1000" step="0.5"></label>
+  </div>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+</div>
+
+<div class="tab-panel" id="tab-pausen" role="tabpanel" hidden>
+<section class="card" id="news-break-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_news_break_heading">📰 Nachrichten-Pause</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_news">Zur vollen und halben Stunde läuft eine eigene MP3 statt Radio.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_news_break_hint">Spielt zur vollen/halben Stunde statt eines Radiosenders
     eine zufällige lokale MP3 ab. Der Ordner unten liegt unter einem
     <strong>Container-internen Pfad</strong> — der eigentliche Host-Ordner
     (z.B. ein SMB-Mount) wird über <code>NEWS_MP3_FOLDER</code> in
     <code>.env</code> nach <code>/app/news_mp3</code> gemountet und braucht
     dafür einen Neustart des Containers. Darunter kannst du per Klick den
     gewünschten Unterordner auswählen.</p>
+    <p class="hint" data-i18n="cfg_nb_adskip_hint">Verbindet sich in den letzten Sekunden der Pause-MP3 schon im
+    Hintergrund mit dem Sender und hört auf Musik — wird sie rechtzeitig erkannt, steigt die Wiedergabe direkt
+    in der Musik ein statt in einem live laufenden Werbeblock. Best-Effort: ein Live-Radiostream lässt sich
+    nicht vorspulen, ein längerer Werbeblock läuft dann wie bisher live weiter.</p>
+    <p class="hint" data-i18n="cfg_nb_speechgate_hint">Startet die Pause nur noch, wenn zur Zeitfenster-Grenze
+    ZUSÄTZLICH gerade Sprache auf dem Live-Sender erkannt wird — verhindert, dass rein zeitbasiert
+    ausgelöst wird, während noch Musik läuft. Ohne erkannte Sprache verstreicht das Zeitfenster einfach,
+    die Pause fällt für diesen Termin aus.</p>
+  </details>
+<form id="news-break-form">
   <label class="checkbox">
     <input type="checkbox" id="nb-enabled"> <span data-i18n="cfg_active_label">aktiv</span>
   </label>
   <label><span data-i18n="cfg_nb_folder_label">MP3-Ordner (Container-Pfad)</span></label>
-  <p class="hint" id="nb-folder-selected"></p>
-  <div class="folder-browser">
-    <div class="folder-browser-breadcrumb" id="nb-folder-breadcrumb"></div>
-    <div class="folder-browser-list" id="nb-folder-list"></div>
+  <div class="folder-picker" id="nb-folder-picker"></div>
+  <div class="mount-line">
+    <p class="hint" id="nb-mp3-folder-host"></p>
+    <span class="badge restart" data-i18n="cfg_restart_badge" data-i18n-title="cfg_restart_mount_title">Neustart nötig</span>
   </div>
-  <input type="hidden" id="nb-folder-value" required>
-  <p class="hint" id="nb-mp3-folder-host"></p>
+  <div class="grid2">
   <label><span data-i18n="cfg_nb_window_label">Zeitfenster (Minuten)</span>
     <input type="number" id="nb-window" min="0.1" max="15" step="0.1" required>
   </label>
+  </div>
   <label class="checkbox">
     <input type="checkbox" id="nb-hours-enabled"> <span data-i18n="cfg_nb_hours_enabled_label">nur zu bestimmten Stunden aktiv</span>
   </label>
-  <div class="hours-row">
+  <div class="grid2">
     <label><span data-i18n="cfg_nb_hour_start_label">von Stunde</span>
       <input type="number" id="nb-hour-start" min="0" max="24" step="1">
     </label>
@@ -3620,207 +3646,118 @@ _CONFIG_PAGE_HTML = """<!doctype html>
       <input type="number" id="nb-hour-end" min="0" max="24" step="1">
     </label>
   </div>
-  <p class="hint" data-i18n="cfg_nb_adskip_hint">Verbindet sich in den letzten Sekunden der Pause-MP3 schon im
-    Hintergrund mit dem Sender und hört auf Musik — wird sie rechtzeitig erkannt, steigt die Wiedergabe direkt
-    in der Musik ein statt in einem live laufenden Werbeblock. Best-Effort: ein Live-Radiostream lässt sich
-    nicht vorspulen, ein längerer Werbeblock läuft dann wie bisher live weiter.</p>
   <label class="checkbox">
     <input type="checkbox" id="nb-adskip-enabled"> <span data-i18n="cfg_nb_adskip_enabled_label">Werbeblock nach der Pause überspringen (experimentell)</span>
   </label>
+  <div class="grid2">
   <label><span data-i18n="cfg_nb_adskip_lead_label">Vorlaufzeit vor Pause-Ende (Sekunden)</span>
     <input type="number" id="nb-adskip-lead" min="1" max="120" step="1">
   </label>
-  <p class="hint" data-i18n="cfg_nb_speechgate_hint">Startet die Pause nur noch, wenn zur Zeitfenster-Grenze
-    ZUSÄTZLICH gerade Sprache auf dem Live-Sender erkannt wird — verhindert, dass rein zeitbasiert
-    ausgelöst wird, während noch Musik läuft. Ohne erkannte Sprache verstreicht das Zeitfenster einfach,
-    die Pause fällt für diesen Termin aus.</p>
+  </div>
   <label class="checkbox">
     <input type="checkbox" id="nb-speechgate-enabled"> <span data-i18n="cfg_nb_speechgate_enabled_label">Pause nur bei erkannter Sprache starten (experimentell)</span>
   </label>
+  <div class="grid2">
   <label><span data-i18n="cfg_nb_speechgate_window_label">Toleranzfenster um :00/:30 (Minuten)</span>
     <input type="number" id="nb-speechgate-window" min="0.1" max="15" step="0.1">
   </label>
   <label><span data-i18n="cfg_nb_speechgate_streak_label">Nötige Sprache-Fenster am Stück</span>
     <input type="number" id="nb-speechgate-streak" min="1" max="20" step="1">
   </label>
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
-
-<h2 data-i18n="cfg_music_library_heading">🎵 Player</h2>
-<form id="music-library-form">
-  <p class="hint" data-i18n="cfg_music_library_hint">Root-Ordner für den Player-Modus (Play/Stop auf der
-    /musik-Seite) — Container-interner Pfad, gemountet über MUSIC_LIBRARY_FOLDER in .env.</p>
-  <label><span data-i18n="cfg_music_library_folder_label">Musik-Ordner (Container-Pfad)</span></label>
-  <p class="hint" id="ml-folder-selected"></p>
-  <div class="folder-browser">
-    <div class="folder-browser-breadcrumb" id="ml-folder-breadcrumb"></div>
-    <div class="folder-browser-list" id="ml-folder-list"></div>
   </div>
-  <input type="hidden" id="ml-folder-value" required>
-  <p class="hint" id="ml-folder-host"></p>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
+</section>
 
-<div id="categories" data-i18n="common_loading">Lade …</div>
-
-<h2 data-i18n="cfg_new_station_heading">Neuer Sender</h2>
-<form id="add-form">
-  <input type="text" id="add-name" placeholder="Name" data-i18n-placeholder="cfg_add_name_placeholder" required>
-  <input type="url" id="add-url" placeholder="Stream-URL (https://...)" data-i18n-placeholder="cfg_add_url_placeholder" required>
-  <select id="add-category"></select>
-  <select id="add-language" title="STT-Sprache (Standard: Kategorie)" data-i18n-title="cfg_station_lang_label"></select>
-  <label><input type="checkbox" id="add-enabled" checked> <span data-i18n="cfg_enabled_label">aktiviert</span></label>
-  <button type="submit" data-i18n="cfg_add_btn">Hinzufügen</button>
-</form>
-
-<h2 data-i18n="cfg_import_heading">📻 Sender-Import</h2>
-<form id="import-form">
-  <p class="hint" data-i18n-html="cfg_import_hint">Lädt eine M3U-Playlist und hört bei jedem Sender ein
-    paar Sekunden mit: übernommen wird nur, wer dabei durchgehend Audio
-    liefert (nicht bloß beim Verbinden). Neue Sender landen
-    <strong>deaktiviert</strong> in der Kategorie "Unsortiert" — du
-    entscheidest per Haken, wer in die Rotation darf. Kann bei einer
-    langen Liste einige Minuten dauern.</p>
-  <label><span data-i18n="cfg_import_url_label">Playlist-URL</span>
-    <input type="url" id="import-url" placeholder="http://...">
-  </label>
-  <button type="submit" id="btn-import" data-i18n="cfg_import_btn">Sender importieren</button>
-</form>
-<div id="import-progress"></div>
-
-<h2 data-i18n="cfg_stream_heading">🔗 Streaming-Adresse</h2>
-<form id="stream-url-form">
-  <p class="hint" data-i18n-html="cfg_stream_hint">Adresse, die auf der Startseite unter "Streaming via VLC"
-    angezeigt wird (zum Eintragen in einen externen Player). Leer lassen,
-    um sie automatisch aus der Adresse zu bilden, über die die Startseite
-    gerade im Browser aufgerufen wird.</p>
-  <label><span data-i18n="cfg_stream_url_label">Stream-URL</span>
-    <input type="url" id="stream-url-input"
-           placeholder="http://dockfish.icefish-ghost.ts.net:8000/radiosabbelnich.mp3">
-  </label>
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
-
-<h2 data-i18n="cfg_tls_heading">🔒 HTTPS</h2>
-<form id="tls-form">
-  <p class="hint" data-i18n-html="cfg_tls_hint">Verschlüsselt den Zugriff aufs Web-Interface (Player-
-    Seite und diese Config-Seite) per TLS. Braucht ein Zertifikat unter
-    <code>TLS_CERT_FILE</code>/<code>TLS_KEY_FILE</code> in <code>.env</code>
-    (Host-Pfade zu PEM-Dateien, z.B. per <code>tailscale cert</code>
-    erzeugt) — ohne die bleibt der Haken hier wirkungslos, das
-    Web-Interface läuft dann weiter über HTTP. <strong>Wirkt erst nach
-    einem Neustart des Containers</strong> (<code>docker compose up -d
-    --build radiosabbelnich</code>), nicht sofort wie die meisten anderen
-    Einstellungen hier. Der Icecast-Stream selbst bekommt unabhängig davon
-    automatisch einen zusätzlichen HTTPS-Port, sobald dieselben
-    Zertifikate in <code>.env</code> eingetragen sind — dafür gibt es
-    keinen eigenen Schalter.</p>
+<section class="card" id="protect-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_protect_heading">🛡 Hier wird nicht gezappt</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_protect">Bei diesen Interpreten wird nicht automatisch weitergeschaltet.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_protect_hint">Damit nicht gezappt wird, wenn der Moderator meint, in den Song sabbeln zu müssen: Läuft laut Sender gerade einer dieser Interpreten, wird nicht automatisch weitergeschaltet. Der ZAPPEN!-Knopf wirkt immer.</p>
+  </details>
+<form id="protect-form">
   <label class="checkbox">
-    <input type="checkbox" id="tls-enabled"> <span data-i18n="cfg_tls_checkbox_label">HTTPS fürs Web-Interface aktiv</span>
+    <input type="checkbox" id="protect-enabled"> <span data-i18n="cfg_protect_checkbox">Schutzliste aktiv</span>
   </label>
+  <label for="protect-artists" data-i18n="cfg_protect_artists_label">Interpreten, einer pro Zeile</label>
+  <textarea id="protect-artists" rows="5" style="width:100%; box-sizing:border-box"></textarea>
+  <div class="grid2">
+  <label><span data-i18n="cfg_protect_minutes_label">Höchstdauer in Minuten, wenn die Songlänge unbekannt ist</span>
+    <input type="number" id="protect-max-minutes" min="1" max="30" step="1"></label>
+  </div>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
+</section>
 
-<h2 data-i18n="cfg_update_check_heading">🔄 Automatische Update-Prüfung</h2>
-<form id="update-check-form">
-  <p class="hint" data-i18n-html="cfg_update_check_hint">Prüft alle 24h per reinem Lesezugriff
-    gegen GitHub, ob der <code>main</code>-Branch weiter ist als diese
-    Installation. Es gibt für die Docker-Installation aktuell KEIN
-    Image-Registry-Deployment — das Update läuft über
-    <code>./radiosabbelnich.sh update</code> im Repo-Verzeichnis
-    (git pull plus Rebuild in einem Schritt). Kein
-    Auto-Update, keine automatische Installation — bei Verfügbarkeit
-    erscheint nur ein Hinweis oben auf dieser Seite und der Player-Seite.</p>
-  <label class="checkbox">
-    <input type="checkbox" id="update-check-enabled"> <span data-i18n="cfg_update_check_checkbox">Automatisch nach Updates suchen</span>
-  </label>
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
+<section class="card" id="german-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_german_heading">🇩🇪 Deutsche Songs überspringen</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_german">Schaltet bei deutschsprachigen Songs weiter.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_song_auto_language_hint">Prüft jeden noch nicht klassifizierten Song per
+      Whisper und markiert ihn ab der Konfidenz-Schwelle als deutsch. Kostet pro neuem Song etwas CPU, das Modell
+      wird beim ersten Gebrauch heruntergeladen. Manuelle Markierungen gewinnen immer.</p>
+  </details>
+<form id="song-skip-german-form">
+    <label class="checkbox">
+      <input type="checkbox" id="song-skip-german-enabled">
+      <span data-i18n="cfg_song_skip_german_label">Als Deutsch markierte Songs überspringen</span>
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" id="song-auto-language-enabled">
+      <span data-i18n="cfg_song_auto_language_label">Deutschen Gesang automatisch erkennen (Whisper)</span>
+    </label>
+    <div class="grid2">
+    <label><span data-i18n="cfg_song_auto_language_model">Whisper-Modell</span>
+      <select id="song-auto-language-model">
+        <option value="tiny">tiny</option>
+        <option value="base">base</option>
+        <option value="small">small</option>
+      </select>
+    </label>
+    <label><span data-i18n="cfg_song_auto_language_confidence">Konfidenz-Schwelle (0–1)</span>
+      <input type="number" id="song-auto-language-confidence" min="0" max="1" step="0.05">
+    </label>
+    </div>
+    <button type="submit" data-i18n="common_save">Speichern</button>
+  </form>
+</section>
 
-<h2 data-i18n="cfg_language_heading">🌐 Sprache</h2>
-<form id="language-form">
-  <p class="hint" data-i18n-html="cfg_language_hint">Sprache der Web-Oberfläche (Player- und Config-Seite). Wirkt
-    sofort für neue Seitenaufrufe; diese Seite lädt nach dem Speichern
-    automatisch neu. Startwert kommt aus <code>UI_LANGUAGE</code> in
-    <code>.env</code>, danach gewinnt immer die hier gespeicherte
-    Einstellung.</p>
-  <label><span data-i18n="cfg_language_label">Sprache der Oberfläche</span>
-    <select id="language-select">
-%%LANGUAGE_OPTIONS%%
-    </select>
-  </label>
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
-
-<h2 data-i18n="cfg_buffer_heading">⏱ Puffer-Einstellungen</h2>
-<form id="settings-form">
-  <p class="hint" data-i18n-html="cfg_buffer_hint">Die nächsten Sender in Rotationsreihenfolge laufen im
+<section class="card" id="buffer-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_buffer_heading">⏱ Puffer-Einstellungen</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_buffer">Wie viele Sender für flüssige Wechsel vorgehalten werden.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_buffer_hint">Die nächsten Sender in Rotationsreihenfolge laufen im
     Hintergrund mit und halten Audio vor, damit Wechsel flüssig ablaufen.
     Mehr Sekunden/Sender = flüssiger, aber mehr Bandbreite/CPU.</p>
+  </details>
+<form id="settings-form">
+  <div class="grid2">
   <label><span data-i18n="cfg_buffer_seconds_label">Sekunden pro gepuffertem Sender</span>
     <input type="number" id="settings-seconds" min="0" max="60" step="0.5" required>
   </label>
   <label><span data-i18n="cfg_buffer_count_label">Anzahl vorausgepufferter Sender</span>
     <input type="number" id="settings-count" min="0" max="20" step="1" required>
   </label>
+  </div>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
+</section>
+</div>
 
-<h2 data-i18n="cfg_protect_heading">🛡 Hier wird nicht gezappt</h2>
-<form id="protect-form">
-  <p class="hint" data-i18n="cfg_protect_hint">Damit nicht gezappt wird, wenn der Moderator meint, in den Song sabbeln zu müssen: Läuft laut Sender gerade einer dieser Interpreten, wird nicht automatisch weitergeschaltet. Der ZAPPEN!-Knopf wirkt immer.</p>
-  <label class="checkbox">
-    <input type="checkbox" id="protect-enabled"> <span data-i18n="cfg_protect_checkbox">Schutzliste aktiv</span>
-  </label>
-  <label for="protect-artists" data-i18n="cfg_protect_artists_label">Interpreten, einer pro Zeile</label>
-  <textarea id="protect-artists" rows="5" style="width:100%; box-sizing:border-box"></textarea>
-  <label for="protect-max-minutes" data-i18n="cfg_protect_minutes_label">Höchstdauer in Minuten, wenn die Songlänge unbekannt ist</label>
-  <input type="number" id="protect-max-minutes" min="1" max="30" step="1">
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
-
-<h2 data-i18n="cfg_log_heading">📒 Titel-Logbuch</h2>
-<form id="title-log-form">
-  <p class="hint" data-i18n="cfg_log_hint">Notiert, welche Songs auf dem gerade gehörten Sender liefen. Die Daten bleiben auf deinem Server.</p>
-  <label class="checkbox">
-    <input type="checkbox" id="title-log-enabled"> <span data-i18n="cfg_log_checkbox">Logbuch führen</span>
-  </label>
-  <label for="title-log-days" data-i18n="cfg_log_days_label">Aufbewahrung in Tagen</label>
-  <input type="number" id="title-log-days" min="1" max="3650" step="1">
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
-<details id="title-log-details">
-  <summary data-i18n="cfg_log_show">Letzte 100 Einträge anzeigen</summary>
-  <div style="overflow-x:auto"><table style="width:100%; font-size:.85rem"><tbody id="title-log-rows"></tbody></table></div>
-</details>
-
-<h2 data-i18n="cfg_stats_heading">📊 Statistik</h2>
-<form id="stats-form">
-  <p class="hint" data-i18n="cfg_stats_hint">Zeigt auf der Startseite den Knopf 📊 mit Sabbel-Ranking und Top-Songs. Gezählt wird immer, auch wenn die Seite ausgeschaltet ist.</p>
-  <label class="checkbox">
-    <input type="checkbox" id="stats-enabled"> <span data-i18n="cfg_stats_checkbox">Statistik-Seite anzeigen</span>
-  </label>
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
-
-<h2 data-i18n="cfg_si_heading">🏷 Sender-Infos</h2>
-<form id="si-form">
-  <p class="hint" data-i18n="cfg_si_hint">Zeigt in der Senderliste Flagge, Logo, Codec/Bitrate und die Sabbel-Ampel. Beim Einschalten fragt der Server radio-browser.info und die Logo-Adressen ab; der Browser lädt alles nur vom eigenen Server. Werte pro Sender lassen sich unter „Bearbeiten“ von Hand setzen.</p>
-  <label class="checkbox">
-    <input type="checkbox" id="si-enabled"> <span data-i18n="cfg_si_checkbox">Sender-Infos anzeigen</span>
-  </label>
-  <label><span data-i18n="cfg_si_green">Ampel grün bis (Zapps pro Stunde)</span>
-    <input type="number" id="si-green" min="0" max="1000" step="0.1"></label>
-  <label><span data-i18n="cfg_si_red">Ampel rot ab (Zapps pro Stunde)</span>
-    <input type="number" id="si-red" min="0" max="1000" step="0.1"></label>
-  <label><span data-i18n="cfg_si_min_hours">Grau unter (Stunden Daten in 30 Tagen)</span>
-    <input type="number" id="si-min-hours" min="0" max="1000" step="0.5"></label>
-  <button type="submit" data-i18n="common_save">Speichern</button>
-</form>
-
-<h2 data-i18n="cfg_stt_heading">🗣 STT-Sprachfilter</h2>
-<form id="stt-form">
-  <p class="hint" data-i18n-html="cfg_stt_hint">Zusätzliches Signal per Speech-to-Text: erkennt, ob
+<div class="tab-panel" id="tab-sprache" role="tabpanel" hidden>
+<section class="card" id="stt-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_stt_heading">🗣 STT-Sprachfilter</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_stt">Erkennt per Speech-to-Text echte Moderation.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_stt_hint">Zusätzliches Signal per Speech-to-Text: erkennt, ob
     gerade zusammenhängender Text in der jeweils erwarteten Sprache zu hören
     ist (echte Moderation) oder nicht (auch in dieser Sprache gesungene
     Musik zählt dann als "keine Sprache") — ergänzt VAD/Heuristik, die
@@ -3828,6 +3765,8 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     ist leichtgewichtig und Pi-tauglich, <strong>Whisper</strong> genauer,
     aber deutlich ressourcenhungriger. Welche Sprache für welchen Sender
     gilt, wird unten über die Sender-Kategorie festgelegt.</p>
+  </details>
+<form id="stt-form">
   <p id="stt-status-line" class="hint" data-i18n="cfg_stt_status_loading">Lade Status …</p>
   <label class="checkbox">
     <input type="checkbox" id="stt-enabled"> <span data-i18n="cfg_active_label">aktiv</span>
@@ -3838,12 +3777,14 @@ _CONFIG_PAGE_HTML = """<!doctype html>
       <option value="whisper" data-i18n="cfg_stt_engine_whisper_option">Whisper (genauer, ressourcenhungriger)</option>
     </select>
   </label>
+  <div class="grid2">
   <label><span data-i18n="cfg_stt_whisper_size_label">Whisper-Modellgröße</span>
     <input type="text" id="stt-whisper-size" placeholder="tiny">
   </label>
   <label><span data-i18n="cfg_stt_interval_label">Sample-Intervall (Sekunden)</span>
     <input type="number" id="stt-interval" min="2" max="60" step="0.5" required>
   </label>
+  </div>
   <label><span data-i18n="cfg_stt_combine_label">Verknüpfung mit VAD/Heuristik</span>
     <select id="stt-combine">
       <option value="and" data-i18n="cfg_stt_combine_and_option">UND — beide müssen "Sprache" sagen (empfohlen)</option>
@@ -3852,16 +3793,29 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   </label>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
+</section>
 
-<section id="stt-lang-section">
-  <h2 style="margin-top:0" data-i18n="cfg_stt_lang_heading">🌐 STT-Sprachen</h2>
-  <p class="hint" data-i18n-html="cfg_stt_lang_hint">Pro Sprache ein Vosk-Modellpfad (nur bei Engine
+<section class="card" id="stt-lang-section">
+  <div class="card-head">
+    <h2 data-i18n="cfg_stt_lang_heading">🌐 STT-Sprachen</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_stt_lang">Modelle und Schwellen je Sprache.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_stt_lang_hint">Pro Sprache ein Vosk-Modellpfad (nur bei Engine
     "Vosk" relevant, jede Sprache braucht ein eigenes Modell) und eine
     empirisch ermittelte Konfidenz-Schwelle (siehe README). Ein bereits
     vorhandener Sprachcode wird beim erneuten Eintragen aktualisiert statt
     doppelt angelegt.</p>
-  <p class="hint" id="stt-lang-vosk-host-hint"></p>
-  <table id="stt-lang-table">
+    <p class="hint" data-i18n="cfg_stt_lang_download_hint">Lädt ein bekanntes Vosk-Modell automatisch
+    herunter, entpackt es und trägt es hier ein — kein Konsolenzugriff nötig. Die
+    Konfidenz-Schwelle wird mit einem Platzhalter angelegt und sollte danach über die
+    Kalibrierung unten eingemessen werden.</p>
+  </details>
+  <div class="mount-line">
+    <p class="hint" id="stt-lang-vosk-host-hint"></p>
+    <span class="badge restart" data-i18n="cfg_restart_badge" data-i18n-title="cfg_restart_mount_title">Neustart nötig</span>
+  </div>
+  <div class="table-scroll"><table id="stt-lang-table">
     <thead><tr>
       <th data-i18n="cfg_stt_lang_col_code">Sprache</th>
       <th data-i18n="cfg_stt_lang_col_vosk_path">Vosk-Modellpfad</th>
@@ -3870,7 +3824,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
       <th></th>
     </tr></thead>
     <tbody id="stt-lang-tbody"></tbody>
-  </table>
+  </table></div>
   <form id="stt-lang-add-form">
     <div class="fields">
       <input type="text" id="stt-lang-code" data-i18n-placeholder="cfg_stt_lang_code_placeholder" placeholder="z.B. en" required>
@@ -3883,27 +3837,32 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <select id="stt-lang-download-select"></select>
     <button type="button" id="btn-stt-lang-download" data-i18n="cfg_stt_lang_download_btn">⬇️ Herunterladen</button>
   </div>
-  <p class="hint" data-i18n="cfg_stt_lang_download_hint">Lädt ein bekanntes Vosk-Modell automatisch
-    herunter, entpackt es und trägt es hier ein — kein Konsolenzugriff nötig. Die
-    Konfidenz-Schwelle wird mit einem Platzhalter angelegt und sollte danach über die
-    Kalibrierung unten eingemessen werden.</p>
   <div id="stt-lang-download-progress" hidden>
     <div class="bar-track"><div class="bar-fill" id="stt-lang-download-bar"></div></div>
     <p id="stt-lang-download-status-text"></p>
   </div>
 </section>
 
-<section id="stt-cat-lang-section">
-  <h2 style="margin-top:0" data-i18n="cfg_stt_cat_lang_heading">🏷 Kategorie-Sprachen</h2>
-  <p class="hint" data-i18n="cfg_stt_cat_lang_hint">Legt fest, welche der oben konfigurierten Sprachen für
+<section class="card" id="stt-cat-lang-section">
+  <div class="card-head">
+    <h2 data-i18n="cfg_stt_cat_lang_heading">🏷 Kategorie-Sprachen</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_cat_lang">Welche Sprache je Kategorie geprüft wird. Speichert beim Auswählen.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_stt_cat_lang_hint">Legt fest, welche der oben konfigurierten Sprachen für
     Sender welcher Kategorie geprüft wird. Kategorien ohne Auswahl gelten als
     Deutsch.</p>
+  </details>
   <table id="stt-cat-lang-table"><tbody id="stt-cat-lang-tbody"></tbody></table>
 </section>
 
-<section id="stt-calib-section">
-  <h2 style="margin-top:0" data-i18n="cfg_stt_calib_heading">🧪 Schwellwert-Kalibrierung</h2>
-  <p class="hint" data-i18n-html="cfg_stt_calib_hint">Ermittelt einen Vorschlag für
+<section class="card" id="stt-calib-section">
+  <div class="card-head">
+    <h2 data-i18n="cfg_stt_calib_heading">🧪 Schwellwert-Kalibrierung</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_calib">Ermittelt eine passende Konfidenz-Schwelle für eine Sprache.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_stt_calib_hint">Ermittelt einen Vorschlag für
     <code>confidence_threshold</code> einer Sprache, nach derselben Methode wie die
     ursprüngliche Deutsch-Kalibrierung (siehe README): erst ein paar Minuten einen
     Sender mit garantiert echtem Sprachtext dieser Sprache mithören lassen, dann
@@ -3912,6 +3871,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     um. Voraussetzung: STT-Filter und Sabbelfilter oben sind aktiv. Für Vosk muss die
     Sprache mit Modellpfad bereits in "🌐 STT-Sprachen" angelegt sein (bei Whisper
     nicht nötig).</p>
+  </details>
 
   <div id="stt-calib-idle">
     <div class="fields">
@@ -3943,13 +3903,18 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   </div>
 </section>
 
-<section id="night-scan-section">
-  <h2 style="margin-top:0" data-i18n="cfg_night_scan_heading">🌙 Nächtlicher Sender-Scan</h2>
-  <p class="hint" data-i18n-html="cfg_night_scan_hint">Erkennt automatisch per Whisper (kein
+<section class="card" id="night-scan-section">
+  <div class="card-head">
+    <h2 data-i18n="cfg_night_scan_heading">🌙 Nächtlicher Sender-Scan</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_night">Schlägt die Sprache je Sender vor; du bestätigst jeden Vorschlag.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_night_scan_hint">Erkennt automatisch per Whisper (kein
     sprachspezifisches Modell nötig, anders als Vosk oben) die gesprochene Sprache je Sender und
     schlägt sie vor — NIE automatisch scharf geschaltet, jeder Vorschlag muss unten bestätigt
     werden. Läuft am ressourcenschonendsten nachts, wenn das konfigurierte Zeitfenster erreicht
     ist; der "Jetzt scannen"-Knopf funktioniert unabhängig davon jederzeit.</p>
+  </details>
 
   <form id="night-scan-form">
     <label class="checkbox">
@@ -3958,7 +3923,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <label class="checkbox">
       <input type="checkbox" id="night-scan-hours-enabled"> <span data-i18n="cfg_night_scan_hours_enabled_label">nur zu bestimmten Stunden aktiv (automatischer Lauf)</span>
     </label>
-    <div class="hours-row">
+    <div class="grid2">
       <label><span data-i18n="cfg_nb_hour_start_label">von Stunde</span>
         <input type="number" id="night-scan-hour-start" min="0" max="24" step="1">
       </label>
@@ -3966,6 +3931,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
         <input type="number" id="night-scan-hour-end" min="0" max="24" step="1">
       </label>
     </div>
+    <div class="grid2">
     <label><span data-i18n="cfg_night_scan_whisper_size_label">Whisper-Modellgröße</span>
       <input type="text" id="night-scan-whisper-size" placeholder="tiny">
     </label>
@@ -3978,6 +3944,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <label><span data-i18n="cfg_night_scan_concurrency_label">Sender gleichzeitig</span>
       <input type="number" id="night-scan-concurrency" min="1" max="8" step="1" required>
     </label>
+    </div>
     <button type="submit" data-i18n="common_save">Speichern</button>
   </form>
 
@@ -3988,7 +3955,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <p class="hint" id="night-scan-progress-text"></p>
   <p class="hint" id="night-scan-coverage-text"></p>
 
-  <table id="night-scan-suggestions-table">
+  <div class="table-scroll"><table id="night-scan-suggestions-table">
     <thead><tr>
       <th data-i18n="cfg_night_scan_col_station">Sender</th>
       <th data-i18n="cfg_night_scan_col_status">Status</th>
@@ -3996,46 +3963,95 @@ _CONFIG_PAGE_HTML = """<!doctype html>
       <th></th>
     </tr></thead>
     <tbody id="night-scan-suggestions-tbody"></tbody>
-  </table>
+  </table></div>
   <p class="hint empty" id="night-scan-suggestions-empty" data-i18n="cfg_night_scan_no_suggestions">Keine offenen Vorschläge.</p>
 </section>
 
-<section id="fingerprint-section">
-  <h2 style="margin-top:0" data-i18n="cfg_fingerprint_heading">🗑 Fingerprint-Datenbank</h2>
-  <p class="hint" data-i18n-html="cfg_fingerprint_hint">Löscht alle gelernten Jingle-/Werbespot-Clips (nicht
+<section class="card" id="fingerprint-section">
+  <div class="card-head">
+    <h2 data-i18n="cfg_fingerprint_heading">🗑 Fingerprint-Datenbank</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_fingerprint">Gelernte Jingles und Werbespots.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_fingerprint_hint">Löscht alle gelernten Jingle-/Werbespot-Clips (nicht
     die Senderliste). Danach lernt die Erkennung wieder bei Null.</p>
+  </details>
   <button type="button" id="btn-clear-fingerprints" data-i18n="cfg_fingerprint_clear_btn">Clip-DB leeren</button>
 </section>
+</div>
 
-<section id="song-stats-section">
-  <h2 style="margin-top:0" data-i18n="cfg_songstats_heading">🎵 Song-Erkennung – Statistik</h2>
-  <p class="hint" data-i18n="cfg_songstats_hint">Kennzahlen aus den bestehenden Song-Erkennungs-Tabellen, zum
+<div class="tab-panel" id="tab-musik" role="tabpanel" hidden>
+<section class="card" id="player-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_music_library_heading">🎵 Player</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_player">Ordner mit deiner Musiksammlung.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_music_library_hint">Root-Ordner für den Player-Modus (Play/Stop auf der
+    /musik-Seite) — Container-interner Pfad, gemountet über MUSIC_LIBRARY_FOLDER in .env.</p>
+  </details>
+<form id="music-library-form">
+  <label><span data-i18n="cfg_music_library_folder_label">Musik-Ordner (Container-Pfad)</span></label>
+  <div class="folder-picker" id="ml-folder-picker"></div>
+  <div class="mount-line">
+    <p class="hint" id="ml-folder-host"></p>
+    <span class="badge restart" data-i18n="cfg_restart_badge" data-i18n-title="cfg_restart_mount_title">Neustart nötig</span>
+  </div>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+
+<section class="card" id="title-log-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_log_heading">📒 Titel-Logbuch</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_log">Notiert, welche Songs liefen.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_log_hint">Notiert, welche Songs auf dem gerade gehörten Sender liefen. Die Daten bleiben auf deinem Server.</p>
+  </details>
+<form id="title-log-form">
+  <label class="checkbox">
+    <input type="checkbox" id="title-log-enabled"> <span data-i18n="cfg_log_checkbox">Logbuch führen</span>
+  </label>
+  <div class="grid2">
+  <label><span data-i18n="cfg_log_days_label">Aufbewahrung in Tagen</span>
+    <input type="number" id="title-log-days" min="1" max="3650" step="1"></label>
+  </div>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+<details id="title-log-details">
+  <summary data-i18n="cfg_log_show">Letzte 100 Einträge anzeigen</summary>
+  <div style="overflow-x:auto"><table style="width:100%; font-size:.85rem"><tbody id="title-log-rows"></tbody></table></div>
+</details>
+</section>
+
+<section class="card" id="stats-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_stats_heading">📊 Statistik</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_stats">Sabbel-Ranking und Top-Songs auf der Startseite.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_stats_hint">Zeigt auf der Startseite den Knopf 📊 mit Sabbel-Ranking und Top-Songs. Gezählt wird immer, auch wenn die Seite ausgeschaltet ist.</p>
+  </details>
+<form id="stats-form">
+  <label class="checkbox">
+    <input type="checkbox" id="stats-enabled"> <span data-i18n="cfg_stats_checkbox">Statistik-Seite anzeigen</span>
+  </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+
+<section class="card" id="song-stats-section">
+  <div class="card-head">
+    <h2 data-i18n="cfg_songstats_heading">🎵 Song-Erkennung – Statistik</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_songstats">Kennzahlen zum Beobachten und Kalibrieren.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_songstats_hint">Kennzahlen aus den bestehenden Song-Erkennungs-Tabellen, zum
     Beobachten/Kalibrieren -- der Rest dieser Sektion ist rein informativ, bis auf den Schalter unten.</p>
+  </details>
 
-  <form id="song-skip-german-form">
-    <label class="checkbox">
-      <input type="checkbox" id="song-skip-german-enabled">
-      <span data-i18n="cfg_song_skip_german_label">Als Deutsch markierte Songs überspringen</span>
-    </label>
-    <label class="checkbox">
-      <input type="checkbox" id="song-auto-language-enabled">
-      <span data-i18n="cfg_song_auto_language_label">Deutschen Gesang automatisch erkennen (Whisper)</span>
-    </label>
-    <p class="hint" data-i18n="cfg_song_auto_language_hint">Prüft jeden noch nicht klassifizierten Song per
-      Whisper und markiert ihn ab der Konfidenz-Schwelle als deutsch. Kostet pro neuem Song etwas CPU, das Modell
-      wird beim ersten Gebrauch heruntergeladen. Manuelle Markierungen gewinnen immer.</p>
-    <label><span data-i18n="cfg_song_auto_language_model">Whisper-Modell</span>
-      <select id="song-auto-language-model">
-        <option value="tiny">tiny</option>
-        <option value="base">base</option>
-        <option value="small">small</option>
-      </select>
-    </label>
-    <label><span data-i18n="cfg_song_auto_language_confidence">Konfidenz-Schwelle (0–1)</span>
-      <input type="number" id="song-auto-language-confidence" min="0" max="1" step="0.05">
-    </label>
-    <button type="submit" data-i18n="common_save">Speichern</button>
-  </form>
+
 
   <p id="song-stats-disabled" data-i18n="cfg_songstats_disabled" hidden>Song-Erkennung ist deaktiviert -- keine
     Statistik verfügbar.</p>
@@ -4090,11 +4106,111 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <p class="hint" id="song-stats-acoustid-hint"></p>
   </div>
 </section>
+</div>
 
-<section id="resource-section">
-  <h2 style="margin-top:0" data-i18n="cfg_resources_heading">💾 Ressourcen-Verbrauch</h2>
-  <p class="hint" data-i18n="cfg_resources_hint">Aktueller Verbrauch von RadioSabbelNich selbst (nicht des Hosts),
+<div class="tab-panel" id="tab-system" role="tabpanel" hidden>
+<section class="card" id="tls-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_tls_heading">🔒 HTTPS</h2>
+    <span class="badge restart" data-i18n="cfg_restart_badge" data-i18n-title="cfg_restart_badge_title">Neustart nötig</span>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_tls">Verschlüsselter Zugriff aufs Web-Interface.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_tls_hint">Verschlüsselt den Zugriff aufs Web-Interface (Player-
+    Seite und diese Config-Seite) per TLS. Braucht ein Zertifikat unter
+    <code>TLS_CERT_FILE</code>/<code>TLS_KEY_FILE</code> in <code>.env</code>
+    (Host-Pfade zu PEM-Dateien, z.B. per <code>tailscale cert</code>
+    erzeugt) — ohne die bleibt der Haken hier wirkungslos, das
+    Web-Interface läuft dann weiter über HTTP. <strong>Wirkt erst nach
+    einem Neustart des Containers</strong> (<code>docker compose up -d
+    --build radiosabbelnich</code>), nicht sofort wie die meisten anderen
+    Einstellungen hier. Der Icecast-Stream selbst bekommt unabhängig davon
+    automatisch einen zusätzlichen HTTPS-Port, sobald dieselben
+    Zertifikate in <code>.env</code> eingetragen sind — dafür gibt es
+    keinen eigenen Schalter.</p>
+  </details>
+<form id="tls-form">
+  <label class="checkbox">
+    <input type="checkbox" id="tls-enabled"> <span data-i18n="cfg_tls_checkbox_label">HTTPS fürs Web-Interface aktiv</span>
+  </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+
+<section class="card" id="stream-url-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_stream_heading">🔗 Streaming-Adresse</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_stream">Adresse für externe Player wie VLC.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_stream_hint">Adresse, die auf der Startseite unter "Streaming via VLC"
+    angezeigt wird (zum Eintragen in einen externen Player). Leer lassen,
+    um sie automatisch aus der Adresse zu bilden, über die die Startseite
+    gerade im Browser aufgerufen wird.</p>
+  </details>
+<form id="stream-url-form">
+  <label><span data-i18n="cfg_stream_url_label">Stream-URL</span>
+    <input type="url" id="stream-url-input"
+           placeholder="http://dockfish.icefish-ghost.ts.net:8000/radiosabbelnich.mp3">
+  </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+
+<section class="card" id="update-check-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_update_check_heading">🔄 Automatische Update-Prüfung</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_update">Weist auf neue Versionen hin, installiert nichts.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_update_check_hint">Prüft alle 24h per reinem Lesezugriff
+    gegen GitHub, ob der <code>main</code>-Branch weiter ist als diese
+    Installation. Es gibt für die Docker-Installation aktuell KEIN
+    Image-Registry-Deployment — das Update läuft über
+    <code>./radiosabbelnich.sh update</code> im Repo-Verzeichnis
+    (git pull plus Rebuild in einem Schritt). Kein
+    Auto-Update, keine automatische Installation — bei Verfügbarkeit
+    erscheint nur ein Hinweis oben auf dieser Seite und der Player-Seite.</p>
+  </details>
+<form id="update-check-form">
+  <label class="checkbox">
+    <input type="checkbox" id="update-check-enabled"> <span data-i18n="cfg_update_check_checkbox">Automatisch nach Updates suchen</span>
+  </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+
+<section class="card" id="language-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_language_heading">🌐 Sprache</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_language">Sprache der Web-Oberfläche.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_language_hint">Sprache der Web-Oberfläche (Player- und Config-Seite). Wirkt
+    sofort für neue Seitenaufrufe; diese Seite lädt nach dem Speichern
+    automatisch neu. Startwert kommt aus <code>UI_LANGUAGE</code> in
+    <code>.env</code>, danach gewinnt immer die hier gespeicherte
+    Einstellung.</p>
+  </details>
+<form id="language-form">
+  <label><span data-i18n="cfg_language_label">Sprache der Oberfläche</span>
+    <select id="language-select">
+%%LANGUAGE_OPTIONS%%
+    </select>
+  </label>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+
+<section class="card" id="resource-section">
+  <div class="card-head">
+    <h2 data-i18n="cfg_resources_heading">💾 Ressourcen-Verbrauch</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_desc_resources">Verbrauch von RadioSabbelNich selbst.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n="cfg_resources_hint">Aktueller Verbrauch von RadioSabbelNich selbst (nicht des Hosts),
     alle 5 Sekunden aktualisiert.</p>
+  </details>
   <table id="resource-table">
     <tr><td class="label" data-i18n="cfg_resources_ram_total">RAM gesamt</td><td class="value" id="res-ram-total">–</td></tr>
     <tr><td class="label" data-i18n="cfg_resources_ram_breakdown">davon Python / ffmpeg</td><td class="value" id="res-ram-breakdown">–</td></tr>
@@ -4105,6 +4221,46 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <tr><td class="label" data-i18n="cfg_resources_whisper_cache">Whisper-Modell-Cache</td><td class="value" id="res-whisper-cache">–</td></tr>
   </table>
 </section>
+</div>
+
+<dialog id="add-dialog">
+  <div class="card-head">
+    <h2 data-i18n="cfg_add_dialog_heading">Sender hinzufügen</h2>
+    <button type="button" class="icon-btn" id="btn-add-close" data-i18n-title="cfg_close" data-i18n-aria-label="cfg_close">✕</button>
+  </div>
+  <div class="subtabs" role="tablist">
+    <button type="button" role="tab" data-addtab="single" data-i18n="cfg_add_tab_single">Einzeln</button>
+    <button type="button" role="tab" data-addtab="import" data-i18n="cfg_add_tab_import">M3U-Import</button>
+  </div>
+  <div id="addtab-single">
+  <form id="add-form">
+  <input type="text" id="add-name" placeholder="Name" data-i18n-placeholder="cfg_add_name_placeholder" required>
+  <input type="url" id="add-url" placeholder="Stream-URL (https://...)" data-i18n-placeholder="cfg_add_url_placeholder" required>
+  <select id="add-category"></select>
+  <select id="add-language" title="STT-Sprache (Standard: Kategorie)" data-i18n-title="cfg_station_lang_label"></select>
+  <label class="checkbox"><input type="checkbox" id="add-enabled" checked> <span data-i18n="cfg_enabled_label">aktiviert</span></label>
+  <button type="submit" data-i18n="cfg_add_btn">Hinzufügen</button>
+</form>
+  </div>
+  <div id="addtab-import" hidden>
+  <p class="desc" data-i18n="cfg_desc_import">Prüft eine M3U-Playlist und legt neue Sender deaktiviert unter „Unsortiert“ ab.</p>
+  <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
+    <p class="hint" data-i18n-html="cfg_import_hint">Lädt eine M3U-Playlist und hört bei jedem Sender ein
+    paar Sekunden mit: übernommen wird nur, wer dabei durchgehend Audio
+    liefert (nicht bloß beim Verbinden). Neue Sender landen
+    <strong>deaktiviert</strong> in der Kategorie "Unsortiert" — du
+    entscheidest per Haken, wer in die Rotation darf. Kann bei einer
+    langen Liste einige Minuten dauern.</p>
+  </details>
+  <form id="import-form">
+  <label><span data-i18n="cfg_import_url_label">Playlist-URL</span>
+    <input type="url" id="import-url" placeholder="http://...">
+  </label>
+  <button type="submit" id="btn-import" data-i18n="cfg_import_btn">Sender importieren</button>
+</form>
+  <div id="import-progress"></div>
+  </div>
+</dialog>
 
 <div id="msg"></div>
 
@@ -4146,11 +4302,17 @@ let lastStationsData = null;
 // Löschen, "Alle deaktivieren", ...) komplett neu auf; ohne dieses Merken
 // würde <details> dabei jedes Mal wieder zuklappen.
 let unsortedExpanded = false;
+let stationInfos = {};
+const expandedIds = new Set();
 let editingId = null;
 let msgTimer = null;
 
 function showMsg(text, isError) {
   const el = document.getElementById('msg');
+  // Ein modaler Dialog verdeckt alles außerhalb seiner selbst.
+  const dialog = document.getElementById('add-dialog');
+  const host = dialog.open ? dialog : document.body;
+  if (el.parentNode !== host) host.appendChild(el);
   el.textContent = text;
   el.className = isError ? 'error' : 'ok';
   if (msgTimer) clearTimeout(msgTimer);
@@ -4178,6 +4340,13 @@ async function loadStations() {
   } catch (e) {
     showMsg(t('cfg_load_stations_failed', {msg: e.message}), true);
     return;
+  }
+  // Land/Codec/Bitrate liefert nur /api/status, und nur für aktive Sender bei
+  // eingeschalteten Sender-Infos -- ein Fehlschlag lässt die Spalten leer.
+  const status = await api('/api/status').catch(() => null);
+  stationInfos = {};
+  for (const s of (status && status.stations) || []) {
+    if (s.info) stationInfos[s.id] = s.info;
   }
   lastStationsData = data;
   categories = data.categories;
@@ -4210,47 +4379,46 @@ function renderStationsList() {
 
   const container = document.getElementById('categories');
   container.innerHTML = '';
+  const emptyCategories = [];
   for (const cat of categories) {
     const stations = data.stations
       .filter(s => s.category === cat)
       .sort((a, b) => a.name.localeCompare(b.name, LANG));
+    if (stations.length === 0) {
+      emptyCategories.push(cat);
+      continue;
+    }
 
-    const h2 = document.createElement('h2');
-    h2.className = 'category-header';
-    const h2Label = document.createElement('span');
-    h2Label.textContent = cat;
-    h2.appendChild(h2Label);
+    const header = document.createElement(cat === 'Unsortiert' ? 'summary' : 'h3');
+    const label = document.createElement('span');
+    label.textContent = cat;
+    header.appendChild(label);
 
     // "Unsortiert" ist die einzige Kategorie, die typischerweise durch einen
     // Import mit hunderten Sendern gefüllt wird -- hinter <details> versteckt,
     // alle anderen Kategorien bleiben unverändert immer sichtbar.
-    const isUnsorted = cat === 'Unsortiert';
     let parent = container;
-    if (isUnsorted) {
+    if (cat === 'Unsortiert') {
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = stations.length;
+      header.append(' ', badge);
       const details = document.createElement('details');
       details.className = 'category-details';
       details.open = unsortedExpanded;
       details.addEventListener('toggle', () => { unsortedExpanded = details.open; });
-      const summary = document.createElement('summary');
-      summary.appendChild(h2);
-      details.appendChild(summary);
+      details.appendChild(header);
       container.appendChild(details);
       parent = details;
     } else {
-      container.appendChild(h2);
-    }
-
-    if (stations.length === 0) {
-      const p = document.createElement('div');
-      p.className = 'empty';
-      p.textContent = t('cfg_no_stations_in_category');
-      parent.appendChild(p);
-      continue;
+      header.className = 'category-header';
+      container.appendChild(header);
     }
 
     const enabledCount = stations.filter(s => s.enabled).length;
     if (enabledCount > 0) {
       const disableAllBtn = document.createElement('button');
+      disableAllBtn.type = 'button';
       disableAllBtn.className = 'disable-all-btn';
       disableAllBtn.textContent = t('cfg_disable_all_btn');
       disableAllBtn.title = t('cfg_disable_all_title', {count: enabledCount, cat});
@@ -4265,137 +4433,89 @@ function renderStationsList() {
           showMsg(t('common_error', {msg: e.message}), true);
         }
       });
-      h2.appendChild(disableAllBtn);
+      header.append(' ', disableAllBtn);
     }
 
-    const ul = document.createElement('ul');
-    ul.className = 'stations';
-    for (const s of stations) {
-      ul.appendChild(renderStationRow(s));
+    const table = document.createElement('table');
+    table.className = 'station-table';
+    const headRow = table.createTHead().insertRow();
+    for (const [cls, key] of [['col-on', ''], ['col-name', 'cfg_col_name'], ['col-origin', 'cfg_col_origin'],
+                              ['col-format', 'cfg_col_format'], ['col-lang', 'cfg_col_lang'], ['col-actions', '']]) {
+      const th = document.createElement('th');
+      th.className = cls;
+      th.textContent = key ? t(key) : '';
+      headRow.appendChild(th);
     }
-    parent.appendChild(ul);
+    const body = table.createTBody();
+    for (const s of stations) {
+      body.append(...renderStationRows(s));
+    }
+    parent.appendChild(table);
+  }
+  if (emptyCategories.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = t('cfg_empty_categories', {list: emptyCategories.join(', ')});
+    container.appendChild(p);
   }
 }
 
-function renderStationRow(s) {
-  const li = document.createElement('li');
-  if (!s.enabled) li.classList.add('disabled');
+const countryNames = window.Intl && Intl.DisplayNames
+  ? new Intl.DisplayNames([LANG], {type: 'region'}) : null;
+function countryName(code) {
+  try { return (countryNames && countryNames.of(code)) || code; } catch (e) { return code; }
+}
 
-  if (editingId === s.id) {
-    li.classList.add('edit-row');
-
-    const fields = document.createElement('div');
-    fields.className = 'fields';
-
-    const nameInput = document.createElement('input');
-    nameInput.type = 'text';
-    nameInput.value = s.name;
-    nameInput.placeholder = t('cfg_add_name_placeholder');
-
-    const urlInput = document.createElement('input');
-    urlInput.type = 'url';
-    urlInput.value = s.url;
-    urlInput.placeholder = t('cfg_field_url_placeholder');
-
-    const catSelect = document.createElement('select');
-    catSelect.innerHTML = categories.map(c =>
-      `<option value="${esc(c)}"${c === s.category ? ' selected' : ''}>${esc(c)}</option>`).join('');
-
-    // Sprache-Override pro Sender (siehe stations_store.py-Moduldocstring):
-    // Optionen kommen aus lastSttCfg.languages -- ggf. noch nicht geladen
-    // (siehe renderStationsList()-Docstring), dann bleibt nur "Standard".
-    const langCodes = Object.keys((lastSttCfg && lastSttCfg.languages) || {}).sort();
-    const langSelect = document.createElement('select');
-    langSelect.title = t('cfg_station_lang_label');
-    langSelect.innerHTML = ['<option value="">' + esc(t('cfg_station_lang_default')) + '</option>']
-      .concat(langCodes.map(code =>
-        `<option value="${esc(code)}"${code === (s.language || '') ? ' selected' : ''}>${esc(code)}</option>`))
-      .join('');
-
-    fields.appendChild(nameInput);
-    fields.appendChild(urlInput);
-    fields.appendChild(catSelect);
-    fields.appendChild(langSelect);
-
-    // Sender-Infos von Hand: haben Vorrang vor den geholten Werten.
-    const manual = s.info_override || {country: '', state: '', logo_url: ''};
-    const countryInput = document.createElement('input');
-    countryInput.type = 'text';
-    countryInput.maxLength = 2;
-    countryInput.value = manual.country;
-    countryInput.placeholder = t('cfg_si_country_placeholder');
-    const stateSelect = document.createElement('select');
-    stateSelect.title = t('cfg_si_state_label');
-    stateSelect.innerHTML = ['<option value="">' + esc(t('cfg_si_state_label')) + '</option>']
-      .concat(['bw', 'by', 'be', 'bb', 'hb', 'hh', 'he', 'mv', 'ni', 'nw', 'rp', 'sl', 'sn', 'st', 'sh', 'th']
-        .map(c => `<option value="${c}"${c === manual.state ? ' selected' : ''}>${esc(t(`si_state_${c}`))}</option>`))
-      .join('');
-    const logoInput = document.createElement('input');
-    logoInput.type = 'url';
-    logoInput.value = manual.logo_url;
-    logoInput.placeholder = t('cfg_si_logo_placeholder');
-    const refreshBtn = document.createElement('button');
-    refreshBtn.type = 'button';
-    refreshBtn.textContent = t('cfg_si_refresh_btn');
-    refreshBtn.onclick = async () => {
-      try {
-        await api('/api/config/stations/' + encodeURIComponent(s.id) + '/info', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({refresh: true}),
-        });
-        showMsg(t('cfg_si_refresh_started'), false);
-      } catch (e) {
-        showMsg(t('common_error', {msg: e.message}), true);
-      }
-    };
-    fields.appendChild(countryInput);
-    fields.appendChild(stateSelect);
-    fields.appendChild(logoInput);
-    fields.appendChild(refreshBtn);
-    li.appendChild(fields);
-
-    const saveBtn = document.createElement('button');
-    saveBtn.textContent = t('common_save');
-    saveBtn.onclick = async () => {
-      try {
-        await api('/api/config/stations/' + encodeURIComponent(s.id), {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            name: nameInput.value, url: urlInput.value,
-            category: catSelect.value, enabled: s.enabled,
-            language: langSelect.value,
-          }),
-        });
-        await api('/api/config/stations/' + encodeURIComponent(s.id) + '/info', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            country: countryInput.value, state: stateSelect.value, logo_url: logoInput.value,
-          }),
-        });
-        editingId = null;
-        showMsg(t('cfg_saved'), false);
-        loadStations();
-      } catch (e) {
-        showMsg(t('common_error', {msg: e.message}), true);
-      }
-    };
-    li.appendChild(saveBtn);
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.textContent = t('common_cancel');
-    cancelBtn.onclick = () => { editingId = null; loadStations(); };
-    li.appendChild(cancelBtn);
-
-    return li;
+// Von Hand gesetztes Land gilt auch ohne /api/status (deaktivierte Sender).
+function originCell(s) {
+  const td = document.createElement('td');
+  td.className = 'col-origin';
+  const info = stationInfos[s.id] || {};
+  const manual = s.info_override || {};
+  const country = info.country || manual.country || '';
+  const state = info.state || manual.state || '';
+  if (!country) {
+    td.textContent = '–';
+    return td;
   }
+  const flag = (src, label) => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = label;
+    img.title = label;
+    img.onerror = () => img.replaceWith(label);
+    td.appendChild(img);
+  };
+  flag('/flags/' + country.toLowerCase() + '.svg', countryName(country));
+  if (state) {
+    const name = t(`si_state_${state}`);
+    flag('/flags/de-' + state + '.svg', name);
+    const span = document.createElement('span');
+    span.className = 'state-name';
+    span.textContent = name;
+    td.appendChild(span);
+  }
+  return td;
+}
+
+// Liefert die Zeile und, aufgeklappt oder beim Bearbeiten, die Detailzeile.
+function renderStationRows(s) {
+  const row = document.createElement('tr');
+  row.className = 'station-row' + (s.enabled ? '' : ' disabled');
+  const cell = (cls) => {
+    const td = document.createElement('td');
+    td.className = cls;
+    row.appendChild(td);
+    return td;
+  };
+  const info = stationInfos[s.id] || {};
+  const format = [info.codec, info.bitrate ? info.bitrate + ' kbit/s' : ''].filter(Boolean).join(' ');
 
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.checked = s.enabled;
   checkbox.title = t('cfg_enabled_label');
+  checkbox.setAttribute('aria-label', t('cfg_enabled_label') + ': ' + s.name);
   checkbox.onchange = async () => {
     const wanted = checkbox.checked;
     try {
@@ -4410,24 +4530,41 @@ function renderStationRow(s) {
       checkbox.checked = !wanted;
     }
   };
-  li.appendChild(checkbox);
+  cell('col-on').appendChild(checkbox);
 
-  const nameDiv = document.createElement('div');
-  nameDiv.className = 'name';
-  const langBadge = s.language
-    ? `<span class="lang-badge" title="${esc(t('cfg_station_lang_badge_title'))}">${esc(s.language)}</span>`
-    : '';
-  nameDiv.innerHTML = `${esc(s.name)}${langBadge}<span class="url">${esc(s.url)}</span>`;
-  li.appendChild(nameDiv);
+  const nameBtn = document.createElement('button');
+  nameBtn.type = 'button';
+  nameBtn.className = 'name-toggle';
+  nameBtn.textContent = s.name;
+  const nameCell = cell('col-name');
+  nameCell.appendChild(nameBtn);
+  row.appendChild(originCell(s));
+  cell('col-format').textContent = format || '–';
+  const langCell = cell('col-lang');
+  if (s.language) {
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = s.language;
+    badge.title = t('cfg_station_lang_badge_title');
+    langCell.appendChild(badge);
+    const small = badge.cloneNode(true);  // schmale Ansicht: Spalte "Sprache" fehlt dort
+    small.classList.add('name-lang');
+    nameCell.appendChild(small);
+  }
 
-  const editBtn = document.createElement('button');
-  editBtn.textContent = t('common_edit');
-  editBtn.onclick = () => { editingId = s.id; loadStations(); };
-  li.appendChild(editBtn);
-
-  const delBtn = document.createElement('button');
-  delBtn.textContent = t('common_delete');
-  delBtn.onclick = async () => {
+  const actions = cell('col-actions');
+  const iconButton = (icon, key, onclick) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'icon-btn';
+    btn.textContent = icon;
+    btn.title = t(key);
+    btn.setAttribute('aria-label', t(key) + ': ' + s.name);
+    btn.onclick = onclick;
+    actions.appendChild(btn);
+  };
+  iconButton('✎', 'common_edit', () => { editingId = s.id; renderStationsList(); });
+  iconButton('🗑', 'common_delete', async () => {
     if (!confirm(t('cfg_delete_confirm', {name: s.name}))) return;
     try {
       await api('/api/config/stations/' + encodeURIComponent(s.id) + '/delete', {method: 'POST'});
@@ -4436,10 +4573,136 @@ function renderStationRow(s) {
     } catch (e) {
       showMsg(t('common_error', {msg: e.message}), true);
     }
-  };
-  li.appendChild(delBtn);
+  });
 
-  return li;
+  const detail = document.createElement('tr');
+  detail.className = 'station-detail';
+  const detailCell = detail.insertCell();
+  detailCell.colSpan = 6;
+  if (editingId === s.id) {
+    renderEditFields(s, detailCell);
+  } else {
+    const url = document.createElement('div');
+    url.textContent = s.url;
+    const small = document.createElement('div');
+    small.className = 'detail-format';
+    small.textContent = format;
+    detailCell.append(url, small);
+  }
+  const setOpen = (open) => {
+    detail.hidden = !open;
+    nameBtn.setAttribute('aria-expanded', open);
+  };
+  setOpen(editingId === s.id || expandedIds.has(s.id));
+  row.addEventListener('click', (ev) => {
+    if (ev.target.closest('input, .icon-btn') || editingId === s.id) return;
+    if (expandedIds.has(s.id)) expandedIds.delete(s.id); else expandedIds.add(s.id);
+    setOpen(expandedIds.has(s.id));
+  });
+
+  return [row, detail];
+}
+
+function renderEditFields(s, parent) {
+  const fields = document.createElement('div');
+  fields.className = 'edit-fields';
+
+  const nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.value = s.name;
+  nameInput.placeholder = t('cfg_add_name_placeholder');
+
+  const urlInput = document.createElement('input');
+  urlInput.type = 'url';
+  urlInput.value = s.url;
+  urlInput.placeholder = t('cfg_field_url_placeholder');
+
+  const catSelect = document.createElement('select');
+  catSelect.innerHTML = categories.map(c =>
+    `<option value="${esc(c)}"${c === s.category ? ' selected' : ''}>${esc(c)}</option>`).join('');
+
+  // Sprache-Override pro Sender (siehe stations_store.py-Moduldocstring):
+  // Optionen kommen aus lastSttCfg.languages -- ggf. noch nicht geladen
+  // (siehe renderStationsList()-Docstring), dann bleibt nur "Standard".
+  const langCodes = Object.keys((lastSttCfg && lastSttCfg.languages) || {}).sort();
+  const langSelect = document.createElement('select');
+  langSelect.title = t('cfg_station_lang_label');
+  langSelect.innerHTML = ['<option value="">' + esc(t('cfg_station_lang_default')) + '</option>']
+    .concat(langCodes.map(code =>
+      `<option value="${esc(code)}"${code === (s.language || '') ? ' selected' : ''}>${esc(code)}</option>`))
+    .join('');
+
+  fields.append(nameInput, urlInput, catSelect, langSelect);
+
+  // Sender-Infos von Hand: haben Vorrang vor den geholten Werten.
+  const manual = s.info_override || {country: '', state: '', logo_url: ''};
+  const countryInput = document.createElement('input');
+  countryInput.type = 'text';
+  countryInput.maxLength = 2;
+  countryInput.value = manual.country;
+  countryInput.placeholder = t('cfg_si_country_placeholder');
+  const stateSelect = document.createElement('select');
+  stateSelect.title = t('cfg_si_state_label');
+  stateSelect.innerHTML = ['<option value="">' + esc(t('cfg_si_state_label')) + '</option>']
+    .concat(['bw', 'by', 'be', 'bb', 'hb', 'hh', 'he', 'mv', 'ni', 'nw', 'rp', 'sl', 'sn', 'st', 'sh', 'th']
+      .map(c => `<option value="${c}"${c === manual.state ? ' selected' : ''}>${esc(t(`si_state_${c}`))}</option>`))
+    .join('');
+  const logoInput = document.createElement('input');
+  logoInput.type = 'url';
+  logoInput.value = manual.logo_url;
+  logoInput.placeholder = t('cfg_si_logo_placeholder');
+  const refreshBtn = document.createElement('button');
+  refreshBtn.type = 'button';
+  refreshBtn.textContent = t('cfg_si_refresh_btn');
+  refreshBtn.onclick = async () => {
+    try {
+      await api('/api/config/stations/' + encodeURIComponent(s.id) + '/info', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({refresh: true}),
+      });
+      showMsg(t('cfg_si_refresh_started'), false);
+    } catch (e) {
+      showMsg(t('common_error', {msg: e.message}), true);
+    }
+  };
+  fields.append(countryInput, stateSelect, logoInput, refreshBtn);
+  parent.appendChild(fields);
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.textContent = t('common_save');
+  saveBtn.onclick = async () => {
+    try {
+      await api('/api/config/stations/' + encodeURIComponent(s.id), {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: nameInput.value, url: urlInput.value,
+          category: catSelect.value, enabled: s.enabled,
+          language: langSelect.value,
+        }),
+      });
+      await api('/api/config/stations/' + encodeURIComponent(s.id) + '/info', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          country: countryInput.value, state: stateSelect.value, logo_url: logoInput.value,
+        }),
+      });
+      editingId = null;
+      showMsg(t('cfg_saved'), false);
+      loadStations();
+    } catch (e) {
+      showMsg(t('common_error', {msg: e.message}), true);
+    }
+  };
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.textContent = t('common_cancel');
+  cancelBtn.onclick = () => { editingId = null; renderStationsList(); };
+  parent.append(saveBtn, ' ', cancelBtn);
 }
 
 document.getElementById('add-form').addEventListener('submit', async (ev) => {
@@ -5074,6 +5337,7 @@ document.getElementById('si-form').addEventListener('submit', async (ev) => {
       }),
     });
     showMsg(t('cfg_saved'), false);
+    loadStations();
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -5280,6 +5544,11 @@ async function browseFolder(target, relPath, els, updateSelection) {
 }
 
 function initFolderBrowser(target, prefix) {
+  document.getElementById(prefix + '-folder-picker').innerHTML =
+    `<p class="hint" id="${prefix}-folder-selected"></p>` +
+    `<div class="folder-browser"><div class="folder-browser-breadcrumb" id="${prefix}-folder-breadcrumb"></div>` +
+    `<div class="folder-browser-list" id="${prefix}-folder-list"></div></div>` +
+    `<input type="hidden" id="${prefix}-folder-value">`;
   const els = {
     breadcrumb: document.getElementById(prefix + '-folder-breadcrumb'),
     list: document.getElementById(prefix + '-folder-list'),
@@ -5323,6 +5592,8 @@ let importPolling = null;
 
 function setImportProgress(text) {
   document.getElementById('import-progress').textContent = text;
+  // Auch in der Senderliste, damit ein Import bei geschlossenem Dialog sichtbar bleibt.
+  document.getElementById('import-progress-list').textContent = text;
 }
 
 async function pollImportStatus() {
@@ -5720,6 +5991,44 @@ document.getElementById('btn-stt-calib-apply').addEventListener('click', async (
     showMsg(t('common_error', {msg: e.message}), true);
   }
 });
+
+// Reiter. Der Hash wird mit replaceState gesetzt: die Seite läuft auch als
+// Fenster über dem Player, dessen "zurück" history.back() benutzt -- jeder
+// zusätzliche Verlaufseintrag würde nur den Reiter statt des Fensters schließen.
+const TABS = Array.from(document.querySelectorAll('.tabs [data-tab]'), (b) => b.dataset.tab);
+function showTab(name) {
+  if (!TABS.includes(name)) name = TABS[0];
+  for (const tab of TABS) {
+    const button = document.querySelector(`.tabs [data-tab="${tab}"]`);
+    button.setAttribute('aria-selected', tab === name);
+    document.getElementById('tab-' + tab).hidden = tab !== name;
+    if (tab === name) button.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  }
+}
+document.querySelectorAll('.tabs [data-tab]').forEach((button) => button.addEventListener('click', () => {
+  history.replaceState(history.state, '', '#' + button.dataset.tab);
+  showTab(button.dataset.tab);
+  window.scrollTo(0, 0);
+}));
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
+
+// Dialog "Sender hinzufügen"
+const addDialog = document.getElementById('add-dialog');
+function showAddTab(name) {
+  document.querySelectorAll('[data-addtab]').forEach((button) => {
+    button.setAttribute('aria-selected', button.dataset.addtab === name);
+    document.getElementById('addtab-' + button.dataset.addtab).hidden = button.dataset.addtab !== name;
+  });
+}
+document.querySelectorAll('[data-addtab]').forEach((button) =>
+  button.addEventListener('click', () => showAddTab(button.dataset.addtab)));
+document.getElementById('btn-add-open').addEventListener('click', () => {
+  showAddTab(importPolling ? 'import' : 'single');
+  addDialog.showModal();
+});
+document.getElementById('btn-add-close').addEventListener('click', () => addDialog.close());
+addDialog.addEventListener('close', () => document.body.appendChild(document.getElementById('msg')));
 
 loadStations();
 loadSettings();

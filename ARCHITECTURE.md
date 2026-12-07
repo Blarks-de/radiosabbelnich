@@ -24,6 +24,7 @@
 - [Musik-Library-Baukasten](#musik-library-baukasten)
 - [STT-Sprachfilter (stt_filter.py)](#stt-sprachfilter-stt_filterpy)
 - [Nächtlicher Sender-Scan (night_scan.py)](#nächtlicher-sender-scan-night_scanpy)
+- [Config-Seite](#config-seite)
 - [Mehrsprachiges Web-Interface (i18n.py)](#mehrsprachiges-web-interface-i18npy)
 - [Automatische Update-Prüfung (update_check.py)](#automatische-update-prüfung-update_checkpy)
 - [Docker: Host- vs. Container-Layout](#docker-host--vs-container-layout)
@@ -1754,6 +1755,33 @@ Sendern nahtlos zu deaktivierten (per Log/Status-Polling live
 mitverfolgt), ein per Stop-Knopf abgebrochener Lauf hinterließ konsistent
 sowohl Vorschläge als auch `scanned_at`-Einträge für alle bis dahin
 geprüften Sender (aktiv UND deaktiviert).
+
+## Config-Seite
+
+Ein Template (`_CONFIG_PAGE_HTML` in `webui.py`), kein Framework. Alle
+Abschnitte liegen gleichzeitig im DOM; die Reiter blenden nur um, damit
+Laden, Pollen und Speichern unabhängig vom sichtbaren Reiter laufen.
+
+```mermaid
+flowchart LR
+  H[URL-Hash] --> T[showTab]
+  T --> S[#sender: Senderliste, Sender-Infos]
+  T --> P[#pausen: Nachrichten-Pause, Schutzliste, Deutsch-Skip, Puffer]
+  T --> R[#sprache: STT, Sprachen, Kalibrierung, Nachtscan, Fingerprint-DB]
+  T --> M[#musik: Player, Logbuch, Statistik, Song-Kennzahlen]
+  T --> Y[#system: HTTPS, Stream-Adresse, Update, Sprache, Ressourcen]
+```
+
+- Der Hash wird mit `history.replaceState` gesetzt, nicht über
+  `location.hash`: die Seite läuft auch als Fenster (iframe) über dem
+  Player, dessen "zurück" `history.back()` benutzt. Jeder zusätzliche
+  Verlaufseintrag schlösse nur den Reiter statt des Fensters.
+- Die Meldung (`#msg`) ist fest am unteren Rand. Ist der Dialog "Sender
+  hinzufügen" offen, wird sie in ihn umgehängt, weil ein modaler Dialog
+  alles außerhalb verdeckt.
+- Herkunft und Codec der Senderliste kommen aus dem Feld `info` von
+  `/api/status` (nur aktive Sender, nur bei eingeschalteten Sender-Infos).
+  `/api/config/stations` liefert nur die von Hand gesetzten Werte.
 
 ## Mehrsprachiges Web-Interface (i18n.py)
 

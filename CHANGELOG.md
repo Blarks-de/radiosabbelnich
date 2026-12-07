@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.19.0: Config-Seite in Reitern, Senderliste als kompakte Tabelle.
 - v1.18.2: Projektlinks unter „Läuft gerade“.
 - v1.18.1: Senderlogo bei „Läuft gerade“ größer, rechts oben.
 - v1.18.0: Sender-Infos in der Senderliste (Flagge, Logo, Codec/Bitrate, Ampel; Standard aus).
@@ -54,6 +55,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-07
 
+- v1.19.0: Config-Seite in fünf Reiter und einheitliche Karten aufgeteilt; Senderliste als Tabelle;
+  Hinzufügen und M3U-Import in einem Fenster.
 - v1.18.2: Links zu radiosabbelnich.de, GitHub und Changelog unter „Läuft gerade“.
 - v1.18.1: Senderlogo bei „Läuft gerade“ rechts oben und größer (104 px, auf dem Handy 72 px).
 - v1.18.0: Sender-Infos in der Senderliste und bei „Läuft gerade“ (Standard aus): Flagge, bei DE Bundesland mit Flagge, Logo, Codec/Bitrate, Sabbel-Ampel.
