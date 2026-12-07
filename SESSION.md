@@ -11140,3 +11140,9 @@ Ausfall eines echten Streams.
 **Bewusst NICHT gemacht:** „(Sprache)“ je Zeile (Puffer werden erst beim
 Umschalten klassifiziert). Android: App nutzt die Server-API nicht; Idee für
 später: einklappbarer Bereich, standardmäßig zu.
+
+## 2026-12-07 — v1.21.0 deployt
+
+Auf Wunsch zum Handytest, Sicherung in `___Backup/radiosabbelnich/vor-v1.21.0/`.
+Nach dem Start: v1.21.0, 5 Zeilen im Kasten (3 mit Titel nach rund 100 s), kein
+Neustart, keine Fehler im Startlog.
