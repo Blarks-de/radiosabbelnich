@@ -121,6 +121,9 @@ _BASE_STRINGS = {
     'cfg_weight_less': 'Less often',
     'cfg_weight_more': 'More often',
     'idx_weight_title': 'Weight {weight}: comes up more often',
+    'idx_buffered_heading': 'Buffering in parallel',
+    'idx_buffered_back_title': 'Previously played station',
+    'idx_buffered_gone': '{name} is not delivering right now, keeping the current station.',
 
     # ---- Player-Seite (Startseite) ----
     'idx_prev_title': 'Previous station',

@@ -251,6 +251,29 @@ Drei harte Regeln bei `PrebufferedSource`:
 3. **Audio verlässt den Prozess ausschließlich über `write_audio()`**
    (siehe Audio-Pfad oben).
 
+**Kasten "Parallel gepuffert".** `buffered_rows()` liest nur: Titel kommen aus
+`source.song` der Puffer, die ihren Stream ohnehin selbst lesen (liest ffmpeg
+direkt, bleibt die Zeile ohne Titel). Der Hauptloop legt die Zeilen als Feld
+`buffered` in `/api/status` ab, mit Versionssprung nur bei Änderung, also über
+den vorhandenen Long-Poll. Nach einem manuellen Wechsel werden sie **vor**
+`sync_prebuffer()` veröffentlicht, weil dessen `stop()`-Aufrufe Sekunden
+dauern können; neue Plätze stehen so lange ohne Titel da.
+
+**Verlassener Sender.** Nach einem manuellen Wechsel beendet
+`switch_to_station(keep=…)` die alte Quelle nicht, sondern übergibt sie samt
+Playout-Deque (`take_over()`) an eine `PrebufferedSource`: keine neue
+Verbindung, und der Rücksprung setzt beim noch nicht gehörten Audio an. Sie
+belegt den ersten der `prebuffer_count` Plätze (`prebuffer_targets(keep_id=…)`),
+`do_switch()` bleibt beim Fahrplan, und der Platz verfällt beim nächsten
+Wechsel. Nicht nach automatischen Wechseln (dort wurde geredet), nicht aus der
+Pausen-MP3 und nicht bei hängender Quelle.
+
+**Klick auf eine Zeile** (`/api/switch` mit `"from": "buffer"`): Ist die Quelle
+tot, auch wenn `sync_prebuffer()` sie erst im selben Durchlauf aussortiert hat,
+wird **nicht** frisch verbunden; `switch_error` meldet es. Der Klick auf die
+Senderliste verbindet dagegen wie bisher neu. Kein manueller Wechsel zählt als
+Zapp.
+
 `sync_prebuffer()` startet gestorbene Puffer **nicht** selbst neu, sondern
 gibt deren IDs zurück; der Hauptloop sperrt sie (siehe Watchdog) — sonst
 gäbe es bei einer dauerhaft toten URL einen ffmpeg-Spawn pro Sekunde.

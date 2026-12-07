@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.20.0%20%C2%B7%202026-12-07%2015:01%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.21.0%20%C2%B7%202026-12-07%2015:40%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,8 +19,9 @@
 
 ## Neu
 
-**v1.20.0 (07.12.2026):** Sender-Gewichtung: Lieblingssender kommen häufiger dran; "Zurück"
-nimmt den zuletzt gehörten Sender.
+**v1.21.0 (07.12.2026):** "Parallel gepuffert" auf der Startseite: zeigt, was auf den
+vorgepufferten Sendern läuft, ein Tipp schaltet direkt dorthin.
+Seit v1.20.0: Sender-Gewichtung, "Zurück" nimmt den zuletzt gehörten Sender.
 Seit v1.19.0: Config-Seite in fünf Reitern.
 Seit v1.18.0: Sender-Infos in der Senderliste (Config-Seite, Standard: aus).
 Seit v1.17.0 außerdem die Statistik-Seite 📊. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
@@ -1158,6 +1159,17 @@ Chrome/Android: Seite öffnen → Menü (⋮) → "Zum Startbildschirm hinzufüg
 (bzw. Chrome zeigt das oft von selbst als Vorschlag an). Die installierte
 App läuft dann im eigenen Fenster ohne Adressleiste (`display: standalone`).
 
+Unter "Läuft gerade" und den Projektlinks steht der Kasten **"Parallel
+gepuffert"**: bis zu fünf Zeilen "Sender: Interpret - Titel" für die Sender,
+die gerade vorgepuffert werden (Anzahl siehe `/config`; bei 0 fehlt der
+Kasten). "–" heißt, dass der Sender gerade keinen Titel meldet. Ein Tipp auf
+eine Zeile schaltet direkt dorthin, aus dem Puffer und damit ohne
+Neuverbinden; wie bei jedem Wechsel aus dem Puffer liegt der Ton um die
+Pufferlänge hinter live. Nach jedem manuellen Wechsel bleibt der verlassene
+Sender als erste Zeile (↩) auf einem der Pufferplätze, bis zum nächsten
+Wechsel. Liefert der angetippte Sender nichts mehr, bleibt der laufende und
+es erscheint eine Meldung.
+
 Auf der installierten/mobilen Ansicht gibt es zwei große Buttons
 "⏮ Zurück"/"Weiter ⏭": "Zurück" führt zum zuletzt gehörten Sender
 (direkt nach dem Start zum alphabetischen Vorgänger), "Weiter" zum
@@ -1678,7 +1690,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.20.0%20%C2%B7%202026-12-07%2015:01%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.21.0%20%C2%B7%202026-12-07%2015:40%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1690,8 +1702,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.20.0 (2026-12-07):** Station weighting: favourite stations come up more often; "Back"
-returns to the station heard last.
+**v1.21.0 (2026-12-07):** "Buffering in parallel" on the start page: shows what is playing
+on the prebuffered stations, one tap switches there.
+Since v1.20.0: station weighting, "Back" returns to the station heard last.
 Since v1.19.0: config page in five tabs.
 Since v1.18.0: station info in the station list (config page, default: off).
 Since v1.17.0 also the statistics page 📊. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
@@ -2719,6 +2732,16 @@ your phone on your own Wi-Fi, so "zapping" doesn't need a browser tab first. On 
 Android: open the page → menu (⋮) → "Add to home screen" (Chrome often
 suggests this on its own). The installed app then runs in its own
 window without an address bar (`display: standalone`).
+
+Below "now playing" and the project links is the **"Buffering in parallel"**
+box: up to five lines "station: artist - title" for the stations currently
+prebuffered (number set on `/config`; with 0 there is no box). "–" means the
+station reports no title right now. Tapping a line switches straight there,
+from the buffer and therefore without reconnecting; as with every switch from
+the buffer, the audio lags live by the buffer length. After every manual
+switch the station you left stays as the first line (↩) in one of the buffer
+slots until the next switch. If the tapped station no longer delivers, the
+current one keeps playing and a message appears.
 
 On the installed/mobile view there are two large buttons "⏮ Back"/
 "Next ⏭": "Back" returns to the station heard last (right after start

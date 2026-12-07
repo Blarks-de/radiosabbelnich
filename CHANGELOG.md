@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.21.0: „Parallel gepuffert“ auf der Startseite, antippbar; verlassener Sender bleibt gepuffert.
 - v1.20.0: Sender-Gewichtung 0–9; „Zurück“ nach Wiedergabe-Historie.
 - v1.19.0: Config-Seite in Reitern, Senderliste als kompakte Tabelle.
 - v1.18.2: Projektlinks unter „Läuft gerade“.
@@ -56,6 +57,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-07
 
+- v1.21.0: Kasten „Parallel gepuffert“ auf der Startseite (Sender und Titel, Tipp schaltet um); nach manuellem Wechsel bleibt der verlassene Sender gepuffert.
 - v1.20.0: Sender-Gewichtung 0–9 (Senderliste: − / +, Bearbeiten; ★ auf der Startseite), fester Fahrplan statt
   alphabetischer Rotation; bei lauter 0 unverändert.
 - v1.20.0: „Zurück“ führt zum zuletzt gehörten Sender statt zum alphabetischen Vorgänger.

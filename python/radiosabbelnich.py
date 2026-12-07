@@ -70,6 +70,7 @@ import stats
 import stt_filter
 import webui
 from ad_skip_prebuffer import AdSkipPrebuffer
+import rotation
 from speech_detector import SpeechDetector
 from stream_source import StreamSource, STREAM_READ_TIMEOUT
 
@@ -339,6 +340,19 @@ class PrebufferedSource:
 
     def start(self):
         self.source.start(self.url)
+        self._start_reader()
+
+    def take_over(self, source: StreamSource, windows: list):
+        """Führt eine laufende Quelle als Puffer weiter (der gerade verlassene
+        Sender nach einem manuellen Wechsel). `windows` ist seine Playout-Deque,
+        also genau das noch nicht gehörte Audio."""
+        self.source = source
+        for mono, stereo in windows:
+            self._mono_windows.append(mono)
+            self._stereo_windows.append(stereo)
+        self._start_reader()
+
+    def _start_reader(self):
         self.dead = False
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._run, daemon=True,
@@ -373,6 +387,10 @@ class PrebufferedSource:
                 log.warning("⚠ Puffer-Thread für %s reagiert nicht — Quelle wird verworfen.",
                             self.url)
             self._thread = None
+
+    def halt(self):
+        """Reader anhalten; erst danach ist `dead` verlässlich."""
+        self._join()
 
     def promote(self):
         """Stoppt den Hintergrund-Thread und gibt (windows, source) zurück:
@@ -520,15 +538,41 @@ def sync_prebuffer(prebuffer: dict, wanted: list, sample_rate: int,
     return died
 
 
-def prebuffer_targets(state, current_id: str, dead_until: dict) -> list:
+def prebuffer_targets(state, current_id: str, dead_until: dict, keep_id=None) -> list:
     """Die nächsten `prebuffer_count` Sender des Fahrplans, ohne gesperrte —
     in der Reihenfolge, in der do_switch() sie durchprobiert."""
     by_id = {s["id"]: s for s in state.active_stations}
     now = time.time()
     dead = {sid for sid, until in dead_until.items() if until > now}
     state.rotation.sync(current_id)
-    return [by_id[sid] for sid in state.rotation.upcoming(current_id, state.prebuffer_count, dead)
-            if sid in by_id]
+    ids = state.rotation.upcoming(current_id, state.prebuffer_count, dead)
+    # Der zuletzt von Hand verlassene Sender belegt den ersten der Plätze;
+    # die Zapp-Reihenfolge (do_switch) ändert das nicht.
+    if keep_id in by_id and keep_id != current_id and keep_id not in dead and state.prebuffer_count > 0:
+        ids = ([keep_id] + [i for i in ids if i != keep_id])[:state.prebuffer_count]
+    return [by_id[sid] for sid in ids if sid in by_id]
+
+
+BUFFERED_ROWS = 5  # Zeilen im Kasten "Parallel gepuffert"
+
+
+def buffered_rows(targets: list, prebuffer: dict, keep_id, now: float) -> list:
+    """Anzeigezeilen der gepufferten Sender, nur lesend. Geplante, noch nicht
+    gestartete Puffer stehen ohne Titel da, tote gar nicht."""
+    rows = []
+    for station in targets:
+        pb = prebuffer.get(station["id"])
+        if pb is not None and pb.dead:
+            continue
+        song = pb.source.song if pb is not None else None
+        rows.append({
+            "id": station["id"],
+            "name": station["name"],
+            "title": song.text if song and song.is_running(now) else None,
+            "weight": rotation.weight_of(station),
+            "back": station["id"] == keep_id,
+        })
+    return rows[:BUFFERED_ROWS]
 
 
 # ----------------------------------------------------------------------
@@ -894,7 +938,14 @@ def main():
         _, stereo = source.read_window(seconds)
         write_audio(stereo)
 
-    def switch_to_station(station: dict) -> str:
+    kept = None  # (verlassener Sender, laufender Sender) nach manuellem Wechsel
+
+    def publish_buffered(targets: list):
+        now = time.time()
+        state.set_buffered(buffered_rows(targets, prebuffer, kept and kept[0], now),
+                           {sid for sid, until in dead_until.items() if until > now})
+
+    def switch_to_station(station: dict, keep: dict | None = None) -> str:
         """Wechselt auf `station` — nutzt einen laufenden Hintergrund-
         Puffer falls vorhanden (sofortiger, nahtloser Übergang MIT vollem
         Playout-Delay: die Fenster-Liste des Kandidaten wird komplett als
@@ -920,6 +971,12 @@ def main():
         detector.reset()
         if song_recognizer:
             song_recognizer.reset()  # gleicher Grund, siehe song_fingerprint.SongRecognizer.reset()
+        if keep is not None:
+            # Alte Quelle nicht beenden, sondern als Puffer weiterlesen.
+            old = PrebufferedSource(SAMPLE_RATE, keep["url"], state.prebuffer_seconds, name=keep["id"])
+            old.take_over(source, list(playout))
+            prebuffer[keep["id"]] = old
+            source = StreamSource(SAMPLE_RATE)
         pb = prebuffer.pop(station["id"], None)
         if pb is not None:
             windows, adopted_source = pb.promote()
@@ -1596,8 +1653,10 @@ def main():
             # Als tot markierte Sender werden gar nicht erst gepuffert.
             active_now = state.active_stations
             state.note_listened(current["id"])
-            died = sync_prebuffer(prebuffer, prebuffer_targets(state, current["id"], dead_until),
-                                   SAMPLE_RATE, state.prebuffer_seconds)
+            if kept and kept[1] != current["id"]:
+                kept = None  # nach dem nächsten Wechsel verfällt der Platz
+            targets = prebuffer_targets(state, current["id"], dead_until, kept and kept[0])
+            died = sync_prebuffer(prebuffer, targets, SAMPLE_RATE, state.prebuffer_seconds)
             for sid in died:
                 # Schon im Hintergrund gestorben, bevor überhaupt jemand
                 # dorthin schalten wollte -> gar nicht erst als Kandidat
@@ -1606,6 +1665,7 @@ def main():
                 name = next((s["name"] for s in active_now if s["id"] == sid), sid)
                 log.warning("⚠ Hintergrund-Puffer von '%s' liefert nichts — für %.0f Min. "
                             "aus der Rotation.", name, STATION_DEAD_COOLDOWN / 60)
+            publish_buffered([s for s in targets if s["id"] not in died])
 
             if state.pop_reload_request():
                 # Sender oder Puffer-Einstellungen wurden über die
@@ -1707,12 +1767,37 @@ def main():
                     log.warning("⚠ Manueller Switch auf unbekannten/inaktiven Sender "
                                 "ignoriert: %s", manual_id)
                     continue
+                if state.pop_buffer_click() == manual_id:
+                    # Klick auf eine Pufferzeile: ist die Quelle inzwischen
+                    # tot, bleibt der laufende Sender (kein Neuverbinden).
+                    pb = prebuffer.get(manual_id)
+                    if pb is not None:
+                        pb.halt()
+                        if pb.dead:
+                            prebuffer.pop(manual_id).stop()
+                            dead_until[manual_id] = time.time() + STATION_DEAD_COOLDOWN
+                    # auch der Fall, dass sync_prebuffer() ihn eben erst aussortiert hat
+                    if dead_until.get(manual_id, 0.0) > time.time():
+                        log.warning("⚠ '%s' liefert im Puffer nichts mehr — bleibe bei %s.",
+                                    station["name"], current["name"])
+                        state.set_switch_error(station)
+                        continue
+                # Den verlassenen Sender weiterpuffern -- nur, wenn er wirklich
+                # lief (nicht die Pausen-MP3, nicht hängend, noch aktiv).
+                keep = None
+                if (not news_break_active and not stream_failures and state.prebuffer_count > 0
+                        and any(s["id"] == current["id"] for s in state.active_stations)):
+                    keep = current
                 note_news_break_interrupted()
                 current = station
                 # Ausdrücklicher Nutzerwunsch: eine alte Tot-Markierung darf
                 # dem nicht im Weg stehen (der Sender kann längst wieder da sein).
                 dead_until.pop(current["id"], None)
-                used_buffer = switch_to_station(current)
+                used_buffer = switch_to_station(current, keep)
+                kept = (keep["id"], current["id"]) if keep else None
+                # Kasten sofort umstellen, nicht erst nach dem Umbau der Puffer.
+                publish_buffered(prebuffer_targets(state, current["id"], dead_until,
+                                                   kept and kept[0]))
                 state.set_current(current["id"])
                 log.info("🎛  Manuell umgeschaltet auf: %s%s", current["name"],
                          " (aus Puffer)" if used_buffer.startswith("prebuffered") else "")

@@ -11112,3 +11112,31 @@ Handy; nicht deployt.
 
 **Android**: Die App führt eine eigene Senderliste und liest die Server-API
 nicht; das Gewicht kommt dort nicht an. Nicht umgebaut.
+
+## 2026-12-07 — v1.20.0 deployt
+
+Auf Wunsch zum Handytest. Vorher gesichert nach
+`___Backup/radiosabbelnich/vor-v1.20.0/` (Senderliste, Einstellungen, Logbuch).
+Nach dem Start: v1.20.0, 21 aktive Sender, alle Gewicht 0, 359 Einträge mit
+`weight`, 5 Puffer, keine Tracebacks im Startlog.
+
+## 2026-12-07 — v1.21.0: Kasten „Parallel gepuffert“
+
+**Auslöser:** Man soll sehen, welche Sender parallel gepuffert werden, und sie
+antippen können.
+
+**Umsetzung:** neues Feld `buffered` in `/api/status` (kein eigener Endpunkt,
+läuft über den vorhandenen Long-Poll), `/api/switch` mit `"from": "buffer"`,
+verlassener Sender bleibt nach manuellem Wechsel als Puffer (`take_over()`).
+Details in `ARCHITECTURE.md`, Abschnitt „Prebuffering + Playout-Delay“.
+
+**Verifiziert:** 97 Tests im Container grün (neu im echten Hauptloop: 0/1/5/7
+Pufferplätze, Klick ohne Zapp und ohne neue Verbindung, Sender stirbt zwischen
+Anzeige und Klick). Echtes Programm mit 6 Streams auf eigenem Testmount:
+Wechsel aus dem Puffer nach 0,79 s bzw. 0,32 s. Browser 900 und 360 px: Zeilen
+44 px hoch, kein Querscrollen, keine JS-Fehler. Nicht geprüft: echtes Handy,
+Ausfall eines echten Streams.
+
+**Bewusst NICHT gemacht:** „(Sprache)“ je Zeile (Puffer werden erst beim
+Umschalten klassifiziert). Android: App nutzt die Server-API nicht; Idee für
+später: einklappbarer Bereich, standardmäßig zu.

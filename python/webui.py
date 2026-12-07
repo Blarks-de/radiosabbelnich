@@ -197,6 +197,10 @@ class SwitcherState:
         self._active_stations = []
         self._current_id = None
         self._manual_request = None
+        self._buffered = []
+        self._dead_ids = set()
+        self._buffer_click = None
+        self._switch_error = None
         self._reload_requested = False
         self._skip_requested = False
         self._news_break_skip_requested = False
@@ -478,6 +482,45 @@ class SwitcherState:
     def news_break_tags(self):
         with self._lock:
             return self._news_break_tags
+
+    def set_buffered(self, rows: list, dead_ids: set):
+        """Vom Hauptloop: Zeilen für "Parallel gepuffert" und die gerade
+        gesperrten Sender."""
+        with self._lock:
+            self._dead_ids = dead_ids
+            if rows != self._buffered:
+                self._buffered = rows
+                self._version += 1
+                self._version_cond.notify_all()
+
+    def buffered(self) -> list:
+        with self._lock:
+            return list(self._buffered)
+
+    def is_dead(self, station_id) -> bool:
+        with self._lock:
+            return station_id in self._dead_ids
+
+    def mark_buffer_click(self, station_id):
+        """Kam der letzte Wechselwunsch aus dem Puffer-Kasten? Sonst None."""
+        with self._lock:
+            self._buffer_click = station_id
+
+    def pop_buffer_click(self):
+        with self._lock:
+            clicked, self._buffer_click = self._buffer_click, None
+            return clicked
+
+    def set_switch_error(self, station: dict):
+        with self._lock:
+            self._switch_error = {"id": station["id"], "name": station["name"], "ts": time.time()}
+            self._version += 1
+            self._version_cond.notify_all()
+
+    def switch_error(self):
+        with self._lock:
+            error = self._switch_error
+        return error if error and time.time() - error["ts"] < SWITCH_ERROR_TTL else None
 
     def request_switch(self, station_id):
         with self._lock:
@@ -1410,6 +1453,8 @@ _STATUS_WAIT_TIMEOUT = 25.0
 # werden, ist ein Fingerprint-Ereignis ein einmaliger Zeitpunkt, kein
 # Dauerwert).
 FP_ACTIVITY_TTL = 5.0
+# So lange meldet /api/status einen gescheiterten Klick auf eine Pufferzeile.
+SWITCH_ERROR_TTL = 10.0
 
 
 def _fresh_fingerprint_activity(state: SwitcherState):
@@ -1625,6 +1670,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "mode": state.mode,
         "music": music,
         "music_library_path": state.music_library_path,
+        "buffered": [] if state.mode == "music" else state.buffered(),
+        "switch_error": state.switch_error(),
         "music_library_host_path": _music_library_host_path(
             state.music_library_path, (host_paths or {}).get("music_library_folder")),
         "version": state.version,
@@ -1660,6 +1707,21 @@ _PAGE_HTML = """<!doctype html>
   #current {
     font-size: 1.1rem; padding: .75rem 1rem 0 1rem;
   }
+  #buffered-box {
+    margin-top: .7rem; border-radius: .5rem; background: #eee; padding: .5rem 0 .2rem;
+  }
+  #buffered-box h2 { margin: 0; padding: 0 1rem .2rem; font-size: .85rem; font-weight: 600; opacity: .7; }
+  #buffered-list { list-style: none; margin: 0; padding: 0; }
+  #buffered-list button {
+    display: flex; align-items: center; gap: .35rem; width: 100%; min-height: 2.75rem;
+    padding: .3rem 1rem; border: 0; border-top: 1px solid #8883; background: none;
+    color: inherit; font: inherit; font-size: .9rem; text-align: left; cursor: pointer;
+  }
+  #buffered-list button:active { background: #1abc9c33; }
+  #buffered-list button:disabled { opacity: .5; cursor: default; }
+  .buffered-name { flex: 0 1 auto; max-width: 55%; font-weight: 600; }
+  .buffered-title { flex: 1 1 0; color: #555; }
+  .buffered-name, .buffered-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .project-links {
     display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem;
     margin-top: .5rem; font-size: .8rem;
@@ -1678,7 +1740,8 @@ _PAGE_HTML = """<!doctype html>
   #address-row button:active { opacity: .7; }
   #address-row .icon-label { font-size: .65rem; color: #888; }
   @media (prefers-color-scheme: dark) {
-    #now-playing-box { background: #2a2a2a; }
+    #now-playing-box, #buffered-box { background: #2a2a2a; }
+    .buffered-title { color: #aaa; }
     #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle { color: #aaa; }
   }
   .config-frame {
@@ -1882,6 +1945,10 @@ _PAGE_HTML = """<!doctype html>
   <a href="https://github.com/Blarks-de/radiosabbelnich" target="_blank" rel="noopener noreferrer">Github</a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
 </nav>
+<section id="buffered-box" hidden>
+  <h2 data-i18n="idx_buffered_heading">Parallel gepuffert</h2>
+  <ul id="buffered-list"></ul>
+</section>
 <div class="zap-nav">
   <button id="btn-prev-station" title="Vorheriger Sender" data-i18n="idx_prev_btn" data-i18n-title="idx_prev_title">⏮ Zurück</button>
   <button id="btn-next-station" title="Nächster Sender" data-i18n="idx_next_btn" data-i18n-title="idx_next_title">Weiter ⏭</button>
@@ -2380,6 +2447,17 @@ function applyStatus(data) {
     document.getElementById('btn-qr-vlc').hidden = false;
   }
 
+  // Nach einem Klick nicht mit dem alten Stand überschreiben, den der Server
+  // noch meldet, bevor der Hauptloop gewechselt hat.
+  const failed = data.switch_error;
+  if (pendingSwitch && failed && failed.id === pendingSwitch.id) {
+    pendingSwitch = null;
+    setActionMsg(t('idx_buffered_gone', {name: failed.name}));
+  } else if (pendingSwitch && (data.current_id === pendingSwitch.id || Date.now() > pendingSwitch.until)) {
+    pendingSwitch = null;
+  }
+  if (!pendingSwitch) renderBuffered(data.buffered || []);
+
   const list = document.getElementById('stations');
   list.innerHTML = '';
   for (const s of data.stations) {
@@ -2506,6 +2584,53 @@ function showCurrent(text, station) {
   el.appendChild(main);
 }
 
+let pendingSwitch = null;
+function renderBuffered(rows) {
+  const list = document.getElementById('buffered-list');
+  document.getElementById('buffered-box').hidden = rows.length === 0;
+  // Unverändert: Knöpfe stehen lassen, sonst geht ein Tipp zwischen zwei
+  // Status-Updates ins Leere.
+  const signature = JSON.stringify(rows);
+  if (list.dataset.signature !== signature) {
+    list.dataset.signature = signature;
+    list.innerHTML = '';
+    for (const row of rows) {
+      const btn = document.createElement('button');
+      const part = (cls, text) => {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text;
+        btn.appendChild(span);
+        return span;
+      };
+      if (row.back) part('', '↩').title = t('idx_buffered_back_title');
+      part('buffered-name', row.name + ':');
+      if (row.weight > 0) {
+        part('station-weight', '★' + row.weight).title = t('idx_weight_title', {weight: row.weight});
+      }
+      part('buffered-title', row.title || '–');
+      btn.title = row.name + ': ' + (row.title || '–');
+      btn.addEventListener('click', () => switchStation(row.id, true));
+      const li = document.createElement('li');
+      li.appendChild(btn);
+      list.appendChild(li);
+    }
+  }
+  list.querySelectorAll('button').forEach((btn) => { btn.disabled = switching; });
+}
+// Kasten beim Klick sofort umstellen: Ziel raus, bisheriger Sender oben rein.
+function optimisticBuffered(newId) {
+  const rows = (lastStatus && lastStatus.buffered) || [];
+  const old = lastStatus && lastStatus.stations.find((s) => s.id === lastStatus.current_id);
+  if (!rows.length || !old || old.id === newId) return;
+  const next = rows.filter((r) => r.id !== newId && r.id !== old.id).map((r) => ({...r, back: false}));
+  if (!lastStatus.news_break_active) {
+    next.unshift({id: old.id, name: old.name, title: lastStatus.now_playing, weight: old.weight, back: true});
+  }
+  lastStatus.buffered = next.slice(0, 5);
+  renderBuffered(lastStatus.buffered);
+}
+
 // Zeigt einen Sender-Wechsel sofort im UI an, ohne auf die Server-Antwort
 // oder den nächsten Long-Poll/Intervall-Tick zu warten -- Sekunden-Verzug
 // wäre bei "von unterwegs zappen" spürbar unangenehm. Wird per
@@ -2526,17 +2651,23 @@ function applyOptimistic(station) {
   });
 }
 
-async function switchStation(id) {
+async function switchStation(id, fromBuffer = false) {
   if (switching) return;
   setSwitching(true);
+  pendingSwitch = {id, until: Date.now() + 12000};
   const station = lastStatus && lastStatus.stations ? lastStatus.stations.find((s) => s.id === id) : null;
+  optimisticBuffered(id);  // vor applyOptimistic: braucht noch den alten Sender
   applyOptimistic(station);
   try {
-    await fetch('/api/switch', {
+    const res = await fetch('/api/switch', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({id}),
+      body: JSON.stringify({id, from: fromBuffer ? 'buffer' : undefined}),
     });
+    if (res.status === 409) {
+      pendingSwitch = null;
+      setActionMsg(t('idx_buffered_gone', {name: station ? station.name : id}));
+    }
   } finally {
     setSwitching(false);
   }
@@ -2554,7 +2685,12 @@ function computeNeighbor(direction) {
 async function switchRelative(direction) {
   if (switching) return;
   setSwitching(true);
-  applyOptimistic(computeNeighbor(direction));
+  const target = computeNeighbor(direction);
+  if (target) {
+    pendingSwitch = {id: target.id, until: Date.now() + 12000};
+    optimisticBuffered(target.id);
+  }
+  applyOptimistic(target);
   try {
     const res = await fetch(direction > 0 ? '/api/switch/next' : '/api/switch/prev', {method: 'POST'});
     const data = await res.json();
@@ -7197,8 +7333,12 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             payload = self._read_json_body()
             station_id = payload.get("id")
             active_ids = {s["id"] for s in state.active_stations}
-            if isinstance(station_id, str) and station_id in active_ids:
+            from_buffer = payload.get("from") == "buffer"
+            if from_buffer and (station_id not in active_ids or state.is_dead(station_id)):
+                self._send_json({"ok": False, "error": "gone"}, status=409)
+            elif isinstance(station_id, str) and station_id in active_ids:
                 log.info("🎛  Web-Interface: manueller Switch auf '%s' angefordert.", station_id)
+                state.mark_buffer_click(station_id if from_buffer else None)
                 state.request_switch(station_id)
                 self._send_json({"ok": True})
             else:

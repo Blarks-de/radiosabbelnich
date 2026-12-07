@@ -515,3 +515,6 @@ cfg_weight_hint=0 = normal, 9 = zehnmal so häufig.
 cfg_weight_less=Seltener
 cfg_weight_more=Häufiger
 idx_weight_title=Gewicht {weight}: kommt häufiger dran
+idx_buffered_heading=Parallel gepuffert
+idx_buffered_back_title=Zuletzt gehörter Sender
+idx_buffered_gone={name} liefert gerade nichts, der laufende Sender bleibt.
