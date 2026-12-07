@@ -40,6 +40,7 @@ import i18n
 import music_library
 import music_query
 import music_scan
+import rotation
 import night_scan
 import now_playing as station_titles
 import resource_monitor
@@ -254,6 +255,8 @@ class SwitcherState:
         # seit Prozessstart noch nie vorkam.
         self._fp_last_learned_ts = None
         self._fp_last_match_ts = None
+        self.rotation = rotation.Rotation()
+        self.history = rotation.History()
         self.reload()
 
     def reload(self):
@@ -268,6 +271,10 @@ class SwitcherState:
             self._active_stations = active
             if self._current_id is None and active:
                 self._current_id = active[0]["id"]
+            if self.rotation.update(active, self._current_id):
+                weighted = [f"{s['name']} ({s['weight']})" for s in active if rotation.weight_of(s)]
+                if weighted:
+                    log.info("⚖ Sender-Gewichtung aktiv: %s", ", ".join(weighted))
             self._prebuffer_seconds = settings["prebuffer_seconds"]
             self._prebuffer_count = settings["prebuffer_count"]
             self._stream_url = settings["stream_url"]
@@ -400,6 +407,24 @@ class SwitcherState:
             self._current_id = station_id
             self._version += 1
             self._version_cond.notify_all()
+
+    def note_listened(self, station_id):
+        """Vom Hauptloop: dieser Sender läuft wirklich (nicht bloß angetestet)."""
+        if self.history.note(station_id):
+            with self._lock:
+                self._version += 1
+                self._version_cond.notify_all()
+
+    def neighbor_ids(self):
+        """(zurück, weiter) für die beiden Knöpfe; None ohne aktive Sender."""
+        ids = [s["id"] for s in self.active_stations]
+        if not ids:
+            return None, None
+        current = self.current_id
+        previous = self.history.previous(current, set(ids))
+        if previous is None:  # frisch gestartet: alphabetischer Vorgänger
+            previous = ids[((ids.index(current) if current in ids else 0) - 1) % len(ids)]
+        return previous, self.rotation.candidates(current)[0]
 
     def current_station(self):
         """Aktuell laufender Sender als dict, oder None.
@@ -1561,7 +1586,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
                     if acoustid_status and acoustid_status["state"] in ("rate_limited", "network_error", "acoustid_error"):
                         now_playing_tags["acoustid_problem"] = acoustid_status["state"]
                         now_playing_tags["acoustid_error_code"] = acoustid_status.get("error_code")
-    station_list = [{"id": s["id"], "name": s["name"]} for s in active]
+    station_list = [{"id": s["id"], "name": s["name"], "weight": rotation.weight_of(s)} for s in active]
+    prev_id, next_id = state.neighbor_ids()
     if state.station_info and state.station_info_cfg["enabled"]:
         try:
             infos = state.station_info.snapshot(active)
@@ -1571,6 +1597,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
             log.warning("🏷 Sender-Infos nicht lesbar.", exc_info=True)
     return {
         "current_id": current["id"] if current else None,
+        "prev_id": prev_id,
+        "next_id": next_id,
         "current_name": current["name"] if current else None,
         "now_playing": now_playing,  # erkannter Song, im Radio-Modus nur vom Sender
         "now_playing_tags": now_playing_tags,
@@ -2359,6 +2387,7 @@ function applyStatus(data) {
     const btn = document.createElement('button');
     if (s.info) fillStationButton(btn, s);
     else btn.textContent = s.name;
+    if (s.weight > 0) addWeightStar(btn, s.weight);
     btn.dataset.id = s.id;
     if (s.id === data.current_id) btn.classList.add('active');
     btn.disabled = switching || musicMode;
@@ -2404,6 +2433,13 @@ function infoImage(src, label) {
   img.title = label;
   img.onerror = () => img.remove();
   return img;
+}
+function addWeightStar(btn, weight) {
+  const star = document.createElement('span');
+  star.className = 'station-weight';
+  star.textContent = ' ★' + weight;
+  star.title = t('idx_weight_title', {weight});
+  (btn.querySelector('.station-main > span') || btn).appendChild(star);
 }
 function fillStationButton(btn, s) {
   const info = s.info;
@@ -2507,17 +2543,12 @@ async function switchStation(id) {
   refresh();
 }
 
-// Ermittelt den Nachbar-Sender rein lokal aus dem letzten /api/status-Stand
-// -- für die optimistische Anzeige. Die tatsächliche Umschaltung passiert
-// serverseitig (/api/switch/next|prev, siehe webui.py), dieselbe Reihenfolge
-// (state.active_stations, alphabetisch) wird dort unabhängig neu ermittelt.
+// Wohin "Weiter" und "Zurück" führen, entscheidet der Server (Fahrplan bzw.
+// Wiedergabe-Historie, siehe rotation.py) und steht in /api/status.
 function computeNeighbor(direction) {
-  if (!lastStatus || !lastStatus.stations || lastStatus.stations.length === 0) return null;
-  const ids = lastStatus.stations.map((s) => s.id);
-  let idx = ids.indexOf(lastStatus.current_id);
-  if (idx === -1) idx = direction > 0 ? -1 : 0;
-  const newIdx = ((idx + direction) % ids.length + ids.length) % ids.length;
-  return lastStatus.stations[newIdx];
+  if (!lastStatus || !lastStatus.stations) return null;
+  const id = direction > 0 ? lastStatus.next_id : lastStatus.prev_id;
+  return lastStatus.stations.find((s) => s.id === id) || null;
 }
 
 async function switchRelative(direction) {
@@ -3416,6 +3447,10 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   .col-origin { width: 9rem; }
   .col-format { width: 7rem; }
   .col-lang { width: 3rem; }
+  .col-weight { width: 5.4rem; }
+  td.col-weight { white-space: nowrap; }
+  .card table.station-table td.col-weight .icon-btn { margin: 0; padding: .1rem .35rem; }
+  .weight-value { display: inline-block; width: 1.8rem; text-align: center; }
   .col-actions { width: 4.6rem; }
   td.col-origin, td.col-format { font-size: .8rem; color: #888; }
   td.col-origin img { width: 1.2rem; height: .9rem; vertical-align: middle; margin-right: .25rem; }
@@ -3432,7 +3467,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     padding: .2rem .4rem; margin-left: .2rem;
   }
   tr.station-detail td { border-top: 0; font-size: .8rem; color: #888; word-break: break-all; }
-  .detail-format, .name-lang { display: none; }
+  .detail-format, .name-lang, .name-weight { display: none; }
   .edit-fields { display: grid; gap: .3rem; margin-bottom: .4rem; }
   .empty { color: #888; font-size: .85rem; font-style: italic; margin: .6rem 0 0; }
   #import-progress, #import-progress-list { font-size: .85rem; }
@@ -3527,7 +3562,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   @media (max-width: 560px) {
     body { padding-left: .5rem; padding-right: .5rem; }
     .card { padding: .7rem; }
-    .col-format, .col-lang, table.station-table thead { display: none; }
+    .col-format, .col-weight, .col-lang, table.station-table thead { display: none; }
     .col-on { width: 1.7rem; }
     .col-origin { width: 3rem; }
     .col-actions { width: 4.2rem; }
@@ -3536,7 +3571,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     td.col-origin img { width: 1.1rem; height: .82rem; margin-right: .15rem; }
     td.col-origin .state-name { display: none; }
     .detail-format { display: block; }
-    .name-lang { display: inline-block; margin-left: .35rem; text-transform: uppercase; }
+    .name-lang, .name-weight { display: inline-block; margin-left: .35rem; text-transform: uppercase; }
   }
 </style>
 </head>
@@ -4440,7 +4475,7 @@ function renderStationsList() {
     table.className = 'station-table';
     const headRow = table.createTHead().insertRow();
     for (const [cls, key] of [['col-on', ''], ['col-name', 'cfg_col_name'], ['col-origin', 'cfg_col_origin'],
-                              ['col-format', 'cfg_col_format'], ['col-lang', 'cfg_col_lang'], ['col-actions', '']]) {
+                              ['col-format', 'cfg_col_format'], ['col-weight', 'cfg_col_weight'], ['col-lang', 'cfg_col_lang'], ['col-actions', '']]) {
       const th = document.createElement('th');
       th.className = cls;
       th.textContent = key ? t(key) : '';
@@ -4540,6 +4575,7 @@ function renderStationRows(s) {
   nameCell.appendChild(nameBtn);
   row.appendChild(originCell(s));
   cell('col-format').textContent = format || '–';
+  renderWeightStepper(s, cell('col-weight'), nameCell);
   const langCell = cell('col-lang');
   if (s.language) {
     const badge = document.createElement('span');
@@ -4578,7 +4614,7 @@ function renderStationRows(s) {
   const detail = document.createElement('tr');
   detail.className = 'station-detail';
   const detailCell = detail.insertCell();
-  detailCell.colSpan = 6;
+  detailCell.colSpan = 7;
   if (editingId === s.id) {
     renderEditFields(s, detailCell);
   } else {
@@ -4601,6 +4637,49 @@ function renderStationRows(s) {
   });
 
   return [row, detail];
+}
+
+// − Zahl + direkt in der Zeile. Der neue Wert gilt sofort lokal, damit
+// schnelles Mehrfachklicken keine Schritte verschluckt.
+function renderWeightStepper(s, td, nameCell) {
+  const weight = s.weight || 0;
+  const step = (label, delta, key) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'icon-btn';
+    btn.textContent = label;
+    btn.title = t(key);
+    btn.setAttribute('aria-label', t(key) + ': ' + s.name);
+    btn.disabled = weight + delta < 0 || weight + delta > 9;
+    btn.onclick = async () => {
+      s.weight = weight + delta;
+      renderStationsList();
+      try {
+        await api('/api/config/stations/' + encodeURIComponent(s.id) + '/weight', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({weight: s.weight}),
+        });
+      } catch (e) {
+        showMsg(t('common_error', {msg: e.message}), true);
+        loadStations();
+      }
+    };
+    return btn;
+  };
+  const value = document.createElement('span');
+  value.className = 'weight-value';
+  if (weight) {
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = weight;
+    value.appendChild(badge);
+    const small = badge.cloneNode(true);  // schmale Ansicht: Spalte "Gewicht" fehlt dort
+    small.textContent = '★' + weight;
+    small.classList.add('name-weight');
+    nameCell.appendChild(small);
+  }
+  td.append(step('−', -1, 'cfg_weight_less'), value, step('+', 1, 'cfg_weight_more'));
 }
 
 function renderEditFields(s, parent) {
@@ -4632,7 +4711,24 @@ function renderEditFields(s, parent) {
       `<option value="${esc(code)}"${code === (s.language || '') ? ' selected' : ''}>${esc(code)}</option>`))
     .join('');
 
-  fields.append(nameInput, urlInput, catSelect, langSelect);
+  const weightLabel = document.createElement('label');
+  weightLabel.className = 'weight-field';
+  weightLabel.textContent = t('cfg_weight_label');
+  const weightSelect = document.createElement('select');
+  weightSelect.innerHTML = Array.from({length: 10}, (_, i) =>
+    `<option value="${i}"${i === (s.weight || 0) ? ' selected' : ''}>${i}</option>`).join('');
+  weightLabel.appendChild(weightSelect);
+  const weightInfo = document.createElement('details');
+  weightInfo.className = 'info';
+  const weightSummary = document.createElement('summary');
+  weightSummary.textContent = 'ⓘ';
+  weightSummary.title = t('cfg_info_toggle');
+  const weightHint = document.createElement('p');
+  weightHint.className = 'hint';
+  weightHint.textContent = t('cfg_weight_hint');
+  weightInfo.append(weightSummary, weightHint);
+
+  fields.append(nameInput, urlInput, catSelect, langSelect, weightLabel, weightInfo);
 
   // Sender-Infos von Hand: haben Vorrang vor den geholten Werten.
   const manual = s.info_override || {country: '', state: '', logo_url: ''};
@@ -4680,7 +4776,7 @@ function renderEditFields(s, parent) {
         body: JSON.stringify({
           name: nameInput.value, url: urlInput.value,
           category: catSelect.value, enabled: s.enabled,
-          language: langSelect.value,
+          language: langSelect.value, weight: Number(weightSelect.value),
         }),
       });
       await api('/api/config/stations/' + encodeURIComponent(s.id) + '/info', {
@@ -7110,27 +7206,17 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
 
         def _handle_switch_relative(self, direction: int):
             # Für die mobile/PWA-Ansicht: "Vorheriger/Nächster Sender" ohne
-            # dass das Frontend die komplette Rotationsreihenfolge kennen
-            # muss -- läuft über denselben request_switch()-Pfad wie jeder
-            # andere manuelle Wechsel, ermittelt hier nur vorab die Ziel-ID.
+            # dass das Frontend die Rotation kennen muss -- läuft über
+            # denselben request_switch()-Pfad wie jeder andere manuelle
+            # Wechsel, ermittelt hier nur vorab die Ziel-ID.
             active = state.active_stations
             if not active:
                 self._send_json({"ok": False, "error": "keine aktiven Sender"}, status=400)
                 return
-            ids = [s["id"] for s in active]
-            try:
-                idx = ids.index(state.current_id)
-            except ValueError:
-                # state.current_id zeigt während einer Nachrichten-Pause auf
-                # die synthetische News-Break-ID (siehe SwitcherState.
-                # set_news_break()), die nicht in der Rotation steckt -- als
-                # Anker dann so tun, als stünde man "vor" dem ersten bzw.
-                # "nach" dem letzten Sender, damit Vor/Zurück trotzdem in
-                # der Liste landet statt mit einem Fehler ins Leere zu laufen.
-                idx = -1 if direction > 0 else 0
-            target = ids[(idx + direction) % len(ids)]
-            log.info("🎛  Web-Interface: %s Sender angefordert ('%s').",
-                     "nächster" if direction > 0 else "vorheriger", target)
+            previous, following = state.neighbor_ids()
+            target = following if direction > 0 else previous
+            if direction < 0:
+                state.history.back(state.current_id, {s["id"] for s in active})
             state.request_switch(target)
             self._send_json({"ok": True, "id": target})
 
@@ -7140,7 +7226,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 station = stations_store.add(
                     payload.get("name", ""), payload.get("url", ""),
                     payload.get("category", ""), payload.get("enabled", True),
-                    payload.get("language", ""),
+                    payload.get("language", ""), payload.get("weight", 0),
                 )
                 state.request_reload()
                 self._send_json({"ok": True, "station": station})
@@ -7148,7 +7234,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send_json({"ok": False, "error": str(e)}, status=400)
 
         def _handle_station_action(self):
-            # Pfadschema: /api/config/stations/<id>[/delete|/toggle]
+            # Pfadschema: /api/config/stations/<id>[/delete|/toggle|/weight|/info]
             rest = self.path[len("/api/config/stations/"):]
             parts = [p for p in rest.split("/") if p]
             if not parts:
@@ -7163,12 +7249,16 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     station = stations_store.update(
                         station_id, payload.get("name", ""), payload.get("url", ""),
                         payload.get("category", ""), payload.get("enabled", True),
-                        payload.get("language", ""),
+                        payload.get("language", ""), payload.get("weight"),
                     )
                     state.request_reload()
                     self._send_json({"ok": True, "station": station})
                 elif action == "toggle":
                     station = stations_store.set_enabled(station_id, bool(payload.get("enabled", True)))
+                    state.request_reload()
+                    self._send_json({"ok": True, "station": station})
+                elif action == "weight":
+                    station = stations_store.set_weight(station_id, payload.get("weight"))
                     state.request_reload()
                     self._send_json({"ok": True, "station": station})
                 elif action == "info":

@@ -14,7 +14,8 @@ ankommen (radiosabbelnich.py pollt state.pop_reload_request() und liest bei
 Bedarf per load_all()/load_active() neu ein).
 
 Schema pro Sender: {"id": str, "name": str, "url": str, "category": str,
-"enabled": bool, "language": str}. "id" ist stabil (wird einmal beim
+"enabled": bool, "language": str,
+"weight": int 0-9 (siehe rotation.py)}. "id" ist stabil (wird einmal beim
 Anlegen/Migrieren vergeben) und überlebt Umbenennungen — Playback-Rotation
 und manuelles Umschalten referenzieren Sender über "id", nicht über
 Listen-Position, damit Hinzufügen/Löschen/Deaktivieren die laufende
@@ -34,6 +35,8 @@ import logging
 import os
 import re
 import threading
+
+import rotation
 
 log = logging.getLogger("stations")
 
@@ -92,11 +95,24 @@ def _ensure_ids_and_defaults(stations: list) -> bool:
         if "language" not in s:
             s["language"] = ""
             changed = True
+        # Fehlend oder unbrauchbar (Handbearbeitung) -> 0, nie ein Startfehler.
+        if "weight" not in s or s["weight"] != rotation.weight_of(s):
+            s["weight"] = rotation.weight_of(s)
+            changed = True
         if not s.get("id"):
             s["id"] = _unique_id(_slugify(s.get("name", "sender")), seen_ids)
             changed = True
         seen_ids.add(s["id"])
     return changed
+
+
+def _clean_weight(value) -> int:
+    """Eingabe aus der API prüfen: ganze Zahl 0 bis rotation.MAX_WEIGHT."""
+    if isinstance(value, str) and value.strip().isdecimal():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= rotation.MAX_WEIGHT:
+        raise ValueError(f"Gewicht bitte als ganze Zahl von 0 bis {rotation.MAX_WEIGHT} angeben.")
+    return value
 
 
 def _read_raw() -> list:
@@ -149,7 +165,8 @@ def load_active() -> list:
     return active
 
 
-def add(name: str, url: str, category: str, enabled: bool = True, language: str = "") -> dict:
+def add(name: str, url: str, category: str, enabled: bool = True, language: str = "",
+        weight: int = 0) -> dict:
     name = (name or "").strip()
     url = (url or "").strip()
     if not name or not url:
@@ -157,6 +174,7 @@ def add(name: str, url: str, category: str, enabled: bool = True, language: str 
     if category not in CATEGORIES:
         category = DEFAULT_CATEGORY
     language = (language or "").strip().lower()
+    weight = _clean_weight(weight)
     with _lock:
         stations = _read_raw()
         existing_ids = {s["id"] for s in stations}
@@ -167,6 +185,7 @@ def add(name: str, url: str, category: str, enabled: bool = True, language: str 
             "category": category,
             "enabled": bool(enabled),
             "language": language,
+            "weight": weight,
         }
         stations.append(station)
         _write(stations)
@@ -208,6 +227,7 @@ def bulk_add(entries: list, category: str = DEFAULT_CATEGORY, enabled: bool = Tr
                 "category": category,
                 "enabled": bool(enabled),
                 "language": "",
+                "weight": 0,
             }
             existing_ids.add(station["id"])
             stations.append(station)
@@ -219,7 +239,9 @@ def bulk_add(entries: list, category: str = DEFAULT_CATEGORY, enabled: bool = Tr
         return added
 
 
-def update(station_id: str, name: str, url: str, category: str, enabled: bool, language: str = "") -> dict:
+def update(station_id: str, name: str, url: str, category: str, enabled: bool, language: str = "",
+           weight: int = None) -> dict:
+    """weight=None lässt das Gewicht, wie es ist (Aufrufer ohne dieses Feld)."""
     name = (name or "").strip()
     url = (url or "").strip()
     if not name or not url:
@@ -227,10 +249,14 @@ def update(station_id: str, name: str, url: str, category: str, enabled: bool, l
     if category not in CATEGORIES:
         category = DEFAULT_CATEGORY
     language = (language or "").strip().lower()
+    if weight is not None:
+        weight = _clean_weight(weight)
     with _lock:
         stations = _read_raw()
         for s in stations:
             if s["id"] == station_id:
+                if weight is not None:
+                    s["weight"] = weight
                 s["name"] = name
                 s["url"] = url
                 s["category"] = category
@@ -240,6 +266,19 @@ def update(station_id: str, name: str, url: str, category: str, enabled: bool, l
                 log.info("✏ Sender geändert: '%s' (%s, %s, %s, Sprache: %s)", s["name"], s["id"],
                          s["category"], "aktiv" if s["enabled"] else "inaktiv",
                          s["language"] or "Standard")
+                return s
+        raise KeyError(station_id)
+
+
+def set_weight(station_id: str, weight: int) -> dict:
+    weight = _clean_weight(weight)
+    with _lock:
+        stations = _read_raw()
+        for s in stations:
+            if s["id"] == station_id:
+                s["weight"] = weight
+                _write(stations)
+                log.info("⚖ Sender-Gewicht gesetzt: '%s' -> %d", s["name"], weight)
                 return s
         raise KeyError(station_id)
 

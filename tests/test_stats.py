@@ -146,7 +146,7 @@ class MainLoopTests(unittest.TestCase):
 
     START = 1_800_000_000.0
 
-    def run_loop(self, duration, speaking, news=None, silent=None):
+    def run_loop(self, duration, speaking, news=None, silent=None, extra=""):
         """speaking(url, sek)/silent(sek) -> bool, news=(von, bis) in Sekunden."""
         test = self
         tmp = tempfile.TemporaryDirectory()
@@ -217,7 +217,8 @@ class MainLoopTests(unittest.TestCase):
         settings = os.path.join(tmp.name, "settings.json")
         with open(stations, "w", encoding="utf-8") as f:
             f.write('[{"id": "a", "name": "A", "url": "http://a", "category": "x", "enabled": true},'
-                    ' {"id": "b", "name": "B", "url": "http://b", "category": "x", "enabled": true}]')
+                    ' {"id": "b", "name": "B", "url": "http://b", "category": "x", "enabled": true}'
+                    + extra + ']')
         with open(settings, "w", encoding="utf-8") as f:
             f.write('{"prebuffer_count": 0, "news_break": {"enabled": true, "mp3_folder": "/x",'
                     ' "require_speech_in_window": false}}')
@@ -264,6 +265,15 @@ class MainLoopTests(unittest.TestCase):
         rows = self.run_loop(100, lambda url, at: False, silent=lambda at: 20 < at <= 50)
         self.assertLessEqual(rows["a"][0], 21)
         self.assertEqual(rows["a"][2], 0)  # Watchdog-Wechsel ist kein Zapp
+
+    def test_weighted_station_gets_the_larger_share(self):
+        # Überall wird alle 10 s geredet: es wird laufend durchrotiert.
+        extra = (', {"id": "c", "name": "C", "url": "http://c", "category": "x", "enabled": true,'
+                 ' "weight": 2}')
+        rows = self.run_loop(900, lambda url, at: at % 10 < 4, extra=extra)
+        probes = {sid: row[3] for sid, row in rows.items()}
+        self.assertGreater(probes["c"], 1.4 * probes["a"], probes)
+        self.assertGreater(probes["c"], 1.4 * probes["b"], probes)
 
 
 if __name__ == "__main__":

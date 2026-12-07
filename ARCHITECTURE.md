@@ -4,6 +4,7 @@
 
 - [Gesamtbild](#gesamtbild)
 - [Audio-Pfad](#audio-pfad)
+- [Rotation und Sender-Gewichtung (rotation.py)](#rotation-und-sender-gewichtung-rotationpy)
 - [Prebuffering + Playout-Delay](#prebuffering--playout-delay)
 - [Watchdog gegen tote Sender](#watchdog-gegen-tote-sender)
 - [Sprache-Erkennung (VAD, speech_detector.py)](#sprache-erkennung-vad-speech_detectorpy)
@@ -116,8 +117,8 @@ die Config-Seite bewusst frisch von der Platte
 (`GET /api/config/stations` → `stations_store.load_all()`), während der
 Hauptloop erst beim nächsten `pop_reload_request()` nachzieht. Sender
 werden immer über ihre stabile `id` referenziert, nie über eine
-Listenposition — Rotationsreihenfolge ist "aktivierte Sender alphabetisch
-nach Name". Hinzufügen/Löschen/Deaktivieren darf die laufende Wiedergabe
+Listenposition — die Reihenfolge liefert der Fahrplan (siehe "Rotation und
+Sender-Gewichtung"). Hinzufügen/Löschen/Deaktivieren darf die laufende Wiedergabe
 nicht durcheinanderbringen.
 
 ## Audio-Pfad
@@ -161,6 +162,45 @@ der Pegel soll auch während einer News-Break-MP3 aktualisiert werden.
 Frontend-seitig animiert ein 100ms-Tick durch die 10 Werte, damit sich der
 Balken trotz nur 1×/Sekunde eintreffender Daten flüssig bewegt, statt
 1×/Sekunde zu springen.
+
+## Rotation und Sender-Gewichtung (rotation.py)
+
+```mermaid
+flowchart LR
+    W["aktive Sender + weight"] --> C["build_cycle(): Runde,<br/>jeder w+1-mal"]
+    C --> R["Rotation: Position"]
+    R -->|candidates| S["do_switch() / Weiter"]
+    R -->|upcoming| P["prebuffer_targets()"]
+    L["Hauptloop: note_listened()"] --> H["History"] --> Z["Zurück"]
+```
+
+**Fahrplan statt Zufall.** Gewichteter Zufall mit Sperre der zuletzt
+gespielten Sender deckelt ausgerechnet die hoch gewichteten: simuliert mit
+21 Sendern kam Gewicht 9 nur 4,2-mal so oft wie 0 (ohne Sperre, nur ohne
+direkte Wiederholung: 6,9-mal). Der Fahrplan hält 10 genau ein und macht die
+Vorpufferung trivial: gepuffert wird, was als Nächstes dran ist.
+
+**Aufbau.** Jeder Sender verteilt seine w+1 Plätze gleichmäßig, versetzt um
+seinen alphabetischen Rang. Bei lauter 0 ist die Runde dadurch genau die
+alphabetische Liste, ohne Sonderweg. Verbleibende Doppelungen werden in eine
+Lücke verschoben; das geht immer, solange niemand mehr als die Hälfte der
+Plätze hält, deshalb wird darauf gekappt.
+
+**Position.** Nur der Hauptloop bewegt sie (`sync()`): auf den nächsten Platz
+des laufenden Senders. Damit zählen auch manuelle Wechsel, ohne eigenen Pfad.
+Der Webserver liest nur. `candidates()` liefert jeden Sender einmal, den
+laufenden zuletzt — sonst würde ein mehrfach gelisteter Sender in derselben
+Suche erneut geprüft.
+
+**Historie.** `note_listened()` läuft am Anfang jedes Durchlaufs, sieht also
+nur Sender, auf denen eine Suche stehen geblieben ist, nicht die in
+`do_switch()` verworfenen. "Zurück" schneidet die Historie ab, statt
+anzuhängen, sonst pendelte ein zweiter Klick wieder nach vorn. Sie lebt nur
+im Speicher; nach einem Neustart gilt der alphabetische Vorgänger.
+
+**Statistik.** "Zapps pro Stunde" teilt durch die Hörzeit des Senders und
+verschiebt sich durch Gewichtung nicht. Top-Songs zählen, was lief, und damit
+mehr von stark gewichteten Sendern.
 
 ## Prebuffering + Playout-Delay
 
@@ -227,9 +267,9 @@ resettet die Deque ebenfalls explizit (siehe unten).
 Quellen gespeist: `STREAM_FAILURE_LIMIT` leere Reads des laufenden
 Senders, anhaltende Stille des laufenden Senders (s.u.), ein im
 Hintergrund gestorbener Puffer, oder ein Kandidat, der beim
-Durchprobieren nichts liefert. `alive_stations()` filtert gesperrte
-Sender aus Rotation und Pufferzielen; `keep_id` hält den laufenden Sender
-drin, damit nicht alle Pufferpositionen verrutschen. Manuelles Umschalten
+Durchprobieren nichts liefert. `do_switch()` und `prebuffer_targets()`
+überspringen gesperrte Sender; der Fahrplan selbst bleibt unverändert,
+damit nicht alle Pufferpositionen verrutschen. Manuelles Umschalten
 hebt die Sperre auf, und sind *alle* Sender gesperrt, werden die Sperren
 verworfen statt hängenzubleiben. `mark_dead_and_switch()` bündelt "sperren
 + ggf. alle Sperren aufheben + weiterschalten" für beide unten

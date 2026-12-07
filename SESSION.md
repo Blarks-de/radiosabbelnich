@@ -11088,3 +11088,27 @@ Reiterwechsel keinen Verlaufseintrag, "zurück" schließt es.
 **Nicht geprüft**: echtes Handy; ein echter M3U-Import und Vosk-Download aus
 der neuen Oberfläche (Code unverändert); nicht deployt. Chrome im Container
 braucht `--shm-size`, sonst scheitern Anfragen mit ERR_INSUFFICIENT_RESOURCES.
+
+## 2026-12-07 — v1.20.0: Sender-Gewichtung
+
+**Auslöser**: Manche Sender sollen häufiger drankommen. Plan freigegeben:
+fester Fahrplan statt gewichtetem Zufall, "Zurück" immer nach Historie (die
+es bis dahin nicht gab, "Zurück" war der alphabetische Vorgänger).
+
+**Umsetzung**: `rotation.py` (Fahrplan, Historie), `weight` in `stations.json`
+(fehlend/ungültig = 0), `/api/config/stations/<id>/weight`, `weight`,
+`prev_id`, `next_id` in `/api/status`, Stepper/Badge/Auswahl auf der
+Config-Seite, ★ auf der Startseite.
+
+**Verifiziert**: 94 Tests grün im Container (Gewicht 9 genau 10-mal so oft,
+500 Zufallsfälle ohne Doppelung, bei lauter 0 dieselbe Reihenfolge und
+dieselben Pufferziele wie die alte Logik; Hauptloop mit Fake-Stream). Echtes
+Programm mit 6 echten Streams gegen eigenen Icecast-Mount: Weiter, Zurück
+(zweimal), Gewicht 9 ohne Neustart (jeder zweite Wechsel, weil gekappt),
+ZAPPEN; Wechsel aus dem Puffer. Browser 900/360 px ohne JS-Fehler.
+
+**Nicht geprüft**: automatischer Zapp mit Gewichtung an echtem Ton, echtes
+Handy; nicht deployt.
+
+**Android**: Die App führt eine eigene Senderliste und liest die Server-API
+nicht; das Gewicht kommt dort nicht an. Nicht umgebaut.

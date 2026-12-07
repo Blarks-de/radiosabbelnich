@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.19.0%20%C2%B7%202026-12-07%2014:53%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.20.0%20%C2%B7%202026-12-07%2015:01%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,8 +19,9 @@
 
 ## Neu
 
-**v1.19.0 (07.12.2026):** Die Config-Seite ist in fünf Reiter aufgeteilt, die Senderliste
-ist eine kompakte Tabelle.
+**v1.20.0 (07.12.2026):** Sender-Gewichtung: Lieblingssender kommen häufiger dran; "Zurück"
+nimmt den zuletzt gehörten Sender.
+Seit v1.19.0: Config-Seite in fünf Reitern.
 Seit v1.18.0: Sender-Infos in der Senderliste (Config-Seite, Standard: aus).
 Seit v1.17.0 außerdem die Statistik-Seite 📊. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
@@ -188,9 +189,25 @@ ffprobe beim Import korrekt als "hat Audio" durchwinkte, die ffmpeg aber
 nicht dauerhaft abspielen kann — 3569 Reconnect-Versuche über 8,5
 Stunden, Icecast-Mount die ganze Zeit weg.
 
+## Sender-Gewichtung
+
+Jeder Sender hat ein Gewicht von 0 bis 9 (Standard 0), einstellbar in der
+Senderliste mit − / + oder unter "Bearbeiten" (`weight` in `stations.json`).
+Ein Sender mit Gewicht w steht w+1-mal im Fahrplan: 0 = normal,
+9 = zehnmal so häufig.
+
+- Der Fahrplan ist eine feste Runde, kein Zufall. Die Plätze eines Senders
+  sind gleichmäßig verteilt, er kommt nie zweimal direkt hintereinander.
+- Haben alle Sender 0, geht es wie gewohnt alphabetisch reihum.
+- Hielte ein Sender mehr als die Hälfte aller Plätze (bei wenigen aktiven
+  Sendern möglich), kommt er nur jedes zweite Mal.
+- Das Gewicht bestimmt, wie oft ein Sender drankommt, nicht wie lange: wird
+  dort viel geredet, wird er trotzdem verlassen.
+- Auf der Startseite steht neben gewichteten Sendern ein ★ mit der Zahl.
+
 ## Vorausschauendes Puffern & Playout-Delay
 
-RadioSabbelNich hält die nächsten Sender in Rotationsreihenfolge im
+RadioSabbelNich hält die nächsten Sender des Fahrplans im
 Hintergrund bereits am Laufen und puffert von jedem die letzten
 `prebuffer_seconds` Sekunden vor (Default 10s, unter `/config`
 einstellbar, wirkt sofort ohne Neustart). Das dient zwei Zwecken
@@ -1142,9 +1159,9 @@ Chrome/Android: Seite öffnen → Menü (⋮) → "Zum Startbildschirm hinzufüg
 App läuft dann im eigenen Fenster ohne Adressleiste (`display: standalone`).
 
 Auf der installierten/mobilen Ansicht gibt es zwei große Buttons
-"⏮ Zurück"/"Weiter ⏭" für den vorherigen/nächsten Sender in der
-konfigurierten Rotationsreihenfolge (alphabetisch, wie die normale
-Sender-Liste) — ohne erst durch die ganze Liste scrollen zu müssen. Ein
+"⏮ Zurück"/"Weiter ⏭": "Zurück" führt zum zuletzt gehörten Sender
+(direkt nach dem Start zum alphabetischen Vorgänger), "Weiter" zum
+nächsten im Fahrplan (siehe "Sender-Gewichtung") — ohne erst durch die ganze Liste scrollen zu müssen. Ein
 Klick zeigt den Ziel-Sender **sofort** an (optimistisches UI-Update), die
 Bestätigung vom Server kommt normalerweise binnen Millisekunden über
 denselben Long-Poll nach, der auch die normale Sender-Liste aktuell hält.
@@ -1204,6 +1221,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/speech_detector.py` | Silero-VAD-Wrapper mit Signal-Heuristik-Fallback |
 | `python/ad_skip_prebuffer.py` | Hintergrund-VAD-Detector fürs Werbeblock-Vorbuffering nach der Nachrichten-Pause |
 | `python/fingerprint.py` | Audio-Fingerprinting (Constellation-Map-Hashing) in SQLite |
+| `python/rotation.py` | Fahrplan mit Sender-Gewichtung und Historie für "Zurück" |
 | `python/stations_store.py` | Laden/Speichern/CRUD der Senderliste (`stations.json`) |
 | `python/settings_store.py` | Laufzeit-Einstellungen (Puffer-Parameter, Import-URL, `settings.json`) |
 | `python/station_import.py` | M3U-Import: laden, parsen, parallel auf dauerhaften Audiofluss prüfen |
@@ -1493,9 +1511,9 @@ bis zu 24h lang fälschlich weiter als "verfügbar" anzeigen.
   "Zapping-Fehler"-Knopf.
 - "⏮ Zurück"/"Weiter ⏭" während einer laufenden Nachrichten-Pause: die
   Pause kennt (bewusst, siehe `CLAUDE.md`) nur den pausierten Sender als
-  virtuelle ID, nicht dessen Position in der Rotation — ein Klick während
-  der Pause schaltet deshalb zum ersten Sender der Liste statt zum
-  eigentlichen Nachbarn des pausierten Senders.
+  virtuelle ID, nicht dessen Position im Fahrplan — "Weiter" schaltet
+  während der Pause deshalb zum ersten Sender des Fahrplans, "Zurück" zum
+  zuletzt gehörten.
 
 ## Zukünftige Features
 
@@ -1660,7 +1678,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.19.0%20%C2%B7%202026-12-07%2014:53%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.20.0%20%C2%B7%202026-12-07%2015:01%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1672,8 +1690,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.19.0 (2026-12-07):** The config page is split into five tabs and the station list is
-a compact table.
+**v1.20.0 (2026-12-07):** Station weighting: favourite stations come up more often; "Back"
+returns to the station heard last.
+Since v1.19.0: config page in five tabs.
 Since v1.18.0: station info in the station list (config page, default: off).
 Since v1.17.0 also the statistics page 📊. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
 
@@ -1771,9 +1790,25 @@ correctly flagged as "has audio" during import, but that ffmpeg can't
 play continuously — 3569 reconnect attempts over 8.5 hours, Icecast
 mount silent the whole time.
 
+## Station weighting
+
+Every station has a weight from 0 to 9 (default 0), set in the station list
+with − / + or under "Edit" (`weight` in `stations.json`). A station with
+weight w appears w+1 times in the schedule: 0 = normal, 9 = ten times as
+often.
+
+- The schedule is a fixed round, not random. A station's slots are spread
+  evenly and it never comes twice in a row.
+- With all stations at 0 it goes round alphabetically as before.
+- If one station would hold more than half of all slots (possible with few
+  active stations), it only comes every second time.
+- The weight decides how often a station comes up, not for how long: if
+  there is a lot of talk, it is still left.
+- On the start page weighted stations show a ★ with the number.
+
 ## Look-ahead buffering & playout delay
 
-RadioSabbelNich keeps the next stations in rotation order running in the
+RadioSabbelNich keeps the next stations of the schedule running in the
 background and buffers the last `prebuffer_seconds` seconds of each
 (default 10s, configurable under `/config`, takes effect immediately, no
 restart needed). That buffer serves two purposes at once:
@@ -2686,8 +2721,9 @@ suggests this on its own). The installed app then runs in its own
 window without an address bar (`display: standalone`).
 
 On the installed/mobile view there are two large buttons "⏮ Back"/
-"Next ⏭" for the previous/next station in the configured rotation
-order (alphabetical, like the normal station list) — without having to
+"Next ⏭": "Back" returns to the station heard last (right after start
+to the alphabetical predecessor), "Next" goes to the next one in the
+schedule (see "Station weighting") — without having to
 scroll through the whole list. A tap shows the target station
 **immediately** (optimistic UI update); server confirmation normally
 follows within milliseconds via the same long poll that also keeps the
@@ -2746,6 +2782,7 @@ beyond the debug signing (see above).
 | `python/speech_detector.py` | Silero VAD wrapper with signal-heuristic fallback |
 | `python/ad_skip_prebuffer.py` | Background VAD detector for the post-news-break ad-skip prebuffer |
 | `python/fingerprint.py` | Audio fingerprinting (constellation-map hashing) in SQLite |
+| `python/rotation.py` | Schedule with station weighting and history for "Back" |
 | `python/stations_store.py` | Load/save/CRUD for the station list (`stations.json`) |
 | `python/settings_store.py` | Runtime settings (buffer parameters, import URL, `settings.json`) |
 | `python/station_import.py` | M3U import: download, parse, check for continuous audio in parallel |
@@ -3017,9 +3054,9 @@ this, the banner could keep falsely showing an already-installed update as
   error" button is for.
 - "⏮ Back"/"Next ⏭" during an ongoing news break: the break
   (deliberately, see `CLAUDE.md`) only knows the paused station as a
-  virtual ID, not its position in the rotation — a click during the
-  break therefore switches to the first station in the list instead of
-  the actual neighbor of the paused station.
+  virtual ID, not its position in the schedule — during the break "Next"
+  therefore switches to the first station of the schedule, "Back" to the
+  one heard last.
 
 ## Future features
 

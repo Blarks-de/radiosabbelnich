@@ -114,6 +114,14 @@ _BASE_STRINGS = {
     'cfg_desc_language': 'Language of the web interface.',
     'cfg_desc_resources': 'Usage of RadioSabbelNich itself.',
 
+    # ---- Sender-Gewichtung ----
+    'cfg_col_weight': 'Weight',
+    'cfg_weight_label': 'Weight (0–9)',
+    'cfg_weight_hint': '0 = normal, 9 = ten times as often.',
+    'cfg_weight_less': 'Less often',
+    'cfg_weight_more': 'More often',
+    'idx_weight_title': 'Weight {weight}: comes up more often',
+
     # ---- Player-Seite (Startseite) ----
     'idx_prev_title': 'Previous station',
     'idx_prev_btn': '⏮ Back',

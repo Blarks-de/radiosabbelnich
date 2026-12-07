@@ -507,3 +507,11 @@ cfg_desc_stream=Adresse für externe Player wie VLC.
 cfg_desc_update=Weist auf neue Versionen hin, installiert nichts.
 cfg_desc_language=Sprache der Web-Oberfläche.
 cfg_desc_resources=Verbrauch von RadioSabbelNich selbst.
+
+# Sender-Gewichtung
+cfg_col_weight=Gewicht
+cfg_weight_label=Gewicht (0–9)
+cfg_weight_hint=0 = normal, 9 = zehnmal so häufig.
+cfg_weight_less=Seltener
+cfg_weight_more=Häufiger
+idx_weight_title=Gewicht {weight}: kommt häufiger dran

@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.20.0: Sender-Gewichtung 0–9; „Zurück“ nach Wiedergabe-Historie.
 - v1.19.0: Config-Seite in Reitern, Senderliste als kompakte Tabelle.
 - v1.18.2: Projektlinks unter „Läuft gerade“.
 - v1.18.1: Senderlogo bei „Läuft gerade“ größer, rechts oben.
@@ -55,6 +56,9 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-07
 
+- v1.20.0: Sender-Gewichtung 0–9 (Senderliste: − / +, Bearbeiten; ★ auf der Startseite), fester Fahrplan statt
+  alphabetischer Rotation; bei lauter 0 unverändert.
+- v1.20.0: „Zurück“ führt zum zuletzt gehörten Sender statt zum alphabetischen Vorgänger.
 - v1.19.0: Config-Seite in fünf Reiter und einheitliche Karten aufgeteilt; Senderliste als Tabelle;
   Hinzufügen und M3U-Import in einem Fenster.
 - v1.18.2: Links zu radiosabbelnich.de, GitHub und Changelog unter „Läuft gerade“.

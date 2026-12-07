@@ -480,38 +480,18 @@ class IcecastOutput:
 
 
 
-def alive_stations(active: list, dead_until: dict, keep_id: str = None) -> list:
+def alive_stations(active: list, dead_until: dict) -> list:
     """Filtert Sender raus, die der Watchdog gerade als tot markiert hat
-    (siehe STREAM_FAILURE_LIMIT/STATION_DEAD_COOLDOWN) — Rotationsreihenfolge
-    bleibt sonst unverändert.
-
-    `keep_id` (i.d.R. der aktuell laufende Sender) bleibt immer drin, auch
-    wenn er selbst gerade als tot markiert ist: sonst würde er aus der Liste
-    fallen, an der sich die Puffer-Positionen orientieren, und alle
-    Hintergrund-Puffer würden bei jedem Wechsel unnötig neu aufgebaut."""
+    (siehe STREAM_FAILURE_LIMIT/STATION_DEAD_COOLDOWN)."""
     now = time.time()
-    return [s for s in active
-            if dead_until.get(s["id"], 0.0) <= now or s["id"] == keep_id]
+    return [s for s in active if dead_until.get(s["id"], 0.0) <= now]
 
 
-def prebuffer_target_ids(current_id: str, active: list, count: int = PREBUFFER_COUNT) -> list:
-    """Liefert die IDs der nächsten `count` Sender in Rotationsreihenfolge
-    ab (aber ohne) dem aktuellen — dieselbe Reihenfolge, in der
-    do_switch() automatisch durchprobieren würde."""
-    ids = [s["id"] for s in active]
-    if current_id not in ids or len(active) <= 1 or count <= 0:
-        return []
-    pos = ids.index(current_id)
-    n = len(active)
-    count = min(count, n - 1)
-    return [ids[(pos + 1 + i) % n] for i in range(count)]
-
-
-def sync_prebuffer(prebuffer: dict, current_id: str, active: list, sample_rate: int,
-                    buffer_seconds: float = PREBUFFER_SECONDS, count: int = PREBUFFER_COUNT) -> list:
-    """Startet/stoppt Hintergrund-Puffer, damit `prebuffer` genau die
-    nächsten `count` Sender (in Rotationsreihenfolge ab dem aktuellen)
-    enthält — nicht mehr, nicht weniger.
+def sync_prebuffer(prebuffer: dict, wanted: list, sample_rate: int,
+                    buffer_seconds: float = PREBUFFER_SECONDS) -> list:
+    """Startet/stoppt Hintergrund-Puffer, damit `prebuffer` genau die Sender
+    in `wanted` enthält (siehe prebuffer_targets()) — nicht mehr, nicht
+    weniger.
 
     Gibt die IDs der Sender zurück, deren Puffer-Quelle unterwegs gestorben
     ist. Der Aufrufer entscheidet, was damit passiert: einfach hier neu
@@ -520,8 +500,7 @@ def sync_prebuffer(prebuffer: dict, current_id: str, active: list, sample_rate: 
     (live beobachtet). Der Hauptloop setzt sie stattdessen für
     STATION_DEAD_COOLDOWN auf die Sperrliste — danach kriegen sie
     automatisch wieder eine Chance."""
-    wanted_ids = prebuffer_target_ids(current_id, active, count)
-    wanted_set = set(wanted_ids)
+    wanted_set = {s["id"] for s in wanted}
 
     died = []
     for sid in list(prebuffer.keys()):
@@ -531,15 +510,25 @@ def sync_prebuffer(prebuffer: dict, current_id: str, active: list, sample_rate: 
             prebuffer.pop(sid).stop()
             died.append(sid)
 
-    stations_by_id = {s["id"]: s for s in active}
-    for sid in wanted_ids:
-        if sid not in prebuffer and sid in stations_by_id:
-            pb = PrebufferedSource(sample_rate, stations_by_id[sid]["url"], buffer_seconds,
-                                   name=sid)
+    for station in wanted:
+        sid = station["id"]
+        if sid not in prebuffer and sid not in died:
+            pb = PrebufferedSource(sample_rate, station["url"], buffer_seconds, name=sid)
             pb.start()
             prebuffer[sid] = pb
 
     return died
+
+
+def prebuffer_targets(state, current_id: str, dead_until: dict) -> list:
+    """Die nächsten `prebuffer_count` Sender des Fahrplans, ohne gesperrte —
+    in der Reihenfolge, in der do_switch() sie durchprobiert."""
+    by_id = {s["id"]: s for s in state.active_stations}
+    now = time.time()
+    dead = {sid for sid, until in dead_until.items() if until > now}
+    state.rotation.sync(current_id)
+    return [by_id[sid] for sid in state.rotation.upcoming(current_id, state.prebuffer_count, dead)
+            if sid in by_id]
 
 
 # ----------------------------------------------------------------------
@@ -820,8 +809,8 @@ def main():
     # müssen. Sekunden/Anzahl sind über die Config-Seite einstellbar
     # (settings.json via settings_store.py) und live in state gecacht.
     prebuffer = {}
-    sync_prebuffer(prebuffer, current["id"], active, SAMPLE_RATE,
-                   state.prebuffer_seconds, state.prebuffer_count)
+    sync_prebuffer(prebuffer, prebuffer_targets(state, current["id"], {}), SAMPLE_RATE,
+                   state.prebuffer_seconds)
     log.info("⏱  Puffere die nächsten %d Sender %.0fs im Voraus.",
              len(prebuffer), state.prebuffer_seconds)
 
@@ -1330,7 +1319,7 @@ def main():
             log.info("🎵 Musiksammlung: Wiedergabe gestoppt.")
 
     def do_switch(reason: str, zap: str = None, count: bool = None):
-        """Springt reihum zum nächsten (aktivierten) Sender, bis Musik läuft
+        """Springt im Fahrplan (rotation.py) weiter, bis Musik läuft
         (oder alle durch sind). Wird sowohl von der Heuristik als auch bei
         einem Fingerprint-Treffer aufgerufen.
 
@@ -1361,10 +1350,13 @@ def main():
         if not active:
             log.warning("   ... keine aktivierten Sender konfiguriert, bleibe hier.")
             return
-        ids = [s["id"] for s in active]
-        pos = ids.index(current["id"]) if current["id"] in ids else -1
-        skips = 0
-        while skips < len(active):
+        by_id = {s["id"]: s for s in active}
+        state.rotation.sync(current["id"])
+        # Jeder Sender höchstens einmal, auch wenn er mehrfach im Fahrplan steht.
+        for station_id in state.rotation.candidates(current["id"]):
+            candidate = by_id.get(station_id)
+            if candidate is None:
+                continue
             pending = state.pop_manual_request()
             if pending is not None:
                 # nicht einfach verwerfen: Request zurücklegen, der
@@ -1373,10 +1365,6 @@ def main():
                 state.request_switch(pending)
                 log.info("   ... manueller Switch angefordert, breche Auto-Suche ab.")
                 return
-            pos = (pos + 1) % len(active)
-            candidate = active[pos]
-            skips += 1
-
             if dead_until.get(candidate["id"], 0.0) > time.time():
                 log.debug("   ... '%s' ist als tot markiert, überspringe.", candidate["name"])
                 continue
@@ -1607,9 +1595,9 @@ def main():
             # durchlauf zu prüfen (kein Rebuild, falls schon passend).
             # Als tot markierte Sender werden gar nicht erst gepuffert.
             active_now = state.active_stations
-            died = sync_prebuffer(prebuffer, current["id"],
-                                   alive_stations(active_now, dead_until, current["id"]),
-                                   SAMPLE_RATE, state.prebuffer_seconds, state.prebuffer_count)
+            state.note_listened(current["id"])
+            died = sync_prebuffer(prebuffer, prebuffer_targets(state, current["id"], dead_until),
+                                   SAMPLE_RATE, state.prebuffer_seconds)
             for sid in died:
                 # Schon im Hintergrund gestorben, bevor überhaupt jemand
                 # dorthin schalten wollte -> gar nicht erst als Kandidat
