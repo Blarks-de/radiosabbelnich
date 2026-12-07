@@ -11053,3 +11053,16 @@ Abstand. Ohne Logo (oder wenn es nicht lädt) fehlt die Klasse `with-logo`.
 **Bewusst NICHT gemacht**: Die gespeicherten Logos sind höchstens 64 px groß
 und werden bei 104 px hochskaliert (leicht weich). `LOGO_PIXELS` bleibt, weil
 nur das Layout geändert werden sollte.
+
+## 2026-12-07 — v1.18.2: Projektlinks unter "Läuft gerade"
+
+**Auslöser**: Nutzerwunsch, drei Links (Website, GitHub, Changelog); Version
+v1.18.2 vom Nutzer vorgegeben.
+
+**Umsetzung**: `nav.project-links` unter `#now-playing-box`, Ziele in neuem
+Tab, damit der Player weiterläuft. Beschriftungen sind Eigennamen, daher ohne
+i18n-Schlüssel.
+
+**Verifiziert**: alle drei Ziele antworten mit 200; Chrome headless bei 360 px
+in einer Zeile, keine JS-Fehler, beim Laden weiterhin nur Anfragen an den
+eigenen Server. 77 Tests grün, `compileall`, Ruff, Docker-Build.

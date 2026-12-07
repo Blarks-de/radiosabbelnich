@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.1%20%C2%B7%202026-12-07%2013:34%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.2%20%C2%B7%202026-12-07%2013:39%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,7 +19,8 @@
 
 ## Neu
 
-**v1.18.1 (07.12.2026):** Senderlogo bei "Läuft gerade" größer und rechts oben.
+**v1.18.2 (07.12.2026):** Links zu Website, GitHub und Changelog unter "Läuft gerade";
+das Senderlogo dort ist größer und steht rechts oben.
 Seit v1.18.0: Sender-Infos in der Senderliste: Flagge (bei deutschen Sendern
 mit Bundesland), Logo, Codec/Bitrate und Sabbel-Ampel (Config-Seite, Standard: aus).
 Seit v1.17.0 außerdem die Statistik-Seite 📊. Alle Änderungen: [CHANGELOG.md](CHANGELOG.md)
@@ -974,6 +975,9 @@ Erreichbar unter `http://<host>:5000/`:
   ausgeschalteter Seite und ohne Hörer; sie liegen in
   `data/titel/title_log.db` und werden mit dem Logbuch gesichert. Das
   Ranking beginnt mit v1.17.0, ältere Zapps gibt es nicht.
+- **Projektlinks** — unter "Läuft gerade" führen drei Links zu
+  [radiosabbelnich.de](https://radiosabbelnich.de), GitHub und zum Changelog
+  (in neuem Tab, die Wiedergabe läuft weiter).
 - **Sender-Infos** (Config-Seite, Standard: aus) — zeigt in der Senderliste
   und oben bei "Läuft gerade"
   Logo, Landesflagge (bei deutschen Sendern zusätzlich Flagge und Name des
@@ -1653,7 +1657,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.1%20%C2%B7%202026-12-07%2013:34%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.18.2%20%C2%B7%202026-12-07%2013:39%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1665,7 +1669,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.18.1 (2026-12-07):** Larger station logo, now top right in the "now playing" box.
+**v1.18.2 (2026-12-07):** Links to website, GitHub and changelog below the "now playing" box;
+the station logo there is larger and sits top right.
 Since v1.18.0: station info in the station list: flag (with the state for German
 stations), logo, codec/bitrate and a chatter light (config page, default: off).
 Since v1.17.0 also the statistics page 📊. All changes: [CHANGELOG.md](CHANGELOG.md) (German)
@@ -2518,6 +2523,9 @@ Reachable at `http://<host>:5000/`:
   Counting always runs, even with the page off and without listeners; the
   counters live in `data/titel/title_log.db` and are backed up with the
   logbook. The ranking starts with v1.17.0, older zaps were not recorded.
+- **Project links** — three links below the "now playing" box lead to
+  [radiosabbelnich.de](https://radiosabbelnich.de), GitHub and the changelog
+  (new tab, playback keeps running).
 - **Station info** (config page, default: off) — adds to the station list and
   the "now playing" box a logo, the country flag (German stations also get the flag and name of the
   state), codec/bitrate and the **chatter light**: green up to 4 zaps per hour,

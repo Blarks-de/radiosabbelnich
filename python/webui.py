@@ -1632,6 +1632,10 @@ _PAGE_HTML = """<!doctype html>
   #current {
     font-size: 1.1rem; padding: .75rem 1rem 0 1rem;
   }
+  .project-links {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem;
+    margin-top: .5rem; font-size: .8rem;
+  }
   #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle {
     font-size: .9rem; padding: .15rem 1rem 0 1rem; color: #555; min-height: 1.1em;
   }
@@ -1844,6 +1848,12 @@ _PAGE_HTML = """<!doctype html>
   <div id="now-playing-title"></div>
   <div id="now-playing-subtitle"></div>
 </div>
+<!-- Neuer Tab, damit der eingebettete Player beim Anklicken weiterläuft. -->
+<nav class="project-links">
+  <a href="https://radiosabbelnich.de" target="_blank" rel="noopener noreferrer">Radiosabbelnich.de</a>
+  <a href="https://github.com/Blarks-de/radiosabbelnich" target="_blank" rel="noopener noreferrer">Github</a>
+  <a href="https://github.com/Blarks-de/radiosabbelnich/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+</nav>
 <div class="zap-nav">
   <button id="btn-prev-station" title="Vorheriger Sender" data-i18n="idx_prev_btn" data-i18n-title="idx_prev_title">⏮ Zurück</button>
   <button id="btn-next-station" title="Nächster Sender" data-i18n="idx_next_btn" data-i18n-title="idx_next_title">Weiter ⏭</button>
