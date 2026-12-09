@@ -57,6 +57,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-09
 
+- **v1.22.2** Bedienpanel: vier bündige Kästen (2x2, keine Lücke, dünne Trennlinien, äußere
+  Ecken rund), runder Knopf absolut im Mittelpunkt mit Ring in Seitenhintergrundfarbe.
 - **v1.22.1** Mittelknopf: ein Kreis, schräg geteilt, links Start (Dreieck), rechts Stop
   (Quadrat); die zur aktuellen Aktion passende Hälfte hell, die andere auf 35 %.
   Ganzer Kreis klickbar, `aria-label` nennt den Zustand ("Starten"/"Stoppen").

@@ -11194,3 +11194,28 @@ per rsvg in beiden Zuständen gerendert und angesehen (Dreieck/Quadrat und
 Dimmung wie gewünscht); Trennlinie danach kräftiger gemacht. **Nicht
 geprüft:** echter Browser (keiner verfügbar), also weder Klick noch Aussehen
 auf dem Handy.
+
+## 2026-12-09 — v1.22.2: Bedienpanel bündig, Knopf im Mittelpunkt
+
+**Auslöser:** Layout-Feinschliff: Kästen ohne Lücke, runder Knopf in der Mitte,
+der die Innenecken "anknabbert".
+
+**Umsetzung:** `.control-panel` ist ein 2x2-Grid mit `gap: 0`, Rahmen und
+Rundung am Panel (`overflow: hidden`, dadurch außen rund, innen eckig), dünne
+Trennlinien als Kasten-Borders. Der Knopf (6 rem) ist `absolute` auf 50 %/50 %
+mit `translate(-50%,-50%)` und `z-index: 2`. Ring per `box-shadow: 0 0 0 6px
+Canvas` statt `mask-image` je Kasten: gleiche Optik, aber keine vier
+Masken pro Eckpunkt; `Canvas` passt, weil die Seite `color-scheme: light dark`
+setzt (Hintergrund-Gradient + `Canvas` macht den Knopf deckend). Kasten 5,5 rem
+hoch; Beschriftungen nach außen (obere Reihe oben, untere unten), damit der
+Knopf mit Ring sie nicht überdeckt.
+
+**Verifiziert:** Tests grün, Image neu gebaut. Echter Chromium (Playwright,
+nur im Scratchpad installiert) bei 360 px hell/dunkel und 1000 px: Screenshots
+angesehen, Ecken angeknabbert, Ring in beiden Farbschemata sichtbar, keine
+JS-Fehler. Messung bei 360 px: Panel 328x178, Knopf 96x96. Alle vier
+Beschriftungen liegen an je vier Textpunkten auf ihrem eigenen Kasten (vom Kreis
+nicht überdeckt). Klick in den Kreis: Start/Stop schaltet (Symbol, `aria-label`
+Starten/Stoppen), Stumm schaltet; ein Punkt in der äußeren Ecke eines Kastens
+trifft den Kasten, nicht den Knopf. **Nicht geprüft:** echtes Handy,
+Zurück/Nächster/Radio/Player per Klick im Browser (nur Trefferfläche).

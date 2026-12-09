@@ -1877,35 +1877,44 @@ _PAGE_HTML = """<!doctype html>
     border: 1px solid #999; background: none; color: inherit; cursor: pointer;
   }
   .action-buttons button:active { opacity: .7; }
-  /* Bedienpanel: Raster um den runden Start/Stop-Knopf in der Mitte
-     (Radio | Player / Start-Stop / Zurück | Nächster). Große Touch-Ziele
+  /* Bedienpanel: vier bündige Kästen (2x2, gap 0, nur dünne Trennlinien) mit
+     dem runden Start/Stop-Knopf exakt im Mittelpunkt. Große Touch-Ziele
      (Android-Empfehlung mind. 48x48dp) -- das ist der primäre Bedienweg
-     "von unterwegs"; die Mitte ist am größten, weil sie am häufigsten
-     gedrückt wird. Drei Reihen statt eines überlappenden 2x2-Rasters: so
-     verdeckt der runde Knopf keine Ecken der Nachbarn. */
+     "von unterwegs". Der Knopf liegt per absolute/z-index über den Kästen;
+     der Ring um ihn ist ein box-shadow in Seitenhintergrundfarbe (Canvas,
+     die Seite setzt color-scheme light dark) statt einer mask-image je Kasten:
+     sieht gleich aus ("angeknabberte" Innenecken), braucht aber keine vier
+     einzeln auf den jeweiligen Eckpunkt gerechneten Masken. Die äußeren Ecken
+     rundet das Panel per overflow:hidden, die inneren bleiben eckig. Die
+     Beschriftungen sitzen außen (obere Reihe oben, untere unten), weil der
+     Knopf mit Ring die Kastenmitte sonst überdeckt. */
   .control-panel {
-    display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .9rem;
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    margin-top: .9rem; border: 1px solid #1abc9c; border-radius: .8rem; overflow: hidden;
   }
   .control-panel .cp-side {
-    min-height: 3.6rem; padding: .5rem; font-size: 1.05rem; font-weight: 600;
-    border-radius: .6rem; border: 1px solid #1abc9c; background: #1abc9c1a;
-    color: inherit; cursor: pointer;
+    min-height: 5.5rem; padding: .9rem .5rem; font-size: 1.05rem; font-weight: 600;
+    display: flex; justify-content: center; border: 0; border-radius: 0;
+    background: #1abc9c1a; color: inherit; cursor: pointer;
   }
+  #mode-radio-btn, #mode-music-btn { align-items: flex-start; border-bottom: 1px solid #1abc9c; }
+  #btn-prev-station, #btn-next-station { align-items: flex-end; }
+  #mode-radio-btn, #btn-prev-station { border-right: 1px solid #1abc9c; }
   .control-panel .cp-side:active { background: #1abc9c33; }
   .control-panel .cp-side:disabled { opacity: .5; cursor: default; }
   #mode-radio-btn, #mode-music-btn { opacity: .55; }
-  #mode-radio-btn.active, #mode-music-btn.active {
-    border-color: #1abc9c; background: #1abc9c33; opacity: 1;
-  }
+  #mode-radio-btn.active, #mode-music-btn.active { background: #1abc9c33; opacity: 1; }
   #btn-start-stop {
-    grid-column: 1 / -1; justify-self: center; width: 7rem; height: 7rem;
-    border-radius: 50%; padding: 0; overflow: hidden; border: 3px solid #1abc9c; background: #1abc9c1a;
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2;
+    width: 6rem; height: 6rem; border-radius: 50%; padding: 0; overflow: hidden;
+    border: 3px solid #1abc9c; box-shadow: 0 0 0 6px Canvas;
+    background: linear-gradient(#1abc9c1a, #1abc9c1a), Canvas;
     color: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
   #btn-start-stop svg { width: 100%; height: 100%; fill: currentColor; border-radius: 50%; }
   #btn-start-stop #half-start, #btn-start-stop #half-stop { opacity: .35; }
   #btn-start-stop:not(.running) #half-start, #btn-start-stop.running #half-stop { opacity: 1; }
-  #btn-start-stop:active { background: #1abc9c33; }
+  #btn-start-stop:active { background: linear-gradient(#1abc9c33, #1abc9c33), Canvas; }
   .filter-toggle-row { text-align: center; margin-top: .5rem; }
   .filter-toggle-row button {
     padding: .4rem 1rem; font-size: .85rem; border-radius: .4rem;

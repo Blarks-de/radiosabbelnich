@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.1%20%C2%B7%202026-12-09%2014:52%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.2%20%C2%B7%202026-12-09%2015:12%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,7 +19,9 @@
 
 ## Neu
 
-**v1.22.1 (09.12.2026):** Der runde Mittelknopf zeigt Start (Dreieck) und Stop (Quadrat)
+**v1.22.2 (09.12.2026):** Bedienpanel bündig: vier Kästen ohne Lücke, der runde Knopf
+sitzt im Mittelpunkt und knabbert die Innenecken an.
+Seit v1.22.1: Der runde Mittelknopf zeigt Start (Dreieck) und Stop (Quadrat)
 immer zusammen, die aktive Aktion hell.
 Seit v1.22.0: Neues Bedienpanel auf der Startseite: Raster um einen runden
 Start/Stop-Knopf, eigene Symbole für VLC und Handy.
@@ -1698,7 +1700,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.1%20%C2%B7%202026-12-09%2014:52%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.2%20%C2%B7%202026-12-09%2015:12%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1710,7 +1712,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.22.1 (2026-12-09):** The round centre button always shows start (triangle) and stop
+**v1.22.2 (2026-12-09):** Flush control panel: four boxes without gaps, the round button sits
+at the centre and bites the inner corners.
+Since v1.22.1: The round centre button always shows start (triangle) and stop
 (square) together, the active action highlighted.
 Since v1.22.0: New control panel on the start page: grid around a round
 Start/Stop button, own icons for VLC and phone.
