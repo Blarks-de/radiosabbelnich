@@ -57,6 +57,9 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-09
 
+- **v1.22.1** Mittelknopf: ein Kreis, schräg geteilt, links Start (Dreieck), rechts Stop
+  (Quadrat); die zur aktuellen Aktion passende Hälfte hell, die andere auf 35 %.
+  Ganzer Kreis klickbar, `aria-label` nennt den Zustand ("Starten"/"Stoppen").
 - **v1.22.0** Startseite: neues Bedienpanel als Raster um einen runden Start/Stop-Knopf
   (Radio | Player / Start-Stop / Zurück | Nächster). Die native Audio-Leiste und der
   Play/Pause-Knopf entfallen, unten bleibt "Stumm". Eigene Symbole für "VLC Stream"

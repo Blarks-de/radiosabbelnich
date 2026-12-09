@@ -11176,3 +11176,21 @@ läuft ohne Fehler im Log; `/` und beide Symbole per HTTPS 200; Skript der
 Startseite besteht `node --check`; `/api/switch/next` und `/prev` gingen
 (Wechsel zu 113-fm und zurück). **Nicht geprüft:** echte Klicks auf
 Start/Stop/Stumm im Browser (hier ist kein Browser vorhanden), Handy.
+
+## 2026-12-09 — v1.22.1: Mittelknopf mit beiden Symbolen
+
+**Auslöser:** Der Mittelknopf sollte Start und Stop immer gemeinsam zeigen.
+
+**Umsetzung:** Ein Inline-SVG (100x100) mit zwei `clipPath`-Hälften, getrennt
+durch eine Linie von (56,0) nach (38,100). Links Dreieck, rechts Quadrat. Die
+Hälfte der aktuellen Aktion hat Deckkraft 1, die andere 0,35; gesteuert über
+die Klasse `.running` am Knopf (statt der früheren zwei `hidden`-SVGs).
+Klickfläche ist der ganze Knopf (Padding 0, SVG füllt ihn). `aria-label`/Titel
+heißen "Starten" bzw. "Stoppen" (`idx_start_title`/`idx_stop_title`).
+
+**Verifiziert:** Tests grün, Image neu gebaut, keine Fehler im Log, Skript
+besteht `node --check`, Markup im ausgelieferten HTML vorhanden. SVG separat
+per rsvg in beiden Zuständen gerendert und angesehen (Dreieck/Quadrat und
+Dimmung wie gewünscht); Trennlinie danach kräftiger gemacht. **Nicht
+geprüft:** echter Browser (keiner verfügbar), also weder Klick noch Aussehen
+auf dem Handy.

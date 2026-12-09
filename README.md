@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.0%20%C2%B7%202026-12-09%2014:38%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.1%20%C2%B7%202026-12-09%2014:52%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,7 +19,9 @@
 
 ## Neu
 
-**v1.22.0 (09.12.2026):** Neues Bedienpanel auf der Startseite: Raster um einen runden
+**v1.22.1 (09.12.2026):** Der runde Mittelknopf zeigt Start (Dreieck) und Stop (Quadrat)
+immer zusammen, die aktive Aktion hell.
+Seit v1.22.0: Neues Bedienpanel auf der Startseite: Raster um einen runden
 Start/Stop-Knopf, eigene Symbole für VLC und Handy.
 Seit v1.21.0: "Parallel gepuffert" auf der Startseite: zeigt, was auf den
 vorgepufferten Sendern läuft, ein Tipp schaltet direkt dorthin.
@@ -1045,8 +1047,8 @@ Erreichbar unter `http://<host>:5000/`:
   Neuauflagen um ein Jahr danebenliegen.
 - **Eingebetteter Player** — direkt im Browser mithören, ohne extra
   App/Client. Bedient wird er über das Panel unter der "Läuft gerade"-Box:
-  oben Radio/Player, in der Mitte der runde Start/Stop-Knopf (Dreieck =
-  Start, Quadrat = Stop; Stop trennt die Verbindung, Start steigt wieder live
+  oben Radio/Player, in der Mitte der runde Start/Stop-Knopf (links Dreieck =
+  Start, rechts Quadrat = Stop, die aktive Hälfte hell; Stop trennt die Verbindung, Start steigt wieder live
   ein), darunter Zurück/Nächster; "Stumm" liegt unter den QR-Symbolen
 - **VLC / Handy** — zwei Symbole unter der "Läuft gerade"-Box öffnen
   jeweils ein QR-Code-Popup: **VLC** für die Stream-URL zum Eintragen
@@ -1696,7 +1698,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.0%20%C2%B7%202026-12-09%2014:38%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.1%20%C2%B7%202026-12-09%2014:52%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1708,7 +1710,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.22.0 (2026-12-09):** New control panel on the start page: grid around a round
+**v1.22.1 (2026-12-09):** The round centre button always shows start (triangle) and stop
+(square) together, the active action highlighted.
+Since v1.22.0: New control panel on the start page: grid around a round
 Start/Stop button, own icons for VLC and phone.
 Since v1.21.0: "Buffering in parallel" on the start page: shows what is playing
 on the prebuffered stations, one tap switches there.
@@ -2629,7 +2633,7 @@ Reachable at `http://<host>:5000/`:
 - **Embedded player** — listen right in the browser, no extra
   app/client needed. It is operated from the panel below the "now playing"
   box: Radio/Player on top, the round Start/Stop button in the middle
-  (triangle = start, square = stop; stop closes the connection, start
+  (left triangle = start, right square = stop, the active half highlighted; stop closes the connection, start
   rejoins live), Back/Next below it; "Mute" sits below the QR icons
 - **VLC / Phone** — two icons below the "now playing" box each
   open a QR code popup: **VLC** for the stream URL to enter into an

@@ -1899,11 +1899,12 @@ _PAGE_HTML = """<!doctype html>
   }
   #btn-start-stop {
     grid-column: 1 / -1; justify-self: center; width: 7rem; height: 7rem;
-    border-radius: 50%; border: 3px solid #1abc9c; background: #1abc9c1a;
+    border-radius: 50%; padding: 0; overflow: hidden; border: 3px solid #1abc9c; background: #1abc9c1a;
     color: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
-  #btn-start-stop svg { width: 3rem; height: 3rem; fill: currentColor; }
-  #btn-start-stop svg[hidden] { display: none; }
+  #btn-start-stop svg { width: 100%; height: 100%; fill: currentColor; border-radius: 50%; }
+  #btn-start-stop #half-start, #btn-start-stop #half-stop { opacity: .35; }
+  #btn-start-stop:not(.running) #half-start, #btn-start-stop.running #half-stop { opacity: 1; }
   #btn-start-stop:active { background: #1abc9c33; }
   .filter-toggle-row { text-align: center; margin-top: .5rem; }
   .filter-toggle-row button {
@@ -1953,9 +1954,21 @@ _PAGE_HTML = """<!doctype html>
 <div class="control-panel">
   <button id="mode-radio-btn" class="cp-side" data-i18n="mode_radio_btn">📻 Radio</button>
   <button id="mode-music-btn" class="cp-side" data-i18n="mode_music_btn">🎵 Player</button>
-  <button id="btn-start-stop" class="cp-center" title="Start" data-i18n-title="idx_start_title" aria-label="Start" data-i18n-aria-label="idx_start_title">
-    <svg id="icon-start" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg>
-    <svg id="icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14"/></svg>
+  <button id="btn-start-stop" class="cp-center" title="Starten" data-i18n-title="idx_start_title" aria-label="Starten" data-i18n-aria-label="idx_start_title">
+    <!-- Ein Kreis, durch eine schräge Linie geteilt: links Start (Dreieck),
+         rechts Stop (Quadrat). Beide Hälften sind immer sichtbar, die zur
+         aktuellen Aktion passende ist hell, die andere gedimmt (Klasse
+         .running am Knopf, siehe updateStartStop()). Klickfläche ist der
+         ganze Knopf, nicht die einzelne Hälfte. -->
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <clipPath id="cp-left"><polygon points="0,0 56,0 38,100 0,100"/></clipPath>
+        <clipPath id="cp-right"><polygon points="56,0 100,0 100,100 38,100"/></clipPath>
+      </defs>
+      <g id="half-start" clip-path="url(#cp-left)"><polygon points="17,34 17,66 41,50"/></g>
+      <g id="half-stop" clip-path="url(#cp-right)"><rect x="61" y="37" width="26" height="26"/></g>
+      <line x1="56" y1="0" x2="38" y2="100" stroke="currentColor" stroke-width="3" opacity=".85"/>
+    </svg>
   </button>
   <button id="btn-prev-station" class="cp-side" title="Vorheriger Sender" data-i18n="idx_prev_btn" data-i18n-title="idx_prev_title">⏮ Zurück</button>
   <button id="btn-next-station" class="cp-side" title="Nächster Sender" data-i18n="idx_next_btn" data-i18n-title="idx_next_title">Nächster ⏭</button>
@@ -2732,8 +2745,7 @@ const audioEl = document.getElementById('player');
 function updateStartStop() {
   const running = !audioEl.paused;
   const btn = document.getElementById('btn-start-stop');
-  document.getElementById('icon-start').hidden = running;
-  document.getElementById('icon-stop').hidden = !running;
+  btn.classList.toggle('running', running);
   const label = t(running ? 'idx_stop_title' : 'idx_start_title');
   btn.title = label;
   btn.setAttribute('aria-label', label);
