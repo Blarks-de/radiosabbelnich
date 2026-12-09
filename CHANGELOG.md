@@ -55,6 +55,13 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-09
+
+- **v1.22.0** Startseite: neues Bedienpanel als Raster um einen runden Start/Stop-Knopf
+  (Radio | Player / Start-Stop / Zurück | Nächster). Die native Audio-Leiste und der
+  Play/Pause-Knopf entfallen, unten bleibt "Stumm". Eigene Symbole für "VLC Stream"
+  und "Handy Fernsteuerung" statt Emojis.
+
 ## 2026-12-07
 
 - v1.21.0: Kasten „Parallel gepuffert“ auf der Startseite (Sender und Titel, Tipp schaltet um); nach manuellem Wechsel bleibt der verlassene Sender gepuffert.

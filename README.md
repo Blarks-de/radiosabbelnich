@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.21.0%20%C2%B7%202026-12-07%2015:40%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.0%20%C2%B7%202026-12-09%2014:38%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,7 +19,9 @@
 
 ## Neu
 
-**v1.21.0 (07.12.2026):** "Parallel gepuffert" auf der Startseite: zeigt, was auf den
+**v1.22.0 (09.12.2026):** Neues Bedienpanel auf der Startseite: Raster um einen runden
+Start/Stop-Knopf, eigene Symbole für VLC und Handy.
+Seit v1.21.0: "Parallel gepuffert" auf der Startseite: zeigt, was auf den
 vorgepufferten Sendern läuft, ein Tipp schaltet direkt dorthin.
 Seit v1.20.0: Sender-Gewichtung, "Zurück" nimmt den zuletzt gehörten Sender.
 Seit v1.19.0: Config-Seite in fünf Reitern.
@@ -1042,13 +1044,16 @@ Erreichbar unter `http://<host>:5000/`:
   die Seite offen hat. Die Angaben können fehlen, verspätet kommen oder bei
   Neuauflagen um ein Jahr danebenliegen.
 - **Eingebetteter Player** — direkt im Browser mithören, ohne extra
-  App/Client
-- **▶️ VLC / 📱 Handy** — zwei Icons unter der "Läuft gerade"-Box öffnen
-  jeweils ein QR-Code-Popup: **▶️ VLC** für die Stream-URL zum Eintragen
+  App/Client. Bedient wird er über das Panel unter der "Läuft gerade"-Box:
+  oben Radio/Player, in der Mitte der runde Start/Stop-Knopf (Dreieck =
+  Start, Quadrat = Stop; Stop trennt die Verbindung, Start steigt wieder live
+  ein), darunter Zurück/Nächster; "Stumm" liegt unter den QR-Symbolen
+- **VLC / Handy** — zwei Symbole unter der "Läuft gerade"-Box öffnen
+  jeweils ein QR-Code-Popup: **VLC** für die Stream-URL zum Eintragen
   in einen externen Player (Standardmäßig automatisch aus der Adresse
   gebildet, über die die Seite gerade aufgerufen wird; auf der
   Config-Seite unter "🔗 Streaming-Adresse" fest hinterlegbar, falls die
-  tatsächliche Adresse im lokalen Netz davon abweicht), **📱 Handy** für die
+  tatsächliche Adresse im lokalen Netz davon abweicht), **Handy** für die
   Adresse dieses Web-Interfaces selbst (praktisch, um die Seite auf einem
   zweiten Gerät zu öffnen oder als PWA zu installieren, siehe unten).
   Jedes Popup zeigt zusätzlich die Adresse als Klartext samt
@@ -1170,9 +1175,9 @@ Sender als erste Zeile (↩) auf einem der Pufferplätze, bis zum nächsten
 Wechsel. Liefert der angetippte Sender nichts mehr, bleibt der laufende und
 es erscheint eine Meldung.
 
-Auf der installierten/mobilen Ansicht gibt es zwei große Buttons
-"⏮ Zurück"/"Weiter ⏭": "Zurück" führt zum zuletzt gehörten Sender
-(direkt nach dem Start zum alphabetischen Vorgänger), "Weiter" zum
+Im Bedienpanel (große Touch-Flächen, die Mitte am größten) gibt es unten
+"⏮ Zurück"/"Nächster ⏭": "Zurück" führt zum zuletzt gehörten Sender
+(direkt nach dem Start zum alphabetischen Vorgänger), "Nächster" zum
 nächsten im Fahrplan (siehe "Sender-Gewichtung") — ohne erst durch die ganze Liste scrollen zu müssen. Ein
 Klick zeigt den Ziel-Sender **sofort** an (optimistisches UI-Update), die
 Bestätigung vom Server kommt normalerweise binnen Millisekunden über
@@ -1258,6 +1263,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `web/sw.js` | Service Worker: cached die statische Oberflächen-Hülle fürs Offline-Öffnen, kein Audio/API-Caching |
 | `pics/icon-192.png`, `pics/icon-512.png` | PWA-Icons fürs Installieren als App (aktuell Platzhalter) |
 | `pics/favicon.ico` | Browser-Tab-Icon, quadratische Miniatur von `radiosabbelnich.webp` |
+| `pics/icon-vlc.webp`, `pics/icon-remote.webp` | Symbole der QR-Knöpfe "VLC Stream" und "Handy Fernsteuerung" auf der Startseite |
 | `pics/radiosabbelnich.webp` | Banner-Grafik auf Player-/Config-Seite und in diesem README |
 | `data/stations.json` | Senderliste (Name, URL, Kategorie, aktiv/inaktiv, optionale STT-Sprache) |
 | `data/settings.json` | Laufzeit-Einstellungen, siehe `settings_store.py` |
@@ -1521,9 +1527,9 @@ bis zu 24h lang fälschlich weiter als "verfügbar" anzeigen.
   bei klarer Trennung zu echten Wiederholungen), gelegentliche
   Fehlalarme sind trotzdem nie ganz ausgeschlossen. Dafür gibt's den
   "Zapping-Fehler"-Knopf.
-- "⏮ Zurück"/"Weiter ⏭" während einer laufenden Nachrichten-Pause: die
+- "⏮ Zurück"/"Nächster ⏭" während einer laufenden Nachrichten-Pause: die
   Pause kennt (bewusst, siehe `CLAUDE.md`) nur den pausierten Sender als
-  virtuelle ID, nicht dessen Position im Fahrplan — "Weiter" schaltet
+  virtuelle ID, nicht dessen Position im Fahrplan — "Nächster" schaltet
   während der Pause deshalb zum ersten Sender des Fahrplans, "Zurück" zum
   zuletzt gehörten.
 
@@ -1690,7 +1696,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.21.0%20%C2%B7%202026-12-07%2015:40%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.0%20%C2%B7%202026-12-09%2014:38%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1702,7 +1708,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.21.0 (2026-12-07):** "Buffering in parallel" on the start page: shows what is playing
+**v1.22.0 (2026-12-09):** New control panel on the start page: grid around a round
+Start/Stop button, own icons for VLC and phone.
+Since v1.21.0: "Buffering in parallel" on the start page: shows what is playing
 on the prebuffered stations, one tap switches there.
 Since v1.20.0: station weighting, "Back" returns to the station heard last.
 Since v1.19.0: config page in five tabs.
@@ -2619,13 +2627,16 @@ Reachable at `http://<host>:5000/`:
   has the page open. Data may be missing, arrive late or be off by a year for
   reissues.
 - **Embedded player** — listen right in the browser, no extra
-  app/client needed
-- **▶️ VLC / 📱 Phone** — two icons below the "now playing" box each
-  open a QR code popup: **▶️ VLC** for the stream URL to enter into an
+  app/client needed. It is operated from the panel below the "now playing"
+  box: Radio/Player on top, the round Start/Stop button in the middle
+  (triangle = start, square = stop; stop closes the connection, start
+  rejoins live), Back/Next below it; "Mute" sits below the QR icons
+- **VLC / Phone** — two icons below the "now playing" box each
+  open a QR code popup: **VLC** for the stream URL to enter into an
   external player (by default derived automatically from the address
   the page is currently being accessed with; can be pinned on the
   config page under "🔗 Streaming-Adresse" if the actual local network
-  address differs), **📱 Phone** for the address of this web interface itself
+  address differs), **Phone** for the address of this web interface itself
   (handy for opening the page on a second device or installing it as a
   PWA, see below). Each popup also shows the address as plain text
   with a "📋 Copy address" button. QR codes are generated entirely
@@ -2743,8 +2754,8 @@ switch the station you left stays as the first line (↩) in one of the buffer
 slots until the next switch. If the tapped station no longer delivers, the
 current one keeps playing and a message appears.
 
-On the installed/mobile view there are two large buttons "⏮ Back"/
-"Next ⏭": "Back" returns to the station heard last (right after start
+The control panel (large touch targets, the middle one biggest) has the buttons "⏮ Back"/
+"Next ⏭" at the bottom: "Back" returns to the station heard last (right after start
 to the alphabetical predecessor), "Next" goes to the next one in the
 schedule (see "Station weighting") — without having to
 scroll through the whole list. A tap shows the target station
@@ -2830,6 +2841,7 @@ beyond the debug signing (see above).
 | `web/sw.js` | Service worker: caches the static UI shell for offline opening, no audio/API caching |
 | `pics/icon-192.png`, `pics/icon-512.png` | PWA icons for installing as an app (currently placeholders) |
 | `pics/favicon.ico` | Browser tab icon, a square thumbnail of `radiosabbelnich.webp` |
+| `pics/icon-vlc.webp`, `pics/icon-remote.webp` | Icons of the "VLC Stream" and "Phone Remote" QR buttons on the start page |
 | `pics/radiosabbelnich.webp` | Banner graphic on the player/config page and in this README |
 | `data/stations.json` | Station list (name, URL, category, active/inactive, optional STT language) |
 | `data/settings.json` | Runtime settings, see `settings_store.py` |

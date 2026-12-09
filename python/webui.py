@@ -170,6 +170,11 @@ _ICON_512_BYTES = _load_static("icon-512.png")
 # 16/32/48px skaliert), NICHT dieselbe Grafik wie icon-192/512.png (das
 # schlichte "Broadcast"-Symbol-Platzhalter fürs Installieren als App).
 _FAVICON_ICO_BYTES = _load_static("favicon.ico")
+# Symbole der beiden QR-Knöpfe (VLC-Stream, Handy-Fernsteuerung) auf der Startseite.
+_ICON_WEBP_BYTES = {
+    "/icon-vlc.webp": _load_static("icon-vlc.webp"),
+    "/icon-remote.webp": _load_static("icon-remote.webp"),
+}
 
 
 class SwitcherState:
@@ -1738,6 +1743,7 @@ _PAGE_HTML = """<!doctype html>
   }
   #address-row button[hidden] { display: none; }
   #address-row button:active { opacity: .7; }
+  #address-row img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
   #address-row .icon-label { font-size: .65rem; color: #888; }
   @media (prefers-color-scheme: dark) {
     #now-playing-box, #buffered-box { background: #2a2a2a; }
@@ -1785,7 +1791,12 @@ _PAGE_HTML = """<!doctype html>
     margin-top: .8rem; padding: .5rem 1rem; font-size: .9rem; border-radius: .4rem;
     border: 1px solid #999; background: none; color: inherit; cursor: pointer;
   }
-  #player { width: 100%; margin-top: 1rem; }
+  #player { display: none; }
+  #btn-mute {
+    display: block; width: 100%; margin-top: .8rem; min-height: 3rem; font-size: 1rem;
+    border-radius: .6rem; border: 1px solid #999; background: none; color: inherit; cursor: pointer;
+  }
+  #btn-mute[aria-pressed="true"] { border-color: #c0392b; background: #c0392b26; }
   .meter-wrap { margin-top: 1rem; }
   .meter-label {
     display: flex; justify-content: space-between; font-size: .8rem; color: #888;
@@ -1866,18 +1877,34 @@ _PAGE_HTML = """<!doctype html>
     border: 1px solid #999; background: none; color: inherit; cursor: pointer;
   }
   .action-buttons button:active { opacity: .7; }
-  /* Große Touch-Ziele fürs mobile/PWA-Umschalten (Android-Empfehlung:
-     mind. 48x48dp) -- deutlich größer als die übrigen Buttons hier, weil
-     das der primäre Bedienweg "von unterwegs" sein soll, nicht ein
-     Sender aus einer langen Liste antippen. */
-  .zap-nav { display: flex; gap: .6rem; margin-top: .9rem; }
-  .zap-nav button {
-    flex: 1; padding: 1rem .5rem; font-size: 1.1rem; font-weight: 600;
-    border-radius: .6rem; border: 1px solid #1abc9c; background: #1abc9c1a;
-    color: inherit; cursor: pointer; min-height: 3.2rem;
+  /* Bedienpanel: Raster um den runden Start/Stop-Knopf in der Mitte
+     (Radio | Player / Start-Stop / Zurück | Nächster). Große Touch-Ziele
+     (Android-Empfehlung mind. 48x48dp) -- das ist der primäre Bedienweg
+     "von unterwegs"; die Mitte ist am größten, weil sie am häufigsten
+     gedrückt wird. Drei Reihen statt eines überlappenden 2x2-Rasters: so
+     verdeckt der runde Knopf keine Ecken der Nachbarn. */
+  .control-panel {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .9rem;
   }
-  .zap-nav button:active { background: #1abc9c33; }
-  .zap-nav button:disabled { opacity: .5; cursor: default; }
+  .control-panel .cp-side {
+    min-height: 3.6rem; padding: .5rem; font-size: 1.05rem; font-weight: 600;
+    border-radius: .6rem; border: 1px solid #1abc9c; background: #1abc9c1a;
+    color: inherit; cursor: pointer;
+  }
+  .control-panel .cp-side:active { background: #1abc9c33; }
+  .control-panel .cp-side:disabled { opacity: .5; cursor: default; }
+  #mode-radio-btn, #mode-music-btn { opacity: .55; }
+  #mode-radio-btn.active, #mode-music-btn.active {
+    border-color: #1abc9c; background: #1abc9c33; opacity: 1;
+  }
+  #btn-start-stop {
+    grid-column: 1 / -1; justify-self: center; width: 7rem; height: 7rem;
+    border-radius: 50%; border: 3px solid #1abc9c; background: #1abc9c1a;
+    color: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  #btn-start-stop svg { width: 3rem; height: 3rem; fill: currentColor; }
+  #btn-start-stop svg[hidden] { display: none; }
+  #btn-start-stop:active { background: #1abc9c33; }
   .filter-toggle-row { text-align: center; margin-top: .5rem; }
   .filter-toggle-row button {
     padding: .4rem 1rem; font-size: .85rem; border-radius: .4rem;
@@ -1885,19 +1912,6 @@ _PAGE_HTML = """<!doctype html>
   }
   .filter-toggle-row button.disabled-state { border-color: #c33; color: #c33; }
   #action-msg { font-size: .85rem; margin-top: .4rem; min-height: 1.2em; color: #888; }
-  /* Radio/Musiksammlung-Modus-Umschalter -- deutlich sichtbar direkt unter
-     dem Banner/der Versionszeile, auf Player- UND Musiksammlung-Seite
-     identisch (siehe CLAUDE.md, Modus-Fork im Hauptloop). */
-  .mode-toggle { display: flex; gap: .5rem; margin-bottom: 1.2rem; }
-  .mode-toggle button {
-    flex: 1; padding: .6rem; font-size: .95rem; font-weight: 600;
-    border-radius: .5rem; border: 1px solid #999; background: none;
-    color: inherit; cursor: pointer; opacity: .55;
-  }
-  .mode-toggle button.active {
-    border-color: #1abc9c; background: #1abc9c1a; opacity: 1;
-  }
-  .mode-toggle button:disabled { cursor: default; }
   /* Zahnrad oben rechts statt eines Text-Links am Seitenende -- fest
      positioniert (bleibt beim Scrollen sichtbar), immer über dem Banner. */
   a.gear-link {
@@ -1923,10 +1937,6 @@ _PAGE_HTML = """<!doctype html>
   <span id="update-banner-text"></span>
   <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-left:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
 </div>
-<div class="mode-toggle">
-  <button id="mode-radio-btn" data-i18n="mode_radio_btn">📻 Radio</button>
-  <button id="mode-music-btn" data-i18n="mode_music_btn">🎵 Player</button>
-</div>
 <h1 class="sr-only">RadioSabbelNich</h1>
 <div id="now-playing-box">
   <div id="current" data-i18n="common_loading">Lade …</div>
@@ -1940,6 +1950,16 @@ _PAGE_HTML = """<!doctype html>
   <div id="now-playing-subtitle"></div>
 </div>
 <!-- Neuer Tab, damit der eingebettete Player beim Anklicken weiterläuft. -->
+<div class="control-panel">
+  <button id="mode-radio-btn" class="cp-side" data-i18n="mode_radio_btn">📻 Radio</button>
+  <button id="mode-music-btn" class="cp-side" data-i18n="mode_music_btn">🎵 Player</button>
+  <button id="btn-start-stop" class="cp-center" title="Start" data-i18n-title="idx_start_title" aria-label="Start" data-i18n-aria-label="idx_start_title">
+    <svg id="icon-start" viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg>
+    <svg id="icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14"/></svg>
+  </button>
+  <button id="btn-prev-station" class="cp-side" title="Vorheriger Sender" data-i18n="idx_prev_btn" data-i18n-title="idx_prev_title">⏮ Zurück</button>
+  <button id="btn-next-station" class="cp-side" title="Nächster Sender" data-i18n="idx_next_btn" data-i18n-title="idx_next_title">Nächster ⏭</button>
+</div>
 <nav class="project-links">
   <a href="https://radiosabbelnich.de" target="_blank" rel="noopener noreferrer">Radiosabbelnich.de</a>
   <a href="https://github.com/Blarks-de/radiosabbelnich" target="_blank" rel="noopener noreferrer">Github</a>
@@ -1949,19 +1969,16 @@ _PAGE_HTML = """<!doctype html>
   <h2 data-i18n="idx_buffered_heading">Parallel gepuffert</h2>
   <ul id="buffered-list"></ul>
 </section>
-<div class="zap-nav">
-  <button id="btn-prev-station" title="Vorheriger Sender" data-i18n="idx_prev_btn" data-i18n-title="idx_prev_title">⏮ Zurück</button>
-  <button id="btn-next-station" title="Nächster Sender" data-i18n="idx_next_btn" data-i18n-title="idx_next_title">Weiter ⏭</button>
-</div>
+<button id="btn-mute" aria-pressed="false" data-i18n="idx_mute_btn">🔇 Stumm</button>
 <div id="address-row">
   <button id="btn-qr-vlc" hidden title="QR-Code für die Stream-Adresse (VLC & Co.)" data-i18n-title="idx_qr_vlc_title">
-    <span>▶️</span><span class="icon-label" data-i18n="idx_qr_vlc_label">VLC Stream</span>
+    <img src="/icon-vlc.webp" alt="" width="40" height="40"><span class="icon-label" data-i18n="idx_qr_vlc_label">VLC Stream</span>
   </button>
   <button id="btn-qr-phone" title="QR-Code für dieses Web-Interface (zum Öffnen auf dem Handy)" data-i18n-title="idx_qr_phone_title">
-    <span>📱</span><span class="icon-label" data-i18n="idx_qr_phone_label">Handy Fernsteuerung</span>
+    <img src="/icon-remote.webp" alt="" width="40" height="40"><span class="icon-label" data-i18n="idx_qr_phone_label">Handy Fernsteuerung</span>
   </button>
 </div>
-<audio id="player" controls preload="none"></audio>
+<audio id="player" preload="none"></audio>
 
 <div id="qr-modal" class="modal-overlay" hidden>
   <div class="modal-box">
@@ -2081,6 +2098,7 @@ function esc(s) {
 let switching = false;
 let playerSrcSet = false;
 let currentStreamUrl = '';
+let playerUrl = '';
 let lastVersion = 0;
 // Letzter vollständiger /api/status-Stand, fürs optimistische UI-Update bei
 // Vor/Zurück (siehe switchRelative()) -- die Zielstation muss VOR der
@@ -2440,8 +2458,10 @@ function applyStatus(data) {
     const streamScheme = useSsl ? 'https:' : 'http:';
     const streamPort = useSsl ? data.stream_ssl_port : data.stream_port;
     const autoUrl = streamScheme + '//' + location.hostname + ':' + streamPort + data.stream_mount;
-    const player = document.getElementById('player');
-    player.src = autoUrl;
+    // Quelle wird erst beim Start gesetzt (siehe btn-start-stop unten), nicht
+    // schon hier: ein gestoppter Live-Stream soll keine Verbindung offen
+    // halten und beim nächsten Start wieder am Live-Punkt einsteigen.
+    playerUrl = autoUrl;
     playerSrcSet = true;
     currentStreamUrl = data.stream_url || autoUrl;
     document.getElementById('btn-qr-vlc').hidden = false;
@@ -2702,6 +2722,41 @@ async function switchRelative(direction) {
   }
   refresh();
 }
+
+// Start/Stop des eingebauten Players (ersetzt die native <audio controls>-
+// Leiste). player.play() muss synchron im Klick-Handler laufen (Autoplay-
+// Regeln, siehe btn-play-stop auf der Musik-Seite). Stop entlädt die Quelle
+// komplett statt nur zu pausieren, weil pause() bei einem Live-Stream
+// weiter puffert und beim Fortsetzen veraltetes Audio spielt.
+const audioEl = document.getElementById('player');
+function updateStartStop() {
+  const running = !audioEl.paused;
+  const btn = document.getElementById('btn-start-stop');
+  document.getElementById('icon-start').hidden = running;
+  document.getElementById('icon-stop').hidden = !running;
+  const label = t(running ? 'idx_stop_title' : 'idx_start_title');
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
+['play', 'pause', 'emptied'].forEach((ev) => audioEl.addEventListener(ev, updateStartStop));
+document.getElementById('btn-start-stop').addEventListener('click', () => {
+  if (!audioEl.paused) {
+    audioEl.pause();
+    audioEl.removeAttribute('src');
+    audioEl.load();
+    return;
+  }
+  if (!playerUrl) return;
+  audioEl.src = playerUrl;
+  audioEl.play().catch((err) => {
+    setActionMsg(t('common_error', {msg: err.name}));
+    updateStartStop();
+  });
+});
+document.getElementById('btn-mute').addEventListener('click', () => {
+  audioEl.muted = !audioEl.muted;
+  document.getElementById('btn-mute').setAttribute('aria-pressed', String(audioEl.muted));
+});
 
 document.getElementById('btn-prev-station').addEventListener('click', () => switchRelative(-1));
 document.getElementById('btn-next-station').addEventListener('click', () => switchRelative(1));
@@ -6493,6 +6548,17 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
                     self.wfile.write(_BANNER_BYTES)
+            elif self.path in _ICON_WEBP_BYTES:
+                icon_bytes = _ICON_WEBP_BYTES[self.path]
+                if icon_bytes is None:
+                    self.send_error(404)
+                else:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/webp")
+                    self.send_header("Content-Length", str(len(icon_bytes)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(icon_bytes)
             elif _FLAG_PATH_RE.fullmatch(self.path):
                 self._send_file(_FLAG_DIR, _FLAG_PATH_RE.fullmatch(self.path)[1] + ".svg",
                                 "image/svg+xml")

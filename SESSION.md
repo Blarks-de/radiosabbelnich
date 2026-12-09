@@ -11146,3 +11146,33 @@ später: einklappbarer Bereich, standardmäßig zu.
 Auf Wunsch zum Handytest, Sicherung in `___Backup/radiosabbelnich/vor-v1.21.0/`.
 Nach dem Start: v1.21.0, 5 Zeilen im Kasten (3 mit Titel nach rund 100 s), kein
 Neustart, keine Fehler im Startlog.
+
+## 2026-12-09 — v1.22.0: Bedienpanel als Raster, neue Symbole
+
+**Auslöser:** Zwei neue Symbole (VLC-Stream, Handy-Fernsteuerung) sollten die
+Emojis auf den QR-Knöpfen ersetzen; das Bedienpanel der Startseite sollte um
+einen runden Start/Stop-Knopf umgebaut werden.
+
+**Umsetzung:**
+- Symbole: `stream.webp`/`remote.webp` (lose im Repo-Root, 1253 px) auf 160 px
+  verkleinert und nach `pics/icon-vlc.webp` bzw. `pics/icon-remote.webp`
+  einsortiert (Konvention `icon-*`). Eigene Routen in `webui.py`,
+  `COPY`-Zeilen im Dockerfile, Eintrag in `web/sw.js` (Shell-Cache). Die
+  Emojis ▶️/📱 sind auch aus den Popup-Titeln raus.
+- Panel (`webui.py`, nur Startseite): `.control-panel` mit drei Reihen
+  (Radio | Player, runder Knopf 7 rem, Zurück | Nächster). Bewusst kein
+  überlappendes 2x2-Raster mit schwebendem Knopf, damit nichts Ecken verdeckt.
+  "Weiter" heißt jetzt "Nächster".
+- Start/Stop steuert das lokale `<audio>`: Start setzt die Quelle und ruft
+  `play()` synchron im Klick auf; Stop pausiert und entlädt die Quelle, damit
+  kein Live-Puffer veraltet. Symbol (Dreieck/Quadrat) folgt den Audio-Events.
+  "Stumm" schaltet `audio.muted`. Die `controls`-Leiste und ihr CSS sind weg.
+- Entfernt: Balken (`<audio controls>`), `.zap-nav` und `.mode-toggle` in der
+  Startseiten-CSS, `idx_*`-Texte mit Emoji im Popup-Titel. Die Musik-Seite hat
+  eigenes Markup/CSS und blieb unberührt.
+
+**Verifiziert:** Unit-Tests 97 grün (7 übersprungen); Image gebaut, Container
+läuft ohne Fehler im Log; `/` und beide Symbole per HTTPS 200; Skript der
+Startseite besteht `node --check`; `/api/switch/next` und `/prev` gingen
+(Wechsel zu 113-fm und zurück). **Nicht geprüft:** echte Klicks auf
+Start/Stop/Stumm im Browser (hier ist kein Browser vorhanden), Handy.
