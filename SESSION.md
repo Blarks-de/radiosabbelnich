@@ -11249,3 +11249,20 @@ den Knöpfen sendet `/api/switch/prev`, `/api/switch/next`, `/api/mode`.
 angefasst, nicht deployt, nicht committet.
 
 Nachtrag: am 2026-12-10 deployt (`docker compose up -d --build radiosabbelnich`); Web-Oberfläche liefert v1.23.0 und die vier neuen Bilder mit HTTP 200.
+
+## 2026-12-10 — v1.23.1: vier quadratische Neon-Knöpfe
+
+**Auslöser:** Die breiten Bilder brauchten mehr Platz als nötig.
+
+**Umsetzung:** Eine Vorlage `pics/originale/neon-set.png` (2x2-Raster), per
+Alpha-Schwelle 32 zerschnitten (Zeilenschnitt bei y=611, in der Lücke), je
+256x246 (Seitenverhältnis der Vorlage, nicht verzerrt). Alle vier 96 px (ab
+561 px: 120 px), schmal an den Außenkanten; Kastenhöhe 6,8/8,4 rem statt
+7,4/8,8. Bild-URLs mit `?v=2`, weil die Dateinamen gleich bleiben und der
+Server einen Tag Cache erlaubt; Service-Worker-Cache v3.
+
+**Verifiziert:** 97 Tests grün (7 übersprungen); Chromium 320 bis 1000 px, de/en,
+hell/dunkel, `/` und `/musik` mit simulierter API: kein horizontales Scrollen,
+alle Bilder außerhalb des Knopfrings, Kästen 109 bzw. 141 px, Enter sendet die
+bisherigen Endpunkte. Noch nicht deployt und nicht committet.
+Nachtrag: danach deployt; die vier Bilder (`?v=2`) kommen mit HTTP 200.

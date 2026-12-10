@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.0%20%C2%B7%202026-12-10%2009:11%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.1%20%C2%B7%202026-12-10%2009:22%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,7 +19,8 @@
 
 ## Neu
 
-**v1.23.0 (10.12.2026):** Neon-Bilder für Radio/Player und Letzter/Nächster Sender
+**v1.23.1 (10.12.2026):** Vier gleich große quadratische Neon-Knöpfe, Bedienpanel flacher.
+Seit v1.23.0: Neon-Bilder für Radio/Player und Letzter/Nächster Sender
 (letztere nur auf Deutsch), größere Knöpfe für VLC und Handy.
 Seit v1.22.2: Bedienpanel bündig: vier Kästen ohne Lücke, der runde Knopf
 sitzt im Mittelpunkt und knabbert die Innenecken an.
@@ -1703,7 +1704,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.0%20%C2%B7%202026-12-10%2009:11%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.1%20%C2%B7%202026-12-10%2009:22%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1715,7 +1716,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.23.0 (2026-12-10):** Neon images for Radio/Player and previous/next station
+**v1.23.1 (2026-12-10):** Four equally sized square neon buttons, flatter control panel.
+Since v1.23.0: Neon images for Radio/Player and previous/next station
 (the latter in German only), larger VLC and phone buttons.
 Since v1.22.2: Flush control panel: four boxes without gaps, the round button sits
 at the centre and bites the inner corners.

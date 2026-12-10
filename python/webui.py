@@ -1890,15 +1890,15 @@ _PAGE_HTML = """<!doctype html>
      Bilder und Beschriftungen sitzen außen (obere Reihe oben, untere unten),
      weil der Knopf mit Ring die Kastenmitte sonst überdeckt. Beide Reihen
      müssen gleich hoch sein (grid-auto-rows), sonst rutscht der Knopf aus
-     dem Kreuzungspunkt. Die Kastenhöhe ist Ringradius (3.4rem) plus Höhe
-     des breiten Bildes plus Innenabstand. */
+     dem Kreuzungspunkt. Die vier quadratischen Bilder sitzen neben dem Knopf,
+     deshalb reicht als Kastenhöhe Bildhöhe plus Innenabstand. */
   .control-panel {
     position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 0;
     margin-top: .9rem; border: 1px solid #1abc9c; border-radius: .8rem; overflow: hidden;
   }
   .cp-side { justify-content: center; }
   .control-panel .cp-side {
-    min-height: 7.4rem; padding: .4rem; font-size: 1.05rem; font-weight: 600;
+    min-height: 6.8rem; padding: .4rem; font-size: 1.05rem; font-weight: 600;
     display: flex; border: 0; border-radius: 0;
     background: #1abc9c1a; color: inherit; cursor: pointer;
   }
@@ -1912,8 +1912,7 @@ _PAGE_HTML = """<!doctype html>
     display: block; height: auto; transition: transform .08s ease, filter .2s ease;
   }
   /* calc: auf sehr schmalen Handys (320px) bleibt der Knopf frei. */
-  #mode-radio-btn img, #mode-music-btn img { width: min(6rem, calc(100% - 2.9rem)); }
-  .nav-img { width: 100%; max-width: 10.5rem; }
+  .control-panel .cp-side img { width: min(6rem, calc(100% - 2.9rem)); }
   /* "Letzter/Nächster Sender" ist ins Bild eingebrannt -- andere Sprachen
      behalten den Text. */
   .control-panel .cp-side .nav-img { display: none; }
@@ -1929,15 +1928,16 @@ _PAGE_HTML = """<!doctype html>
     .control-panel .cp-side:not(:disabled):hover img { filter: brightness(1.18); }
     #mode-radio-btn:not(.active):hover img, #mode-music-btn:not(.active):hover img { filter: grayscale(.4) opacity(.8); }
   }
-  /* Schmal: obere Bilder an die Außenkanten, neben den Knopf. */
+  /* Schmal: Bilder an die Außenkanten, neben den Knopf. */
   @media (max-width: 560px) {
     #mode-radio-btn { justify-content: flex-start; }
     #mode-music-btn { justify-content: flex-end; }
+    #btn-prev-station:lang(de) { justify-content: flex-start; }
+    #btn-next-station:lang(de) { justify-content: flex-end; }
   }
   @media (min-width: 561px) {
-    .control-panel .cp-side { min-height: 8.8rem; }
-    .nav-img { max-width: 14rem; }
-    #mode-radio-btn img, #mode-music-btn img { width: 7.5rem; }
+    .control-panel .cp-side { min-height: 8.4rem; }
+    .control-panel .cp-side img { width: 7.5rem; }
   }
   #btn-start-stop {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2;
@@ -1997,10 +1997,10 @@ _PAGE_HTML = """<!doctype html>
 <!-- Neuer Tab, damit der eingebettete Player beim Anklicken weiterläuft. -->
 <div class="control-panel">
   <button id="mode-radio-btn" class="cp-side" title="Radio" data-i18n-title="mode_radio_alt">
-    <img src="/icon-radio.webp" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="256">
+    <img src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
   </button>
   <button id="mode-music-btn" class="cp-side" title="Player" data-i18n-title="mode_music_alt">
-    <img src="/icon-player.webp" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="256">
+    <img src="/icon-player.webp?v=2" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="246">
   </button>
   <button id="btn-start-stop" class="cp-center" title="Starten" data-i18n-title="idx_start_title" aria-label="Starten" data-i18n-aria-label="idx_start_title">
     <!-- Ein Kreis, durch eine schräge Linie geteilt: links Start (Dreieck),
@@ -2019,11 +2019,11 @@ _PAGE_HTML = """<!doctype html>
     </svg>
   </button>
   <button id="btn-prev-station" class="cp-side" title="Letzter Sender" data-i18n-title="idx_prev_title">
-    <img class="nav-img" src="/icon-last.webp" alt="Letzter Sender" data-i18n-alt="idx_prev_img_alt" width="600" height="205">
+    <img class="nav-img" src="/icon-last.webp?v=2" alt="Letzter Sender" data-i18n-alt="idx_prev_img_alt" width="256" height="246">
     <span class="nav-text" data-i18n="idx_prev_btn">⏮ Zurück</span>
   </button>
   <button id="btn-next-station" class="cp-side" title="Nächster Sender" data-i18n-title="idx_next_title">
-    <img class="nav-img" src="/icon-next.webp" alt="Nächster Sender" data-i18n-alt="idx_next_img_alt" width="600" height="205">
+    <img class="nav-img" src="/icon-next.webp?v=2" alt="Nächster Sender" data-i18n-alt="idx_next_img_alt" width="256" height="246">
     <span class="nav-text" data-i18n="idx_next_btn">Nächster ⏭</span>
   </button>
 </div>
@@ -3248,10 +3248,10 @@ _MUSIC_PAGE_HTML = """<!doctype html>
 </div>
 <div class="mode-toggle">
   <button id="mode-radio-btn" title="Radio" data-i18n-title="mode_radio_alt">
-    <img src="/icon-radio.webp" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="256">
+    <img src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
   </button>
   <button id="mode-music-btn" title="Player" data-i18n-title="mode_music_alt">
-    <img src="/icon-player.webp" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="256">
+    <img src="/icon-player.webp?v=2" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="246">
   </button>
 </div>
 <h1 data-i18n="music_heading">🎵 Player</h1>
@@ -6632,8 +6632,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
                     self.wfile.write(_BANNER_BYTES)
-            elif self.path in _ICON_WEBP_BYTES:
-                icon_bytes = _ICON_WEBP_BYTES[self.path]
+            elif self.path.partition("?")[0] in _ICON_WEBP_BYTES:
+                # "?v=2" in den Seiten umgeht den Browser-Cache nach neuen Bildern.
+                icon_bytes = _ICON_WEBP_BYTES[self.path.partition("?")[0]]
                 if icon_bytes is None:
                     self.send_error(404)
                 else:

@@ -4,8 +4,8 @@
 // Bullshitometer) und würden aus dem Cache beantwortet einen eingefrorenen
 // Stand vorgaukeln. Ohne funktionierendes Backend zeigt die App dann
 // bestenfalls "Verbindung zum Server verloren" statt eines leeren Tabs.
-const CACHE_NAME = "radiosabbelnich-shell-v2";
-const SHELL_URLS = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/qrcode.js", "/radiosabbelnich.webp", "/icon-vlc.webp", "/icon-remote.webp", "/icon-last.webp", "/icon-next.webp", "/icon-radio.webp", "/icon-player.webp"];
+const CACHE_NAME = "radiosabbelnich-shell-v3";
+const SHELL_URLS = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/qrcode.js", "/radiosabbelnich.webp", "/icon-vlc.webp", "/icon-remote.webp", "/icon-last.webp?v=2", "/icon-next.webp?v=2", "/icon-radio.webp?v=2", "/icon-player.webp?v=2"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS)));
