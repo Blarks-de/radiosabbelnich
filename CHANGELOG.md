@@ -18,6 +18,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.23.0: Neon-Bilder für Senderwechsel und Radio/Player; VLC- und Handy-Knopf größer.
 - v1.21.0: „Parallel gepuffert“ auf der Startseite, antippbar; verlassener Sender bleibt gepuffert.
 - v1.20.0: Sender-Gewichtung 0–9; „Zurück“ nach Wiedergabe-Historie.
 - v1.19.0: Config-Seite in Reitern, Senderliste als kompakte Tabelle.
@@ -54,6 +55,11 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
   Logging/-Skript (`check_song_calibration.py`)
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
+
+## 2026-12-10
+
+- v1.23.0: Neon-Bilder für Radio/Player (auch auf `/musik`) und Letzter/Nächster Sender (nur Deutsch).
+- Tooltip „Vorheriger Sender“ heißt jetzt „Letzter Sender“; Knöpfe „VLC Stream“ und „Handy Fernsteuerung“ größer.
 
 ## 2026-12-09
 

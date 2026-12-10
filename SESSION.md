@@ -11219,3 +11219,33 @@ nicht überdeckt). Klick in den Kreis: Start/Stop schaltet (Symbol, `aria-label`
 Starten/Stoppen), Stumm schaltet; ein Punkt in der äußeren Ecke eines Kastens
 trifft den Kasten, nicht den Knopf. **Nicht geprüft:** echtes Handy,
 Zurück/Nächster/Radio/Player per Klick im Browser (nur Trefferfläche).
+
+## 2026-12-10 — v1.23.0: Neon-Bilder im Bedienpanel
+
+**Auslöser:** Vier neue PNGs für Senderwechsel und Radio/Player-Umschalter,
+dazu größere Knöpfe für VLC und Handy-Fernsteuerung. Das 2x2-Raster mit dem
+runden Knopf sollte bleiben.
+
+**Umsetzung:** `pics/icon-{last,next}.webp` (600x205) und
+`icon-{radio,player}.webp` (256x256). Zuschnitt per Alpha-Schwelle (32 bzw.
+96), darunterliegende Deckkraft auf 0; bei Radio zusätzlich ab y=36, darüber
+saßen nur noch Flecken eines weißen Schleiers. Paare auf gleiche Leinwand
+skaliert (Radio/Player dabei um wenige Prozent angeglichen). Originale in
+`pics/originale/` (gitignored, 5 MB, nur lokal). Im Panel sitzen die Bilder an
+den Außenkanten, schmal zusätzlich Radio/Player an die Seiten gerückt;
+`grid-auto-rows: 1fr`, damit der Knopf im Kreuzungspunkt bleibt. Letzter/
+Nächster nur bei `:lang(de)` als Bild, sonst Text (Schrift im Bild). Aktiver
+Modus leuchtet, der andere ist grau. IDs, Handler und Endpunkte unverändert.
+Neue i18n-Keys für alt/title, Service-Worker-Cache auf v2.
+
+**Verifiziert:** 97 Tests grün (7 übersprungen). Lokaler Testserver mit den
+echten Templates und simulierter API, Chromium (Playwright): 320/360/560/561/
+1000 px, de/en, hell/dunkel, `/` und `/musik`: kein horizontales Scrollen,
+alle Bilder/Texte außerhalb des Knopfrings, Knopf im Kreuzungspunkt. Enter auf
+den Knöpfen sendet `/api/switch/prev`, `/api/switch/next`, `/api/mode`.
+**Nicht geprüft:** echtes Handy, echte API.
+
+**Bewusst NICHT gemacht:** QR-Dialog nicht vergrößert, Android-App nicht
+angefasst, nicht deployt, nicht committet.
+
+Nachtrag: am 2026-12-10 deployt (`docker compose up -d --build radiosabbelnich`); Web-Oberfläche liefert v1.23.0 und die vier neuen Bilder mit HTTP 200.

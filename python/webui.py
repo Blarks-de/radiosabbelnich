@@ -170,10 +170,11 @@ _ICON_512_BYTES = _load_static("icon-512.png")
 # 16/32/48px skaliert), NICHT dieselbe Grafik wie icon-192/512.png (das
 # schlichte "Broadcast"-Symbol-Platzhalter fürs Installieren als App).
 _FAVICON_ICO_BYTES = _load_static("favicon.ico")
-# Symbole der beiden QR-Knöpfe (VLC-Stream, Handy-Fernsteuerung) auf der Startseite.
+# Symbole der QR-Knöpfe (VLC-Stream, Handy-Fernsteuerung) und die Neon-Bilder
+# für Senderwechsel und Radio/Player-Umschalter.
 _ICON_WEBP_BYTES = {
-    "/icon-vlc.webp": _load_static("icon-vlc.webp"),
-    "/icon-remote.webp": _load_static("icon-remote.webp"),
+    f"/icon-{name}.webp": _load_static(f"icon-{name}.webp")
+    for name in ("vlc", "remote", "last", "next", "radio", "player")
 }
 
 
@@ -1737,14 +1738,14 @@ _PAGE_HTML = """<!doctype html>
   #now-playing:empty, #now-playing-song:empty, #now-playing-title:empty, #now-playing-subtitle:empty { display: none; }
   #address-row { display: flex; gap: .6rem; margin-top: .6rem; }
   #address-row button {
-    flex: 1; padding: .5rem; font-size: 1.3rem; border-radius: .5rem;
+    flex: 1; padding: .65rem; font-size: 1.65rem; border-radius: .5rem;
     border: 1px solid #999; background: none; color: inherit; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: .15rem;
+    display: flex; flex-direction: column; align-items: center; gap: .2rem;
   }
   #address-row button[hidden] { display: none; }
   #address-row button:active { opacity: .7; }
-  #address-row img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
-  #address-row .icon-label { font-size: .65rem; color: #888; }
+  #address-row img { width: 3.2rem; height: 3.2rem; object-fit: contain; }
+  #address-row .icon-label { font-size: .83rem; color: #888; }
   @media (prefers-color-scheme: dark) {
     #now-playing-box, #buffered-box { background: #2a2a2a; }
     .buffered-title { color: #aaa; }
@@ -1886,15 +1887,19 @@ _PAGE_HTML = """<!doctype html>
      sieht gleich aus ("angeknabberte" Innenecken), braucht aber keine vier
      einzeln auf den jeweiligen Eckpunkt gerechneten Masken. Die äußeren Ecken
      rundet das Panel per overflow:hidden, die inneren bleiben eckig. Die
-     Beschriftungen sitzen außen (obere Reihe oben, untere unten), weil der
-     Knopf mit Ring die Kastenmitte sonst überdeckt. */
+     Bilder und Beschriftungen sitzen außen (obere Reihe oben, untere unten),
+     weil der Knopf mit Ring die Kastenmitte sonst überdeckt. Beide Reihen
+     müssen gleich hoch sein (grid-auto-rows), sonst rutscht der Knopf aus
+     dem Kreuzungspunkt. Die Kastenhöhe ist Ringradius (3.4rem) plus Höhe
+     des breiten Bildes plus Innenabstand. */
   .control-panel {
-    position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 0;
     margin-top: .9rem; border: 1px solid #1abc9c; border-radius: .8rem; overflow: hidden;
   }
+  .cp-side { justify-content: center; }
   .control-panel .cp-side {
-    min-height: 5.5rem; padding: .9rem .5rem; font-size: 1.05rem; font-weight: 600;
-    display: flex; justify-content: center; border: 0; border-radius: 0;
+    min-height: 7.4rem; padding: .4rem; font-size: 1.05rem; font-weight: 600;
+    display: flex; border: 0; border-radius: 0;
     background: #1abc9c1a; color: inherit; cursor: pointer;
   }
   #mode-radio-btn, #mode-music-btn { align-items: flex-start; border-bottom: 1px solid #1abc9c; }
@@ -1902,8 +1907,38 @@ _PAGE_HTML = """<!doctype html>
   #mode-radio-btn, #btn-prev-station { border-right: 1px solid #1abc9c; }
   .control-panel .cp-side:active { background: #1abc9c33; }
   .control-panel .cp-side:disabled { opacity: .5; cursor: default; }
-  #mode-radio-btn, #mode-music-btn { opacity: .55; }
-  #mode-radio-btn.active, #mode-music-btn.active { background: #1abc9c33; opacity: 1; }
+  /* Neon-Bilder. Aktiver Modus: volle Farbe mit Leuchten, der andere grau. */
+  .control-panel .cp-side img {
+    display: block; height: auto; transition: transform .08s ease, filter .2s ease;
+  }
+  /* calc: auf sehr schmalen Handys (320px) bleibt der Knopf frei. */
+  #mode-radio-btn img, #mode-music-btn img { width: min(6rem, calc(100% - 2.9rem)); }
+  .nav-img { width: 100%; max-width: 10.5rem; }
+  /* "Letzter/Nächster Sender" ist ins Bild eingebrannt -- andere Sprachen
+     behalten den Text. */
+  .control-panel .cp-side .nav-img { display: none; }
+  .control-panel .cp-side .nav-img:lang(de) { display: block; }
+  .nav-text:lang(de) { display: none; }
+  .control-panel .cp-side:focus-visible { outline: 3px solid #1abc9c; outline-offset: -5px; }
+  .control-panel .cp-side:not(:disabled):active img { transform: scale(.95); }
+  #mode-radio-btn:not(.active) img, #mode-music-btn:not(.active) img { filter: grayscale(1) opacity(.45); }
+  #mode-radio-btn.active, #mode-music-btn.active { background: #1abc9c33; }
+  #mode-radio-btn.active img, #mode-music-btn.active img { filter: drop-shadow(0 0 7px #1e90ff); }
+  .control-panel .cp-side:disabled img { filter: grayscale(1); }
+  @media (hover: hover) {
+    .control-panel .cp-side:not(:disabled):hover img { filter: brightness(1.18); }
+    #mode-radio-btn:not(.active):hover img, #mode-music-btn:not(.active):hover img { filter: grayscale(.4) opacity(.8); }
+  }
+  /* Schmal: obere Bilder an die Außenkanten, neben den Knopf. */
+  @media (max-width: 560px) {
+    #mode-radio-btn { justify-content: flex-start; }
+    #mode-music-btn { justify-content: flex-end; }
+  }
+  @media (min-width: 561px) {
+    .control-panel .cp-side { min-height: 8.8rem; }
+    .nav-img { max-width: 14rem; }
+    #mode-radio-btn img, #mode-music-btn img { width: 7.5rem; }
+  }
   #btn-start-stop {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2;
     width: 6rem; height: 6rem; border-radius: 50%; padding: 0; overflow: hidden;
@@ -1961,8 +1996,12 @@ _PAGE_HTML = """<!doctype html>
 </div>
 <!-- Neuer Tab, damit der eingebettete Player beim Anklicken weiterläuft. -->
 <div class="control-panel">
-  <button id="mode-radio-btn" class="cp-side" data-i18n="mode_radio_btn">📻 Radio</button>
-  <button id="mode-music-btn" class="cp-side" data-i18n="mode_music_btn">🎵 Player</button>
+  <button id="mode-radio-btn" class="cp-side" title="Radio" data-i18n-title="mode_radio_alt">
+    <img src="/icon-radio.webp" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="256">
+  </button>
+  <button id="mode-music-btn" class="cp-side" title="Player" data-i18n-title="mode_music_alt">
+    <img src="/icon-player.webp" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="256">
+  </button>
   <button id="btn-start-stop" class="cp-center" title="Starten" data-i18n-title="idx_start_title" aria-label="Starten" data-i18n-aria-label="idx_start_title">
     <!-- Ein Kreis, durch eine schräge Linie geteilt: links Start (Dreieck),
          rechts Stop (Quadrat). Beide Hälften sind immer sichtbar, die zur
@@ -1979,8 +2018,14 @@ _PAGE_HTML = """<!doctype html>
       <line x1="56" y1="0" x2="38" y2="100" stroke="currentColor" stroke-width="3" opacity=".85"/>
     </svg>
   </button>
-  <button id="btn-prev-station" class="cp-side" title="Vorheriger Sender" data-i18n="idx_prev_btn" data-i18n-title="idx_prev_title">⏮ Zurück</button>
-  <button id="btn-next-station" class="cp-side" title="Nächster Sender" data-i18n="idx_next_btn" data-i18n-title="idx_next_title">Nächster ⏭</button>
+  <button id="btn-prev-station" class="cp-side" title="Letzter Sender" data-i18n-title="idx_prev_title">
+    <img class="nav-img" src="/icon-last.webp" alt="Letzter Sender" data-i18n-alt="idx_prev_img_alt" width="600" height="205">
+    <span class="nav-text" data-i18n="idx_prev_btn">⏮ Zurück</span>
+  </button>
+  <button id="btn-next-station" class="cp-side" title="Nächster Sender" data-i18n-title="idx_next_title">
+    <img class="nav-img" src="/icon-next.webp" alt="Nächster Sender" data-i18n-alt="idx_next_img_alt" width="600" height="205">
+    <span class="nav-text" data-i18n="idx_next_btn">Nächster ⏭</span>
+  </button>
 </div>
 <nav class="project-links">
   <a href="https://radiosabbelnich.de" target="_blank" rel="noopener noreferrer">Radiosabbelnich.de</a>
@@ -2104,6 +2149,7 @@ function applyStaticI18n() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.getAttribute('data-i18n')); });
   document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.getAttribute('data-i18n-title')); });
+  document.querySelectorAll('[data-i18n-alt]').forEach((el) => { el.alt = t(el.getAttribute('data-i18n-alt')); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
   document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label'))); });
 }
@@ -3106,6 +3152,18 @@ _MUSIC_PAGE_HTML = """<!doctype html>
   .mode-toggle button.active {
     border-color: #1abc9c; background: #1abc9c1a; opacity: 1;
   }
+  .mode-toggle img {
+    display: block; width: 6rem; height: auto; margin: 0 auto;
+    transition: transform .08s ease, filter .2s ease;
+  }
+  .mode-toggle button:not(.active) img { filter: grayscale(1) opacity(.8); }
+  .mode-toggle button.active img { filter: drop-shadow(0 0 7px #1e90ff); }
+  .mode-toggle button:active img { transform: scale(.95); }
+  .mode-toggle button:focus-visible { outline: 3px solid #1abc9c; outline-offset: 2px; }
+  @media (hover: hover) {
+    .mode-toggle button:hover img { filter: brightness(1.18); }
+    .mode-toggle button:not(.active):hover img { filter: grayscale(.4); }
+  }
   h1 {
     font-size: 1.3rem; text-align: center; padding: .8rem; border-radius: .5rem;
     background: #1abc9c1a; border: 1px solid #1abc9c;
@@ -3189,8 +3247,12 @@ _MUSIC_PAGE_HTML = """<!doctype html>
   <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-left:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
 </div>
 <div class="mode-toggle">
-  <button id="mode-radio-btn" data-i18n="mode_radio_btn">📻 Radio</button>
-  <button id="mode-music-btn" data-i18n="mode_music_btn">🎵 Player</button>
+  <button id="mode-radio-btn" title="Radio" data-i18n-title="mode_radio_alt">
+    <img src="/icon-radio.webp" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="256">
+  </button>
+  <button id="mode-music-btn" title="Player" data-i18n-title="mode_music_alt">
+    <img src="/icon-player.webp" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="256">
+  </button>
 </div>
 <h1 data-i18n="music_heading">🎵 Player</h1>
 
@@ -3274,6 +3336,7 @@ function t(key, vars) {
 function applyStaticI18n() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.getAttribute('data-i18n')); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.getAttribute('data-i18n-title')); });
+  document.querySelectorAll('[data-i18n-alt]').forEach((el) => { el.alt = t(el.getAttribute('data-i18n-alt')); });
 }
 applyStaticI18n();
 

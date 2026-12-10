@@ -130,6 +130,8 @@ _BASE_STRINGS = {
     'idx_prev_btn': '⏮ Back',
     'idx_next_title': 'Next station',
     'idx_next_btn': 'Next ⏭',
+    'idx_prev_img_alt': 'Previous station',
+    'idx_next_img_alt': 'Next station',
     'idx_start_title': 'Start',
     'idx_stop_title': 'Stop',
     'idx_mute_btn': '🔇 Mute',
@@ -294,6 +296,8 @@ _BASE_STRINGS = {
     # ---- Radio/Musiksammlung-Modus-Umschalter ----
     'mode_radio_btn': '📻 Radio',
     'mode_music_btn': '🎵 Player',
+    'mode_radio_alt': 'Radio',
+    'mode_music_alt': 'Player',
     'idx_mode_switching': 'Switching mode …',
 
     # ---- Musiksammlung-Seite (/musik) ----

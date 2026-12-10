@@ -16,10 +16,12 @@ common_loading=Lade …
 common_unknown=unbekannt
 
 # ==== Player-Seite (Startseite) ====
-idx_prev_title=Vorheriger Sender
+idx_prev_title=Letzter Sender
 idx_prev_btn=⏮ Zurück
 idx_next_title=Nächster Sender
 idx_next_btn=Nächster ⏭
+idx_prev_img_alt=Letzter Sender
+idx_next_img_alt=Nächster Sender
 idx_start_title=Starten
 idx_stop_title=Stoppen
 idx_mute_btn=🔇 Stumm
@@ -186,6 +188,8 @@ idx_music_mode_short=🎵 Musik
 # ==== Radio/Musiksammlung-Modus-Umschalter ====
 mode_radio_btn=📻 Radio
 mode_music_btn=🎵 Player
+mode_radio_alt=Radio
+mode_music_alt=Player
 idx_mode_switching=Modus wird gewechselt …
 
 # ==== Musiksammlung-Seite (/musik) ====

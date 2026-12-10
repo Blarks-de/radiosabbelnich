@@ -108,6 +108,10 @@ COPY pics/icon-512.png .
 COPY pics/favicon.ico .
 COPY pics/icon-vlc.webp .
 COPY pics/icon-remote.webp .
+COPY pics/icon-last.webp .
+COPY pics/icon-next.webp .
+COPY pics/icon-radio.webp .
+COPY pics/icon-player.webp .
 # Flaggen für die Senderliste (station_info.py), Lizenzen liegen dabei.
 COPY web/flags/ flags/
 # Neben flags/ oben die Ausnahme von "jede Datei einzeln per COPY": language/ wird

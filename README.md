@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.2%20%C2%B7%202026-12-09%2015:12%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.0%20%C2%B7%202026-12-10%2009:11%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,7 +19,9 @@
 
 ## Neu
 
-**v1.22.2 (09.12.2026):** Bedienpanel bündig: vier Kästen ohne Lücke, der runde Knopf
+**v1.23.0 (10.12.2026):** Neon-Bilder für Radio/Player und Letzter/Nächster Sender
+(letztere nur auf Deutsch), größere Knöpfe für VLC und Handy.
+Seit v1.22.2: Bedienpanel bündig: vier Kästen ohne Lücke, der runde Knopf
 sitzt im Mittelpunkt und knabbert die Innenecken an.
 Seit v1.22.1: Der runde Mittelknopf zeigt Start (Dreieck) und Stop (Quadrat)
 immer zusammen, die aktive Aktion hell.
@@ -1267,6 +1269,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `web/sw.js` | Service Worker: cached die statische Oberflächen-Hülle fürs Offline-Öffnen, kein Audio/API-Caching |
 | `pics/icon-192.png`, `pics/icon-512.png` | PWA-Icons fürs Installieren als App (aktuell Platzhalter) |
 | `pics/favicon.ico` | Browser-Tab-Icon, quadratische Miniatur von `radiosabbelnich.webp` |
+| `pics/icon-last.webp`, `icon-next.webp`, `icon-radio.webp`, `icon-player.webp` | Neon-Bilder im Bedienpanel (Senderwechsel nur bei deutscher Oberfläche) und im Umschalter der Player-Seite |
 | `pics/icon-vlc.webp`, `pics/icon-remote.webp` | Symbole der QR-Knöpfe "VLC Stream" und "Handy Fernsteuerung" auf der Startseite |
 | `pics/radiosabbelnich.webp` | Banner-Grafik auf Player-/Config-Seite und in diesem README |
 | `data/stations.json` | Senderliste (Name, URL, Kategorie, aktiv/inaktiv, optionale STT-Sprache) |
@@ -1700,7 +1703,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.22.2%20%C2%B7%202026-12-09%2015:12%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.0%20%C2%B7%202026-12-10%2009:11%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1712,7 +1715,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
-**v1.22.2 (2026-12-09):** Flush control panel: four boxes without gaps, the round button sits
+**v1.23.0 (2026-12-10):** Neon images for Radio/Player and previous/next station
+(the latter in German only), larger VLC and phone buttons.
+Since v1.22.2: Flush control panel: four boxes without gaps, the round button sits
 at the centre and bites the inner corners.
 Since v1.22.1: The round centre button always shows start (triangle) and stop
 (square) together, the active action highlighted.
@@ -2849,6 +2854,7 @@ beyond the debug signing (see above).
 | `web/sw.js` | Service worker: caches the static UI shell for offline opening, no audio/API caching |
 | `pics/icon-192.png`, `pics/icon-512.png` | PWA icons for installing as an app (currently placeholders) |
 | `pics/favicon.ico` | Browser tab icon, a square thumbnail of `radiosabbelnich.webp` |
+| `pics/icon-last.webp`, `icon-next.webp`, `icon-radio.webp`, `icon-player.webp` | Neon images in the control panel (station buttons only with the German UI) and in the player page toggle |
 | `pics/icon-vlc.webp`, `pics/icon-remote.webp` | Icons of the "VLC Stream" and "Phone Remote" QR buttons on the start page |
 | `pics/radiosabbelnich.webp` | Banner graphic on the player/config page and in this README |
 | `data/stations.json` | Station list (name, URL, category, active/inactive, optional STT language) |
