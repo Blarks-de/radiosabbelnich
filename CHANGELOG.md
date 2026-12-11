@@ -15,8 +15,8 @@ Umfrage:
 Benutzt sonst noch jemand außer mir RadioSabbelNich?
 -----------------------------------------------------
 
-Ich habe das Programm bewusst so gestaltet, das es nicht "nach Hause" 
-telefoniert. Deswegen weiss ich nicht, ob und wieviele es außer mir
+Ich habe das Programm bewusst so gestaltet, dass es nicht "nach Hause" 
+telefoniert. Deswegen weiß ich nicht, ob und wieviele es außer mir
 überhaupt nutzen. Du würdest mir einen Riesengefallen tun, wenn Du
 mir einen "Ping" aus einem  Ort in Deiner Nähe schickst.
 
