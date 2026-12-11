@@ -11266,3 +11266,14 @@ hell/dunkel, `/` und `/musik` mit simulierter API: kein horizontales Scrollen,
 alle Bilder außerhalb des Knopfrings, Kästen 109 bzw. 141 px, Enter sendet die
 bisherigen Endpunkte. Noch nicht deployt und nicht committet.
 Nachtrag: danach deployt; die vier Bilder (`?v=2`) kommen mit HTTP 200.
+
+## 2026-12-11 — Umfrage im CHANGELOG auch auf Englisch
+
+**Auslöser:** Der Nutzer hat eine deutsche Umfrage in den Kopf von
+`CHANGELOG.md` gesetzt (`e255bea`) und um die englische Fassung gebeten.
+
+**Umsetzung:** Übersetzung direkt unter dem deutschen Text, im selben Block,
+weil das CHANGELOG sonst keinen englischen Teil hat. Deutscher Text
+unverändert. Kein Versions-Bump (reine Doku).
+
+**Verifiziert:** `python3 -m unittest discover -s tests` vor dem Commit.

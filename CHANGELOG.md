@@ -25,6 +25,23 @@ https://github.com/Blarks-de/radiosabbelnich/discussions/1
 Gruß
 Jens aus Hamburg
 
+--------------------------------------------------------------------------
+
+Survey (English version):
+
+Is anyone besides me using RadioSabbelNich?
+-----------------------------------------------------
+
+I deliberately built the program so that it does not "phone home".
+So I don't know whether anyone besides me uses it at all, or how many.
+You would be doing me a huge favour by sending me a "ping" from a
+place near you.
+
+https://github.com/Blarks-de/radiosabbelnich/discussions/1
+
+Cheers
+Jens from Hamburg
+
 ==========================================================================
 
 **Namenshistorie**: das Projekt hieß ursprünglich *RadioZapper*, wurde am
@@ -75,6 +92,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
   Logging/-Skript (`check_song_calibration.py`)
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
+
+## 2026-12-11
+
+- Umfrage „Wer nutzt RadioSabbelNich?“ am Kopf des CHANGELOG, deutsch und englisch.
 
 ## 2026-12-10
 
