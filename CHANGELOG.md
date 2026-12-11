@@ -20,7 +20,7 @@ telefoniert. Deswegen weiß ich nicht, ob und wieviele es außer mir
 überhaupt nutzen. Du würdest mir einen Riesengefallen tun, wenn Du
 mir einen "Ping" aus einem  Ort in Deiner Nähe schickst.
 
-https://github.com/Blarks-de/radiosabbelnich/discussions/1
+[github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
 
 Gruß
 Jens aus Hamburg
@@ -37,7 +37,7 @@ So I don't know whether anyone besides me uses it at all, or how many.
 You would be doing me a huge favour by sending me a "ping" from a
 place near you.
 
-https://github.com/Blarks-de/radiosabbelnich/discussions/1
+[github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
 
 Cheers
 Jens from Hamburg
