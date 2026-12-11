@@ -8,6 +8,25 @@ und Messwerte hinter den einzelnen Punkten stehen in `SESSION.md`
 (Docker) bzw. `android-app/SESSION.md` (Android); dies hier ist die
 verdichtete Übersicht.
 
+==========================================================================
+
+Umfrage:
+
+Benutzt sonst noch jemand außer mir RadioSabbelNich?
+-----------------------------------------------------
+
+Ich habe das Programm bewusst so gestaltet, das es nicht "nach Hause" 
+telefoniert. Deswegen weiss ich nicht, ob und wieviele es außer mir
+überhaupt nutzen. Du würdest mir einen Riesengefallen tun, wenn Du
+mir einen "Ping" aus einem  Ort in Deiner Nähe schickst.
+
+https://github.com/Blarks-de/radiosabbelnich/discussions/1
+
+Gruß
+Jens aus Hamburg
+
+==========================================================================
+
 **Namenshistorie**: das Projekt hieß ursprünglich *RadioZapper*, wurde am
 2026-08-08 zu *KeinSabbelRadio* und am 2026-08-09 zu *RadioSabbelNich*
 umbenannt. Ältere Commit-Nachrichten/Dateinamen (z.B. `radio_switch`,
