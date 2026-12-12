@@ -1,6 +1,4 @@
-# Aus pics/ braucht das Image nur Banner und Icons (siehe Dockerfile). Die
-# Screenshots fürs README und die ungeschwärzten Originale bleiben draußen.
-pics/*
-!pics/radiosabbelnich.webp
-!pics/icon-*
-!pics/favicon.ico
+# Die Screenshot-Seite und die ungeschwärzten Originale braucht das Image nicht.
+screenshot/
+pics/_original/
+pics/originale/

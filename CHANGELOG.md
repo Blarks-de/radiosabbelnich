@@ -97,6 +97,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-12
 
+- v1.25.2: Screenshots auf eigener Seite (`screenshot/`) statt mitten im README.
 - v1.25.1: Screenshots im README (DE/EN), neue `.dockerignore` hält sie
   aus dem Build-Kontext.
 

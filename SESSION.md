@@ -11379,3 +11379,16 @@ Im Commit keine PNGs aus `pics/`.
 System-Bild zeigt die Sprachauswahl noch mit den neun Sprachen von v1.24.0.
 
 **Bewusst NICHT gemacht:** nicht gepusht, nicht deployt.
+
+## 2026-12-12 — v1.25.2: Screenshots auf eigener Seite
+
+**Auslöser:** Nutzer nach Ansicht auf Forgejo: lieber eine eigene Seite, alles
+untereinander (Startseite, Statistik, fünf Config-Reiter).
+
+**Umsetzung:** Ordner `screenshot/` mit den sieben WebP und einer zweisprachigen
+`README.md`; das Haupt-README verlinkt sie (oben und im Inhaltsverzeichnis,
+beide Sprachen), die Abschnitte aus v1.25.1 und die Vorschaubilder entfallen.
+`.dockerignore` schließt jetzt den Ordner aus.
+
+**Verifiziert:** Docker-Build läuft, alle Bildverweise zeigen auf vorhandene
+Dateien, 101 Tests grün.

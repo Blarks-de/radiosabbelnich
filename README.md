@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.1%20%C2%B7%202026-12-12%2015:00%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.2%20%C2%B7%202026-12-12%2015:30%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -17,9 +17,11 @@
 
 *[🇬🇧 English version further below](#radiosabbelnich-english-version)*
 
+**📸 [Screenshots ansehen](screenshot/README.md)**
+
 ## Neu
 
-**v1.25.1 (12.12.2026):** [Screenshots](#screenshots) der Oberfläche im README.
+**v1.25.2 (12.12.2026):** [Screenshots](screenshot/README.md) der Oberfläche auf einer eigenen Seite.
 **v1.25.0 (12.12.2026):** Elf weitere Sprachen (Nederlands, Plattdüütsch,
 Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
 繁體中文), Arabisch mit gespiegelter Oberfläche.
@@ -63,42 +65,6 @@ Musik.
 - kann während der Nachrichten eigene MP3s spielen und deine Musiksammlung
   als Player wiedergeben
 
-## Screenshots
-
-Die Screenshots zeigen v1.24.0, Stand Dezember 2026. Ein Klick öffnet das ganze Bild.
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="pics/startseite.webp"><img src="pics/startseite-vorschau.webp" width="400" alt="Startseite mit laufendem Sender, Steuerknöpfen und vorgepufferten Sendern"></a></td>
-<td width="50%" valign="top"><a href="pics/statistik.webp"><img src="pics/statistik-vorschau.webp" width="400" alt="Statistik-Seite mit dem Sabbel-Ranking der Sender"></a></td>
-</tr>
-</table>
-
-<details>
-<summary>Config-Seite: alle fünf Reiter</summary>
-
-**Sender**
-
-<img src="pics/config-sender.webp" width="600" alt="Reiter Sender mit Senderliste nach Kategorien">
-
-**Pausen & Zappen**
-
-<img src="pics/config-pausen.webp" width="600" alt="Reiter Pausen und Zappen mit Nachrichten-Pause und Schutzliste">
-
-**Spracherkennung**
-
-<img src="pics/config-sprache.webp" width="600" alt="Reiter Spracherkennung mit STT-Filter und nächtlichem Sender-Scan">
-
-**Musik**
-
-<img src="pics/config-musik.webp" width="600" alt="Reiter Musik mit Player-Ordner, Titel-Logbuch und Song-Erkennung">
-
-**System**
-
-<img src="pics/config-system.webp" width="600" alt="Reiter System mit HTTPS, Streaming-Adresse, Sprache und Ressourcen">
-
-</details>
-
 ## ⚠️ Nur privat, nur im eigenen Netz — kein öffentlicher Betrieb
 
 **RadioSabbelNich ist ausdrücklich nicht für den öffentlichen Betrieb
@@ -128,7 +94,7 @@ erreichbar machen" keine gute Idee ist.
 
 ## Inhaltsverzeichnis
 
-- [Screenshots](#screenshots)
+- [Screenshots](screenshot/README.md)
 - [Wie die Erkennung funktioniert](#wie-die-erkennung-funktioniert)
 - [Umgang mit toten Sendern (Watchdog)](#umgang-mit-toten-sendern-watchdog)
 - [Vorausschauendes Puffern & Playout-Delay](#vorausschauendes-puffern--playout-delay)
@@ -162,7 +128,7 @@ erreichbar machen" keine gute Idee ist.
 - [Verwendete Open-Source-Software](#verwendete-open-source-software)
 - [Lizenz](#lizenz)
 - [⚠️ Private use only, local network only — no public deployment](#️-private-use-only-local-network-only--no-public-deployment)
-- [Screenshots](#screenshots-1)
+- [Screenshots](screenshot/README.md)
 - [How detection works](#how-detection-works)
 - [Handling dead stations (watchdog)](#handling-dead-stations-watchdog)
 - [Look-ahead buffering & playout delay](#look-ahead-buffering--playout-delay)
@@ -1772,7 +1738,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.1%20%C2%B7%202026-12-12%2015:00%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.2%20%C2%B7%202026-12-12%2015:30%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1782,9 +1748,11 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
   <img src="https://img.shields.io/badge/macOS-Docker%20Desktop-000000?logo=apple&logoColor=white" alt="macOS">
 </p>
 
+**📸 [View screenshots](screenshot/README.md)**
+
 ## What's new
 
-**v1.25.1 (2026-12-12):** [Screenshots](#screenshots-1) of the interface in the README.
+**v1.25.2 (2026-12-12):** [Screenshots](screenshot/README.md) of the interface on a page of their own.
 **v1.25.0 (2026-12-12):** Eleven more languages (Nederlands, Plattdüütsch,
 Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
 繁體中文), Arabic with a mirrored interface.
@@ -1826,42 +1794,6 @@ jingles. What's left (ideally) is just music.
 - optionally leaves chosen artists alone ("No zapping here")
 - can play your own MP3s during the news and your music collection as a
   player
-
-## Screenshots
-
-The screenshots show v1.24.0 as of December 2026, with the German interface. Click to open the full image.
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="pics/startseite.webp"><img src="pics/startseite-vorschau.webp" width="400" alt="Start page with the current station, controls and prebuffered stations"></a></td>
-<td width="50%" valign="top"><a href="pics/statistik.webp"><img src="pics/statistik-vorschau.webp" width="400" alt="Statistics page ranking stations by how much they talk"></a></td>
-</tr>
-</table>
-
-<details>
-<summary>Config page: all five tabs</summary>
-
-**Stations**
-
-<img src="pics/config-sender.webp" width="600" alt="Stations tab with the station list by category">
-
-**Breaks & zapping**
-
-<img src="pics/config-pausen.webp" width="600" alt="Breaks tab with news break and protected artists">
-
-**Speech recognition**
-
-<img src="pics/config-sprache.webp" width="600" alt="Speech recognition tab with STT filter and nightly station scan">
-
-**Music**
-
-<img src="pics/config-musik.webp" width="600" alt="Music tab with player folder, title log and song recognition">
-
-**System**
-
-<img src="pics/config-system.webp" width="600" alt="System tab with HTTPS, stream address, language and resources">
-
-</details>
 
 ## ⚠️ Private use only, local network only — no public deployment
 
