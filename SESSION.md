@@ -11354,3 +11354,28 @@ deployt.
 
 **Android (nur geprüft):** eigene Ressourcen nur en/de; dem Manifest fehlt
 `android:supportsRtl`, Arabisch würde dort nicht gespiegelt. CJK unkritisch.
+
+## 2026-12-12 — v1.25.1: Screenshots im README
+
+**Auslöser:** Auftrag des Nutzers: seine sieben Screenshots ins (öffentliche)
+Repo, Privates vorher geschwärzt, als WebP, in beiden README-Teilen.
+
+**Umsetzung:**
+- Geschwärzt mit deckenden Balken in Hintergrundfarbe (kein Weichzeichner):
+  Hörer-IPs, Host-Pfad unter den Ordner-Browsern, eine Ordner-Kachel mit
+  Vornamen, Stream-URL mit Tailnet-Namen. Vom Nutzer angesehen und freigegeben.
+- Originale und geschwärzte PNGs in `pics/_original/` (in `.gitignore`).
+- WebP mit `cwebp -q 90`: rund 1,05 MB statt 3,3 MB verlustfrei (PNG 6,2 MB).
+- Oben Startseite und Statistik als oben beschnittene Vorschauen mit gleichem
+  Seitenverhältnis (`*-vorschau.webp`), sonst wäre die 5500 px hohe
+  Statistik-Seite neben der Startseite unbrauchbar. Config-Reiter in `<details>`.
+- `.dockerignore` neu: `pics/` bis auf Banner und Icons ausgeschlossen (ganz
+  geht nicht, das Dockerfile kopiert sie).
+
+**Verifiziert:** Docker-Build läuft mit der `.dockerignore`, 101 Tests grün.
+Im Commit keine PNGs aus `pics/`.
+
+**Offen:** Darstellung auf GitHub/Forgejo erst nach dem Push zu sehen. Das
+System-Bild zeigt die Sprachauswahl noch mit den neun Sprachen von v1.24.0.
+
+**Bewusst NICHT gemacht:** nicht gepusht, nicht deployt.

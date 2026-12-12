@@ -97,6 +97,9 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-12
 
+- v1.25.1: Screenshots im README (DE/EN), neue `.dockerignore` hält sie
+  aus dem Build-Kontext.
+
 - v1.25.0: Elf weitere Sprachen (nl, Plattdüütsch, cs, uk, Schwiizerdütsch, Norsk, sv, fi, ar, zh-Hans, zh-Hant).
 - Arabisch spiegelt die Oberfläche (`#!dir=rtl`); Schriftreihen für Chinesisch und Arabisch.
 - Sprachliste sortiert ohne diakritische Zeichen; Datum/Zahlen mit passender Ländereinstellung.
