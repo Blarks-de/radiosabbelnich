@@ -1872,9 +1872,11 @@ _PAGE_HTML = """<!doctype html>
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
   }
-  .action-buttons { display: flex; gap: .5rem; margin-top: .75rem; }
+  /* Umbrechen: bis zu fünf Knöpfe mit je nach Sprache langen Texten passen
+     auf dem Handy nicht in eine Zeile. */
+  .action-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
   .action-buttons button {
-    flex: 1; padding: .6rem; font-size: .95rem; border-radius: .4rem;
+    flex: 1 1 8rem; padding: .6rem; font-size: .95rem; border-radius: .4rem;
     border: 1px solid #999; background: none; color: inherit; cursor: pointer;
   }
   .action-buttons button:active { opacity: .7; }
@@ -1913,10 +1915,6 @@ _PAGE_HTML = """<!doctype html>
   }
   /* calc: auf sehr schmalen Handys (320px) bleibt der Knopf frei. */
   .control-panel .cp-side img { width: min(6rem, calc(100% - 2.9rem)); }
-  /* "Letzter/Nächster Sender" ist ins Bild eingebrannt -- andere Sprachen
-     behalten den Text. */
-  .control-panel .cp-side .nav-img { display: none; }
-  .control-panel .cp-side .nav-img:lang(de) { display: block; }
   .nav-text:lang(de) { display: none; }
   .control-panel .cp-side:focus-visible { outline: 3px solid #1abc9c; outline-offset: -5px; }
   .control-panel .cp-side:not(:disabled):active img { transform: scale(.95); }
@@ -1928,10 +1926,16 @@ _PAGE_HTML = """<!doctype html>
     .control-panel .cp-side:not(:disabled):hover img { filter: brightness(1.18); }
     #mode-radio-btn:not(.active):hover img, #mode-music-btn:not(.active):hover img { filter: grayscale(.4) opacity(.8); }
   }
+  /* Die Bilder tragen deutsche Beschriftung: Jede andere Sprache bekommt die
+     früheren Textknöpfe (flachere Kästen, inaktiver Modus blass). */
+  .control-panel .cp-side:not(:lang(de)) { min-height: 5.5rem; padding: .9rem .5rem; }
+  .control-panel .cp-side img:not(:lang(de)) { display: none; }
+  #mode-radio-btn:not(:lang(de)), #mode-music-btn:not(:lang(de)) { opacity: .55; }
+  #mode-radio-btn.active:not(:lang(de)), #mode-music-btn.active:not(:lang(de)) { opacity: 1; }
   /* Schmal: Bilder an die Außenkanten, neben den Knopf. */
   @media (max-width: 560px) {
-    #mode-radio-btn { justify-content: flex-start; }
-    #mode-music-btn { justify-content: flex-end; }
+    #mode-radio-btn:lang(de) { justify-content: flex-start; }
+    #mode-music-btn:lang(de) { justify-content: flex-end; }
     #btn-prev-station:lang(de) { justify-content: flex-start; }
     #btn-next-station:lang(de) { justify-content: flex-end; }
   }
@@ -1997,10 +2001,12 @@ _PAGE_HTML = """<!doctype html>
 <!-- Neuer Tab, damit der eingebettete Player beim Anklicken weiterläuft. -->
 <div class="control-panel">
   <button id="mode-radio-btn" class="cp-side" title="Radio" data-i18n-title="mode_radio_alt">
-    <img src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
+    <img class="nav-img" src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
+    <span class="nav-text" data-i18n="mode_radio_btn">📻 Radio</span>
   </button>
   <button id="mode-music-btn" class="cp-side" title="Player" data-i18n-title="mode_music_alt">
-    <img src="/icon-player.webp?v=2" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="246">
+    <img class="nav-img" src="/icon-player.webp?v=2" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="246">
+    <span class="nav-text" data-i18n="mode_music_btn">🎵 Player</span>
   </button>
   <button id="btn-start-stop" class="cp-center" title="Starten" data-i18n-title="idx_start_title" aria-label="Starten" data-i18n-aria-label="idx_start_title">
     <!-- Ein Kreis, durch eine schräge Linie geteilt: links Start (Dreieck),
@@ -2027,6 +2033,7 @@ _PAGE_HTML = """<!doctype html>
     <span class="nav-text" data-i18n="idx_next_btn">Nächster ⏭</span>
   </button>
 </div>
+<button id="btn-mute" aria-pressed="false" data-i18n="idx_mute_btn">🔇 Stumm</button>
 <nav class="project-links">
   <a href="https://radiosabbelnich.de" target="_blank" rel="noopener noreferrer">Radiosabbelnich.de</a>
   <a href="https://github.com/Blarks-de/radiosabbelnich" target="_blank" rel="noopener noreferrer">Github</a>
@@ -2036,7 +2043,6 @@ _PAGE_HTML = """<!doctype html>
   <h2 data-i18n="idx_buffered_heading">Parallel gepuffert</h2>
   <ul id="buffered-list"></ul>
 </section>
-<button id="btn-mute" aria-pressed="false" data-i18n="idx_mute_btn">🔇 Stumm</button>
 <div id="address-row">
   <button id="btn-qr-vlc" hidden title="QR-Code für die Stream-Adresse (VLC & Co.)" data-i18n-title="idx_qr_vlc_title">
     <img src="/icon-vlc.webp" alt="" width="40" height="40"><span class="icon-label" data-i18n="idx_qr_vlc_label">VLC Stream</span>
@@ -2489,7 +2495,7 @@ function applyStatus(data) {
   // Muster wie beim "zuletzt aktualisiert"-Zeitstempel unten).
   const fmtTime = (epochSeconds) => {
     if (!epochSeconds) return t('idx_fp_never');
-    const s = new Date(epochSeconds * 1000).toLocaleTimeString(LANG === 'de' ? 'de-DE' : 'en-GB');
+    const s = new Date(epochSeconds * 1000).toLocaleTimeString(LANG === 'en' ? 'en-GB' : LANG);
     // "Uhr"-Suffix ist eine deutsche Zeitangaben-Konvention, gehört an die
     // Zeit selbst (nicht ins Template, sonst stünde "nie Uhr" da, wenn das
     // Ereignis noch nie vorkam -- siehe idx_fp_never).
@@ -2582,7 +2588,7 @@ function applyStatus(data) {
   }
 
   document.getElementById('meta').textContent =
-    t('idx_meta_updated', {time: new Date().toLocaleTimeString(LANG === 'de' ? 'de-DE' : 'en-GB')});
+    t('idx_meta_updated', {time: new Date().toLocaleTimeString(LANG === 'en' ? 'en-GB' : LANG)});
 }
 
 // Zusatzangaben aus /api/status (nur bei eingeschalteten Sender-Infos).
@@ -3152,7 +3158,10 @@ _MUSIC_PAGE_HTML = """<!doctype html>
   .mode-toggle button.active {
     border-color: #1abc9c; background: #1abc9c1a; opacity: 1;
   }
-  .mode-toggle img {
+  /* Bilder nur auf Deutsch (Schrift im Bild), sonst Text. */
+  .mode-toggle img:not(:lang(de)) { display: none; }
+  .nav-text:lang(de) { display: none; }
+  .mode-toggle img:lang(de) {
     display: block; width: 6rem; height: auto; margin: 0 auto;
     transition: transform .08s ease, filter .2s ease;
   }
@@ -3248,10 +3257,12 @@ _MUSIC_PAGE_HTML = """<!doctype html>
 </div>
 <div class="mode-toggle">
   <button id="mode-radio-btn" title="Radio" data-i18n-title="mode_radio_alt">
-    <img src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
+    <img class="nav-img" src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
+    <span class="nav-text" data-i18n="mode_radio_btn">📻 Radio</span>
   </button>
   <button id="mode-music-btn" title="Player" data-i18n-title="mode_music_alt">
-    <img src="/icon-player.webp?v=2" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="246">
+    <img class="nav-img" src="/icon-player.webp?v=2" alt="Player" data-i18n-alt="mode_music_alt" width="256" height="246">
+    <span class="nav-text" data-i18n="mode_music_btn">🎵 Player</span>
   </button>
 </div>
 <h1 data-i18n="music_heading">🎵 Player</h1>
@@ -3679,8 +3690,19 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   .card form { display: grid; gap: .6rem; }
   .card label, dialog label { display: grid; gap: .25rem; font-size: .9rem; }
   .card label.checkbox, dialog label.checkbox { display: flex; align-items: center; gap: .4rem; }
+  .lang-choices {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .4rem;
+    border: 0; margin: 0; padding: 0;
+  }
+  .lang-choices legend { font-size: .9rem; margin-bottom: .25rem; padding: 0; }
+  .card label.lang-choice {
+    display: flex; align-items: center; gap: .45rem; padding: .45rem .55rem;
+    border: 1px solid #999; border-radius: .4rem; cursor: pointer;
+  }
+  .card label.lang-choice:has(input:checked) { border-color: #1abc9c; background: #1abc9c26; }
+  .lang-choice img { border: 1px solid #8888; object-fit: cover; }
   input, select, textarea { font: inherit; font-size: .95rem; box-sizing: border-box; }
-  .card input:not([type=checkbox]), .card form select, .card textarea,
+  .card input:not([type=checkbox]):not([type=radio]), .card form select, .card textarea,
   dialog input:not([type=checkbox]), dialog select {
     padding: .45rem; width: 100%; min-width: 0;
   }
@@ -4503,11 +4525,10 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     Einstellung.</p>
   </details>
 <form id="language-form">
-  <label><span data-i18n="cfg_language_label">Sprache der Oberfläche</span>
-    <select id="language-select">
+  <fieldset class="lang-choices">
+    <legend data-i18n="cfg_language_label">Sprache der Oberfläche</legend>
 %%LANGUAGE_OPTIONS%%
-    </select>
-  </label>
+  </fieldset>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
 </section>
@@ -4590,7 +4611,11 @@ function applyStaticI18n() {
   document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label'))); });
 }
 applyStaticI18n();
-document.getElementById('language-select').value = LANG;
+function selectLanguage(code) {
+  const radio = document.querySelector('input[name="ui-language"][value="' + code + '"]');
+  if (radio) radio.checked = true;
+}
+selectLanguage(LANG);
 
 function esc(s) {
   const d = document.createElement('div');
@@ -5509,7 +5534,7 @@ async function loadSettings() {
     document.getElementById('tls-enabled').checked = !!settings.tls_enabled;
     document.getElementById('update-check-enabled').checked =
       !!(settings.update_check && settings.update_check.enabled);
-    document.getElementById('language-select').value = settings.language || LANG;
+    selectLanguage(settings.language || LANG);
 
     const hostPaths = settings._host_paths || {};
     function hostPathHint(hostPath, envVar) {
@@ -5792,7 +5817,7 @@ document.getElementById('song-skip-german-form').addEventListener('submit', asyn
 
 document.getElementById('language-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const language = document.getElementById('language-select').value;
+  const language = document.querySelector('input[name="ui-language"]:checked').value;
   try {
     await api('/api/config/settings', {
       method: 'POST',
@@ -6497,13 +6522,21 @@ def _escape_html_text(text: str) -> str:
 
 
 # Sprachauswahl auf der Config-Seite (%%LANGUAGE_OPTIONS%% in _CONFIG_PAGE_HTML)
-# kommt seit der .lng-Umstellung aus i18n.LANGUAGE_NAMES statt aus zwei
-# hartcodierten <option>-Zeilen -- eine neue Sprache (weitere .lng-Datei)
-# taucht dadurch automatisch im Dropdown auf, ohne dieses Template anzufassen.
-# Nach Anzeigename sortiert, nicht nach Code, damit die Liste im Dropdown
-# alphabetisch nach dem lesbar ist, was der Nutzer tatsächlich sieht.
+# kommt aus i18n -- eine neue Sprache (.lng-Datei plus Flagge) taucht dadurch
+# ohne Codeänderung auf. Kacheln statt <select>, weil <option> keine Bilder
+# darstellen kann, und SVG statt Emoji-Flaggen, weil Windows diese nur als
+# Buchstaben zeigt. Nach Anzeigename sortiert, nicht nach Code.
+def _language_choice(code: str, name: str) -> str:
+    flag = i18n.LANGUAGE_FLAGS.get(code, "")
+    img = (f'<img src="/flags/{flag}.svg" alt="" width="28" height="21">'
+           if _FLAG_PATH_RE.fullmatch(f"/flags/{flag}.svg") else "")
+    code = _escape_html_text(code)
+    return (f'    <label class="lang-choice"><input type="radio" name="ui-language" value="{code}">'
+            f'{img}<span lang="{code}">{_escape_html_text(name)}</span></label>')
+
+
 _LANGUAGE_OPTIONS_HTML = "\n".join(
-    f'      <option value="{code}">{_escape_html_text(name)}</option>'
+    _language_choice(code, name)
     for code, name in sorted(i18n.LANGUAGE_NAMES.items(), key=lambda kv: kv[1])
 )
 

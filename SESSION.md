@@ -11277,3 +11277,41 @@ weil das CHANGELOG sonst keinen englischen Teil hat. Deutscher Text
 unverändert. Kein Versions-Bump (reine Doku).
 
 **Verifiziert:** `python3 -m unittest discover -s tests` vor dem Commit.
+
+## 2026-12-12 — v1.24.0: sieben Sprachen, Flaggen, Textknöpfe, „Stumm“ verschoben
+
+**Auslöser:** Auftrag des Nutzers: „Stumm“ unter die Senderwechsel-Zeile,
+da/fr/es/it/pt/pl/tr ergänzen, Sprachwahl mit Flaggen, bei nicht-deutscher
+Sprache wieder die alten HTML-Knöpfe.
+
+**Umsetzung:**
+- `btn-mute` direkt hinter `.control-panel`.
+- Sieben `.lng` mit allen 479 Keys. Dateinamen in Landessprache (mit
+  Umlauten/Cedille): der Loader liest den Code aus der Kopfzeile, der Name ist
+  egal.
+- Neue Kopfzeile `#!flag=`; die Flaggen lagen schon in `web/flags/`
+  (flag-icons). Dropdown durch Radio-Kacheln ersetzt, Endpunkt unverändert.
+- Radio/Player bekamen wie Letzter/Nächster ein `.nav-text`; `:lang(de)`
+  schaltet. Nicht-Deutsch: Kästen wie v1.22.2 (5,5 rem, inaktiver Modus
+  blass). Auch Radio/Player umgestellt, obwohl ihre Schrift nicht deutsch ist,
+  damit nicht Bild und Text gemischt stehen. Keine neuen i18n-Keys nötig.
+- `toLocaleTimeString()` nutzt die eingestellte Sprache (bisher alles außer
+  Deutsch `en-GB`).
+- Nebenbefund: `.action-buttons` brach nicht um, die Startseite hatte bei
+  360 px schon auf Deutsch 126 px Querscroll (Polnisch: 168 px). Jetzt
+  `flex-wrap`.
+
+**Verifiziert:** 101 Tests grün (Host 7 übersprungen, im Container alle),
+`compileall`, `ruff`, Docker-Build; alle neun Sprachen rendern beim Import.
+Chromium (Playwright), echte Templates mit nachgestellter API, 320/360/1000 px
+dunkel, `/`, `/musik`, `/config`, `/stats`: keine JS-Fehler, Knöpfe nicht vom
+Mittelknopf verdeckt, Bild nur bei Deutsch, Speichern sendet
+`{"language":"fr"}`. Screenshots stichprobenweise angesehen.
+
+**Offen:** Bei 320 px ragt die Hörer-Tabelle 2 bis 15 px über (nicht neu).
+Übersetzungen nicht muttersprachlich geprüft. Kein echtes Handy. Nicht
+deployt.
+
+**Bewusst NICHT gemacht:** Android-App (nutzt eigene Ressourcen
+`values/`+`values-de/`, folgt der Systemsprache). Server-Fehlermeldungen
+bleiben deutsch.

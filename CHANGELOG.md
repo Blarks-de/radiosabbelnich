@@ -54,6 +54,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.24.0: sieben neue Sprachen, Sprachwahl mit Flaggen, Textknöpfe außerhalb von Deutsch.
 - v1.23.1: vier quadratische Neon-Knöpfe, Bedienpanel flacher.
 - v1.23.0: Neon-Bilder für Senderwechsel und Radio/Player; VLC- und Handy-Knopf größer.
 - v1.21.0: „Parallel gepuffert“ auf der Startseite, antippbar; verlassener Sender bleibt gepuffert.
@@ -92,6 +93,14 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
   Logging/-Skript (`check_song_calibration.py`)
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
+
+## 2026-12-12
+
+- v1.24.0: Sieben neue Sprachen fürs Web-Interface (da, fr, es, it, pt, pl, tr).
+- Sprachauswahl mit SVG-Flaggen statt Dropdown.
+- Radio/Player und Letzter/Nächster Sender sind in allen nicht-deutschen Sprachen Textknöpfe.
+- "Stumm" steht direkt unter dem Bedienpanel; untere Knopfreihe bricht auf dem Handy um.
+- Uhrzeiten werden in der eingestellten Sprache formatiert.
 
 ## 2026-12-11
 

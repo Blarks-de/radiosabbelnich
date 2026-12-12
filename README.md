@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.1%20%C2%B7%202026-12-10%2009:22%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.24.0%20%C2%B7%202026-12-12%2013:00%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,6 +19,9 @@
 
 ## Neu
 
+**v1.24.0 (12.12.2026):** Sieben neue Sprachen (Dansk, Français, Español,
+Italiano, Português, Polski, Türkçe), Sprachwahl mit Flaggen, Textknöpfe in
+allen nicht-deutschen Sprachen, "Stumm" direkt unter dem Bedienpanel.
 **v1.23.1 (10.12.2026):** Vier gleich große quadratische Neon-Knöpfe, Bedienpanel flacher.
 Seit v1.23.0: Neon-Bilder für Radio/Player und Letzter/Nächster Sender
 (letztere nur auf Deutsch), größere Knöpfe für VLC und Handy.
@@ -920,8 +923,10 @@ wird also nie von einer nachfolgenden automatischen Fehlerkennung wieder
 ## Sprache des Web-Interfaces
 
 Player- und Config-Seite gibt es auf Englisch (im Code eingebaute
-Basissprache) und Deutsch (externes "Sprachpaket", siehe unten).
-Umschaltbar unter `/config` → "🌐 Sprache" (wirkt spätestens eine
+Basissprache) sowie als externe "Sprachpakete" (siehe unten) auf Deutsch,
+Dänisch, Französisch, Spanisch, Italienisch, Portugiesisch, Polnisch und
+Türkisch. Umschaltbar unter `/config` → "🌐 Sprache", jede Sprache mit
+Landesflagge (wirkt spätestens eine
 Sekunde später, kein Neustart nötig — die Seite lädt nach dem
 Speichern automatisch neu). Startwert für eine frische Installation
 kommt aus `UI_LANGUAGE` in `.env` (Default `en`, leer lassen reicht
@@ -938,20 +943,28 @@ Einstellung deutsch.
 einer eigenen Datei im Ordner `language/` (z.B. `language/Deutsch.lng`
 für Deutsch) — analog zu einem Windows-Sprachpaket. Format: einfaches
 `Key=Value`, eine Zeile pro Text, `#` leitet einen Kommentar ein. Zwei
-Zeilen am Dateianfang sind Pflicht:
+Zeilen am Dateianfang sind Pflicht, die dritte bestimmt die Flagge:
 
 ```
 #!code=de
 #!name=Deutsch
+#!flag=de
 ```
 
 `code` ist der Maschinencode (taucht in `UI_LANGUAGE`/der gespeicherten
-Einstellung auf), `name` der Anzeigename im Sprachauswahl-Dropdown. Die
+Einstellung auf), `name` der Anzeigename in der Sprachauswahl, `flag` der
+Dateiname der Flagge in `web/flags/` ohne `.svg` (fehlt sie dort, die SVG
+dazulegen; ohne Zeile erscheint die Sprache ohne Flagge). Die
 Datei muss nicht vollständig sein — ein fehlender Text fällt automatisch
 auf die englische Basis zurück, kein Absturz. Eine neue `.lng`-Datei
 wirkt nach `docker compose up -d --build radiosabbelnich` (Sprachdateien
 werden wie der übrige Code beim Bauen ins Image übernommen, kein
 Bind-Mount).
+
+Die Bilder für Radio/Player und Letzter/Nächster Sender tragen deutsche
+bzw. fest eingezeichnete Schrift. Sie erscheinen deshalb nur bei Deutsch;
+jede andere Sprache bekommt Textknöpfe. Die neuen Übersetzungen sind nicht
+von Muttersprachlern geprüft, Korrekturen sind willkommen.
 
 ## Web-Interface
 
@@ -1054,7 +1067,7 @@ Erreichbar unter `http://<host>:5000/`:
   App/Client. Bedient wird er über das Panel unter der "Läuft gerade"-Box:
   oben Radio/Player, in der Mitte der runde Start/Stop-Knopf (links Dreieck =
   Start, rechts Quadrat = Stop, die aktive Hälfte hell; Stop trennt die Verbindung, Start steigt wieder live
-  ein), darunter Zurück/Nächster; "Stumm" liegt unter den QR-Symbolen
+  ein), darunter Zurück/Nächster; "Stumm" liegt direkt unter dem Panel
 - **VLC / Handy** — zwei Symbole unter der "Läuft gerade"-Box öffnen
   jeweils ein QR-Code-Popup: **VLC** für die Stream-URL zum Eintragen
   in einen externen Player (Standardmäßig automatisch aus der Adresse
@@ -1262,7 +1275,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/vosk_language_check.py` | Eigenständiges Skript: erkennt per Vosk-STT automatisch die gesprochene Sprache je Sender, taggt `stations.json` (`docker exec`, siehe eigener Abschnitt) |
 | `python/night_scan.py` | Kernlogik des nächtlichen Sender-Scans: VAD-gesteuertes Sammeln von Sprach-Fenstern + Whisper-Sprach-ID (WebUI-Feature, siehe eigener Abschnitt) |
 | `python/i18n.py` | Basissprache Englisch fürs Web-Interface + Lader für `language/*.lng`-Sprachpakete (siehe "Sprache des Web-Interfaces") |
-| `language/*.lng` | Externe Sprachpakete (z.B. `Deutsch.lng`), Key=Value-Format |
+| `language/*.lng` | Externe Sprachpakete (z.B. `Deutsch.lng`, `Français.lng`), Key=Value-Format |
 | `python/resource_monitor.py` | Ressourcen-Verbrauch (RAM/CPU/DB-Größe) fürs "💾 Ressourcen-Verbrauch" auf der Config-Seite |
 | `python/update_check.py` | Automatische Update-Prüfung: Hintergrund-Thread, prüft alle 24h `VERSION` gegen GitHub main (siehe "Automatische Update-Prüfung") |
 | `web/qrcode.js` | Vendorte QR-Code-Bibliothek (MIT, kazuhikoarase/qrcode-generator) fürs "📱 QR-Code"-Popup |
@@ -1673,7 +1686,7 @@ eigenen Lizenz genutzt, nicht modifiziert:
 | [Vosk](https://github.com/alphacep/vosk-api) (alphacep) | Offline-Spracherkennung für den STT-Sprachfilter (`stt_filter.py`, `vosk_language_check.py`) | Apache-2.0 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (SYSTRAN) | Alternative STT-Engine sowie Sprach-Erkennung beim nächtlichen Sender-Scan (`stt_filter.py`, `night_scan.py`) | MIT |
 | [Chromaprint](https://github.com/acoustid/chromaprint) / `fpcalc` | Extrahiert die Audio-Fingerprint-Rohdaten für die Song-Erkennung Phase 1 (`song_fingerprint.py`, per Subprozess) | LGPL-2.1 |
-| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Länderflaggen in der Senderliste (`web/flags/`, Lizenztext in `web/flags/LICENSE-flag-icons`) | MIT |
+| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Länderflaggen in der Senderliste und der Sprachauswahl (`web/flags/`, Lizenztext in `web/flags/LICENSE-flag-icons`) | MIT |
 | Länderflaggen von [Wikimedia Commons](https://commons.wikimedia.org/) | Flaggen der 16 deutschen Bundesländer (`web/flags/de-*.svg`, Quellen in `web/flags/README.md`); Hoheitszeichen unterliegen unabhängig vom Urheberrecht amtlichen Verwendungsregeln | Public Domain |
 | [mutagen](https://github.com/quodlibet/mutagen) | Liest Audio-Tags aus Musikdateien (`audio_tags.py`) | GPL-2.0-or-later |
 | [aubio](https://aubio.org/) | BPM-Erkennung in der Musik-Library (`music_bpm.py`) | GPL-3.0-or-later |
@@ -1704,7 +1717,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.23.1%20%C2%B7%202026-12-10%2009:22%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.24.0%20%C2%B7%202026-12-12%2013:00%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1716,6 +1729,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.24.0 (2026-12-12):** Seven new languages (Dansk, Français, Español,
+Italiano, Português, Polski, Türkçe), language choice with flags, text buttons
+in every non-German language, "Mute" right below the control panel.
 **v1.23.1 (2026-12-10):** Four equally sized square neon buttons, flatter control panel.
 Since v1.23.0: Neon images for Radio/Player and previous/next station
 (the latter in German only), larger VLC and phone buttons.
@@ -2518,8 +2534,10 @@ button as "✏️ Edit" instead (values can be corrected again at any time).
 ## Web interface language
 
 The player and config pages are available in English (the base
-language, built into the code) and German (an external "language
-pack", see below). Switch it under `/config` → "🌐 Sprache" (takes
+language, built into the code) and, as external "language packs" (see
+below), in German, Danish, French, Spanish, Italian, Portuguese, Polish
+and Turkish. Switch it under `/config` → "🌐 Language", each language shown
+with its flag (takes
 effect within about a second, no restart needed — the page reloads
 automatically after saving). The starting value for a fresh install
 comes from `UI_LANGUAGE` in `.env` (default `en`, leaving it empty
@@ -2534,20 +2552,28 @@ invalid setting) stay German regardless of this setting.
 own file under the `language/` folder (e.g. `language/Deutsch.lng` for
 German) — similar to a Windows language pack. Format: simple
 `Key=Value`, one line per text, `#` starts a comment. Two lines are
-required at the top of the file:
+required at the top of the file, a third one picks the flag:
 
 ```
 #!code=de
 #!name=Deutsch
+#!flag=de
 ```
 
 `code` is the machine code (shows up in `UI_LANGUAGE`/the saved
-setting), `name` is the display name in the language dropdown. The
+setting), `name` is the display name in the language choice, `flag` is the
+flag's file name in `web/flags/` without `.svg` (add the SVG there if it is
+missing; without the line the language has no flag). The
 file doesn't need to be complete — a missing text automatically falls
 back to the English base instead of crashing. A new `.lng` file takes
 effect after `docker compose up -d --build radiosabbelnich` (language
 files are baked into the image at build time like the rest of the
 code, no bind mount).
+
+The images for Radio/Player and previous/next station carry German or
+fixed lettering. They therefore only appear in German; every other language
+gets text buttons. The new translations have not been checked by native
+speakers, corrections are welcome.
 
 ## Web interface
 
@@ -2645,7 +2671,7 @@ Reachable at `http://<host>:5000/`:
   app/client needed. It is operated from the panel below the "now playing"
   box: Radio/Player on top, the round Start/Stop button in the middle
   (left triangle = start, right square = stop, the active half highlighted; stop closes the connection, start
-  rejoins live), Back/Next below it; "Mute" sits below the QR icons
+  rejoins live), Back/Next below it; "Mute" sits right below the panel
 - **VLC / Phone** — two icons below the "now playing" box each
   open a QR code popup: **VLC** for the stream URL to enter into an
   external player (by default derived automatically from the address
@@ -2848,7 +2874,7 @@ beyond the debug signing (see above).
 | `python/vosk_language_check.py` | Standalone script: auto-detects each station's spoken language via Vosk STT, tags `stations.json` (`docker exec`, see its own section) |
 | `python/night_scan.py` | Core logic of the nightly station scan: VAD-gated collection of speech windows + Whisper language ID (WebUI feature, see its own section) |
 | `python/i18n.py` | English base language for the web interface + loader for `language/*.lng` language packs (see "Web interface language") |
-| `language/*.lng` | External language packs (e.g. `Deutsch.lng`), Key=Value format |
+| `language/*.lng` | External language packs (e.g. `Deutsch.lng`, `Français.lng`), Key=Value format |
 | `python/resource_monitor.py` | Resource usage (RAM/CPU/DB size) for the "💾 Resource usage" section on the config page |
 | `python/update_check.py` | Automatic update check: background thread, checks `VERSION` against GitHub main every 24h (see "Automatic update check") |
 | `web/qrcode.js` | Vendored QR code library (MIT, kazuhikoarase/qrcode-generator) for the "📱 QR code" popup |
@@ -3239,7 +3265,7 @@ included unmodified — depending on the component, via subprocess call
 | [Vosk](https://github.com/alphacep/vosk-api) (alphacep) | Offline speech recognition for the STT speech filter (`stt_filter.py`, `vosk_language_check.py`) | Apache-2.0 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (SYSTRAN) | Alternative STT engine and language detection during the nightly station scan (`stt_filter.py`, `night_scan.py`) | MIT |
 | [Chromaprint](https://github.com/acoustid/chromaprint) / `fpcalc` | Extracts raw audio fingerprint data for song recognition phase 1 (`song_fingerprint.py`, via subprocess) | LGPL-2.1 |
-| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Country flags in the station list (`web/flags/`, licence text in `web/flags/LICENSE-flag-icons`) | MIT |
+| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Country flags in the station list and the language choice (`web/flags/`, licence text in `web/flags/LICENSE-flag-icons`) | MIT |
 | State flags from [Wikimedia Commons](https://commons.wikimedia.org/) | Flags of the 16 German states (`web/flags/de-*.svg`, sources in `web/flags/README.md`); official insignia are subject to rules on use independent of copyright | Public Domain |
 | [mutagen](https://github.com/quodlibet/mutagen) | Reads audio tags from music files (`audio_tags.py`) | GPL-2.0-or-later |
 | [aubio](https://aubio.org/) | BPM detection in the music library (`music_bpm.py`) | GPL-3.0-or-later |

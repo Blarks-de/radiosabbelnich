@@ -46,7 +46,7 @@ DEFAULTS = {
     # kann ein laufender ThreadingHTTPServer sein Socket nicht im laufenden
     # Betrieb neu einwickeln.
     "tls_enabled": False,
-    # Sprache des Web-Interfaces ("de"/"en", siehe i18n.py). Startwert kommt
+    # Sprache des Web-Interfaces ("en" oder Code einer .lng, siehe i18n.py). Startwert kommt
     # aus UI_LANGUAGE in .env (i18n.DEFAULT_LANGUAGE) -- gilt nur für eine
     # Neuinstallation ohne bestehende settings.json (siehe _read_raw()).
     # Einmal über /config geändert, gewinnt danach immer der hier

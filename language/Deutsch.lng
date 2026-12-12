@@ -5,6 +5,7 @@
 # nicht zwingend vollständig sein.
 #!code=de
 #!name=Deutsch
+#!flag=de
 
 # ==== Gemeinsame Texte (Player- und Config-Seite) ====
 common_save=Speichern

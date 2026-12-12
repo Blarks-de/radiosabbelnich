@@ -1855,7 +1855,7 @@ Code-Kommentare und die von den `*_store.py`-Modulen geworfenen
 
 Englisch ist die im Code eingebettete Basissprache (`_BASE_STRINGS`,
 immer vollständig). Weitere Sprachen kommen als externe `.lng`-
-Sprachpakete aus `language/` (Key=Value, `#!code=`/`#!name=`-Metazeilen)
+Sprachpakete aus `language/` (Key=Value, `#!code=`/`#!name=`/`#!flag=`-Metazeilen)
 — gewählt statt JSON, weil alle Strings Ein-Zeiler ohne echte
 Zeilenumbrüche sind und Key=Value ohne Anführungszeichen-Escaping von
 Hand editierbar bleibt. Eine `.lng`-Datei muss NICHT vollständig sein:
@@ -1876,6 +1876,19 @@ Der Regex für `t('key'` braucht zwingend ein Lookbehind
 (`(?<![A-Za-z0-9_])t\('`), sonst matcht er in jedem Bezeichner, der
 zufällig auf "t(" endet (`document.createElemen`**`t('`**`div')`, real
 aufgetreten).
+
+**Flaggen und Sprachauswahl**: `#!flag=` nennt eine SVG in `web/flags/`
+(Englisch hat keine `.lng`, dort steht `gb` in `i18n.py`). Die Zuordnung
+liegt damit bei der Sprachdatei, eine neue Sprache braucht keine
+Codeänderung. Die Auswahl auf der Config-Seite besteht aus Radio-Kacheln,
+weil ein `<option>` keine Bilder darstellen kann; Emoji-Flaggen scheiden
+aus, weil Windows sie als Buchstaben zeigt. `tests/test_i18n.py` hält jede
+`.lng` auf denselben Keys, Platzhaltern und HTML-Tags wie die Basis.
+
+**Bildknöpfe nur auf Deutsch**: Die Neon-Bilder tragen eingezeichnete
+Schrift. Bild und Text stehen beide im Markup, CSS `:lang(de)` entscheidet
+(Startseite und `/musik`). Andere Sprachen bekommen flachere Kästen mit
+Text, wie vor v1.23.0.
 
 `language` läuft über denselben request/pop-Zyklus wie andere
 `settings_store`-Felder, aber OHNE Neustart (reiner Dict-Lookup statt
