@@ -54,6 +54,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.25.0: elf weitere Sprachen, Arabisch von rechts nach links.
 - v1.24.0: sieben neue Sprachen, Sprachwahl mit Flaggen, Textknöpfe außerhalb von Deutsch.
 - v1.23.1: vier quadratische Neon-Knöpfe, Bedienpanel flacher.
 - v1.23.0: Neon-Bilder für Senderwechsel und Radio/Player; VLC- und Handy-Knopf größer.
@@ -96,6 +97,9 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-12
 
+- v1.25.0: Elf weitere Sprachen (nl, Plattdüütsch, cs, uk, Schwiizerdütsch, Norsk, sv, fi, ar, zh-Hans, zh-Hant).
+- Arabisch spiegelt die Oberfläche (`#!dir=rtl`); Schriftreihen für Chinesisch und Arabisch.
+- Sprachliste sortiert ohne diakritische Zeichen; Datum/Zahlen mit passender Ländereinstellung.
 - v1.24.0: Sieben neue Sprachen fürs Web-Interface (da, fr, es, it, pt, pl, tr).
 - Sprachauswahl mit SVG-Flaggen statt Dropdown.
 - Radio/Player und Letzter/Nächster Sender sind in allen nicht-deutschen Sprachen Textknöpfe.

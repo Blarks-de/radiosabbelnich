@@ -12,7 +12,7 @@ Sendernamen und Songtitel kommen von fremden Servern und gehen deshalb nur
 """
 
 STATS_PAGE_HTML = """<!doctype html>
-<html lang="%%LANG%%">
+<html lang="%%LANG%%" dir="%%DIR%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,7 +44,7 @@ STATS_PAGE_HTML = """<!doctype html>
   }
   .ranges button[aria-pressed="true"] { border-color: #1abc9c; background: #1abc9c1a; font-weight: 600; }
   .legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--muted); }
-  .key { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .3rem; }
+  .key { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-inline-end: .3rem; }
   .row { padding: .45rem 0; }
   .head { display: flex; justify-content: space-between; gap: .6rem; font-size: .9rem; }
   .head .name { min-width: 0; overflow-wrap: anywhere; }
@@ -53,19 +53,19 @@ STATS_PAGE_HTML = """<!doctype html>
   .bar span { display: block; min-width: 2px; background: var(--s1); }
   .bar span:last-child { border-radius: 0 4px 4px 0; }
   .badge {
-    display: inline-block; margin-left: .4rem; padding: .05rem .4rem; border-radius: 1rem;
+    display: inline-block; margin-inline-start: .4rem; padding: .05rem .4rem; border-radius: 1rem;
     border: 1px solid #1abc9c; background: #1abc9c1a; font-size: .75rem; white-space: nowrap;
   }
   .best { background: #1abc9c12; border-radius: .4rem; margin: 0 -.4rem; padding-left: .4rem; padding-right: .4rem; }
   .few { opacity: .55; }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; font-size: .8rem; width: 100%; }
-  td, th { padding: .25rem .4rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-  td:first-child, th:first-child { text-align: left; }
+  td, th { padding: .25rem .4rem; border-bottom: 1px solid var(--line); text-align: end; white-space: nowrap; }
+  td:first-child, th:first-child { text-align: start; }
   #heatmap table { border-collapse: separate; border-spacing: 2px; width: auto; }
   #heatmap td, #heatmap th { border: 0; padding: 0; }
   #heatmap th:first-child {
-    position: sticky; left: 0; background: var(--surface); padding-right: .4rem;
+    position: sticky; inset-inline-start: 0; background: var(--surface); padding-inline-end: .4rem;
     max-width: 9rem; overflow: hidden; text-overflow: ellipsis; font-weight: normal;
   }
   #heatmap thead th { color: var(--muted); font-weight: normal; text-align: center; }
@@ -118,16 +118,19 @@ STATS_PAGE_HTML = """<!doctype html>
 const I18N = %%I18N_JSON%%;
 function t(key, vars) {
   let s = (I18N && I18N[key]) || key;
-  for (const k in (vars || {})) s = s.replace('{' + k + '}', vars[k]);
+  // Rechts-nach-links: eingesetzte Werte als eigenen Textlauf kapseln.
+  const rtl = document.documentElement.dir === 'rtl';
+  for (const k in (vars || {})) s = s.replace('{' + k + '}', rtl ? '\\u2068' + vars[k] + '\\u2069' : vars[k]);
   return s;
 }
 document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.getAttribute('data-i18n')); });
 
 const LANG = document.documentElement.lang;
-const num = (v, digits = 1) => v.toLocaleString(LANG, {maximumFractionDigits: digits, minimumFractionDigits: digits});
+const LOCALE = "%%LOCALE%%";
+const num = (v, digits = 1) => v.toLocaleString(LOCALE, {maximumFractionDigits: digits, minimumFractionDigits: digits});
 const percent = (v) => v === null ? '–' : Math.round(v * 100) + ' %';
 const hours = (s) => s < 3600 ? t('stats_minutes', {n: Math.round(s / 60)}) : t('stats_hours', {n: num(s / 3600)});
-const day = (ts) => new Date(ts * 1000).toLocaleDateString(LANG);
+const day = (ts) => new Date(ts * 1000).toLocaleDateString(LOCALE);
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);

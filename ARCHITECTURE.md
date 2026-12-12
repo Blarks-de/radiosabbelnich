@@ -1890,6 +1890,23 @@ Schrift. Bild und Text stehen beide im Markup, CSS `:lang(de)` entscheidet
 (Startseite und `/musik`). Andere Sprachen bekommen flachere Kästen mit
 Text, wie vor v1.23.0.
 
+**Schreibrichtung**: `#!dir=rtl` in der `.lng` landet als `dir` auf `<html>`.
+Die CSS aller Seiten benutzt logische Eigenschaften (`inset-inline-end`,
+`margin-inline-start`, `text-align: start`), neue Regeln also ebenso, sonst
+bricht die Spiegelung. Was CSS dafür nicht kann, steht gesammelt in
+`webui._I18N_CSS` (an jedes `<style>` angehängt): Richtung dynamischer Texte
+aus dem Inhalt (`unicode-bidi: plaintext`), damit Sendernamen wie "Radio X
+(FM)" ihre Klammern behalten; Abspieltasten der Musikseite bleiben
+links-nach-rechts. Zusätzlich kapselt `t()` im Browser eingesetzte Werte in
+Unicode-Isolate (U+2068/U+2069). Die Richtungspfeile (⏮ ⏭ ←) sind in
+`Arabic.lng` vertauscht, weil sie Teil des Texts sind.
+
+**Schriften und Formate**: Für `zh-Hans`, `zh-Hant` und Arabisch stehen
+Systemschriften ausdrücklich in `_I18N_CSS` (ohne Angabe wählt manches System
+japanische Zeichenformen); mitgeliefert wird nichts. `LOCALE` im Browser
+weicht für Plattdeutsch (`de-DE`), Schwiizerdütsch (`de-CH`) und Arabisch
+(westliche Ziffern) vom Sprachcode ab, siehe `webui._JS_LOCALES`.
+
 `language` läuft über denselben request/pop-Zyklus wie andere
 `settings_store`-Felder, aber OHNE Neustart (reiner Dict-Lookup statt
 Socket-Rewrap wie bei `tls_enabled`) — die Config-Seite lädt sich nach

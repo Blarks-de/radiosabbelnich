@@ -28,6 +28,7 @@ import sqlite3
 import ssl
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -157,7 +158,7 @@ def _load_static(filename, binary=True):
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _FLAG_DIR = next((d for d in (os.path.join(_HERE, "flags"), os.path.join(_HERE, "..", "web", "flags"))
                   if os.path.isdir(d)), None)
-_FLAG_PATH_RE = re.compile(r"/flags/([a-z]{2}(?:-[a-z]{2,3})?)\.svg")
+_FLAG_PATH_RE = re.compile(r"/flags/([a-z]{2}(?:-[a-z]{2,3})?|arab)\.svg")
 _LOGO_PATH_RE = re.compile(r"/logos/([0-9a-f]{40}\.png)")
 
 
@@ -1685,7 +1686,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
 
 
 _PAGE_HTML = """<!doctype html>
-<html lang="%%LANG%%">
+<html lang="%%LANG%%" dir="%%DIR%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1721,7 +1722,7 @@ _PAGE_HTML = """<!doctype html>
   #buffered-list button {
     display: flex; align-items: center; gap: .35rem; width: 100%; min-height: 2.75rem;
     padding: .3rem 1rem; border: 0; border-top: 1px solid #8883; background: none;
-    color: inherit; font: inherit; font-size: .9rem; text-align: left; cursor: pointer;
+    color: inherit; font: inherit; font-size: .9rem; text-align: start; cursor: pointer;
   }
   #buffered-list button:active { background: #1abc9c33; }
   #buffered-list button:disabled { opacity: .5; cursor: default; }
@@ -1769,17 +1770,17 @@ _PAGE_HTML = """<!doctype html>
   }
   .modal-box h2 { margin: 0 0 .8rem 0; font-size: 1.05rem; }
   .modal-close {
-    position: absolute; top: .5rem; right: .6rem; background: none; border: none;
+    position: absolute; top: .5rem; inset-inline-end: .6rem; background: none; border: none;
     font-size: 1.1rem; cursor: pointer; color: inherit; opacity: .7;
   }
   .modal-close:hover { opacity: 1; }
-  .manual-edit-field { text-align: left; margin-bottom: .6rem; }
+  .manual-edit-field { text-align: start; margin-bottom: .6rem; }
   .manual-edit-field label { display: block; font-size: .8rem; color: #888; margin-bottom: .2rem; }
   .manual-edit-field input {
     width: 100%; box-sizing: border-box; padding: .4rem; border-radius: .3rem;
     border: 1px solid #999; background: none; color: inherit; font-size: 1rem;
   }
-  .manual-edit-error { color: #c0392b; font-size: .8rem; margin: 0 0 .6rem; text-align: left; }
+  .manual-edit-error { color: #c0392b; font-size: .8rem; margin: 0 0 .6rem; text-align: start; }
   .manual-edit-error[hidden] { display: none; }
   #qr-code-container {
     background: #fff; padding: .75rem; border-radius: .4rem; display: inline-block;
@@ -1827,7 +1828,7 @@ _PAGE_HTML = """<!doctype html>
   #fp-history { font-size: .75rem; color: #888; margin-top: .35rem; }
   ul#stations { list-style: none; padding: 0; display: grid; gap: .5rem; }
   ul#stations li button {
-    width: 100%; text-align: left; padding: .6rem .8rem; font-size: 1rem;
+    width: 100%; text-align: start; padding: .6rem .8rem; font-size: 1rem;
     border-radius: .4rem; border: 1px solid #999; background: none;
     color: inherit; cursor: pointer;
   }
@@ -1854,17 +1855,19 @@ _PAGE_HTML = """<!doctype html>
      Logo fehlt die Klasse with-logo und damit auch der freigehaltene Platz. */
   #now-playing-box { position: relative; --logo: 104px; }
   #now-playing-box.with-logo { min-height: calc(var(--logo) + 1.4rem); }
-  #now-playing-box.with-logo > div { padding-right: calc(var(--logo) + 2rem); }
+  #now-playing-box.with-logo > div { padding-inline-end: calc(var(--logo) + 2rem); }
   #current { overflow-wrap: anywhere; }
   #current .station-logo {
-    position: absolute; top: 1rem; right: 1rem; width: var(--logo); height: var(--logo);
+    position: absolute; top: 1rem; inset-inline-end: 1rem; width: var(--logo); height: var(--logo);
     border-radius: .5rem;
   }
   #current .station-meta { width: 100%; margin-top: .25rem; flex-wrap: wrap; }
   @media (max-width: 480px) { #now-playing-box { --logo: 72px; } }
   ul#stations li button:disabled { opacity: .5; cursor: default; }
   table { width: 100%; border-collapse: collapse; margin-top: .5rem; font-size: .9rem; }
-  td, th { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #8884; }
+  /* Browser-Kennungen ohne Leerzeichen dürfen die Seite nicht verbreitern. */
+  #listeners td:last-child, #listeners th:last-child { overflow-wrap: anywhere; }
+  td, th { text-align: start; padding: .3rem .5rem; border-bottom: 1px solid #8884; }
   #meta { color: #888; font-size: .8rem; margin-top: 2rem; }
   img.banner { width: 100%; height: auto; display: block; border-radius: .5rem; margin-bottom: 1rem; }
   .version-tag { text-align: center; font-size: .7rem; color: #888; margin: -.6rem 0 1rem; }
@@ -1906,7 +1909,7 @@ _PAGE_HTML = """<!doctype html>
   }
   #mode-radio-btn, #mode-music-btn { align-items: flex-start; border-bottom: 1px solid #1abc9c; }
   #btn-prev-station, #btn-next-station { align-items: flex-end; }
-  #mode-radio-btn, #btn-prev-station { border-right: 1px solid #1abc9c; }
+  #mode-radio-btn, #btn-prev-station { border-inline-end: 1px solid #1abc9c; }
   .control-panel .cp-side:active { background: #1abc9c33; }
   .control-panel .cp-side:disabled { opacity: .5; cursor: default; }
   /* Neon-Bilder. Aktiver Modus: volle Farbe mit Leuchten, der andere grau. */
@@ -1964,14 +1967,14 @@ _PAGE_HTML = """<!doctype html>
   /* Zahnrad oben rechts statt eines Text-Links am Seitenende -- fest
      positioniert (bleibt beim Scrollen sichtbar), immer über dem Banner. */
   a.gear-link {
-    position: fixed; top: .75rem; right: .75rem; z-index: 20;
+    position: fixed; top: .75rem; inset-inline-end: .75rem; z-index: 20;
     width: 2.3rem; height: 2.3rem; border-radius: 50%;
     background: #0008; color: #fff; text-decoration: none;
     display: flex; align-items: center; justify-content: center;
     font-size: 1.3rem; box-shadow: 0 1px 4px #0006;
   }
   a.gear-link:active { background: #000c; }
-  a.stats-link { right: 3.55rem; }
+  a.stats-link { inset-inline-end: 3.55rem; }
   a.stats-link[hidden] { display: none; }
 </style>
 </head>
@@ -1984,7 +1987,7 @@ _PAGE_HTML = """<!doctype html>
 <div class="version-tag">%%VERSION%%</div>
 <div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
   <span id="update-banner-text"></span>
-  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-left:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
+  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
 </div>
 <h1 class="sr-only">RadioSabbelNich</h1>
 <div id="now-playing-box">
@@ -2145,10 +2148,14 @@ _PAGE_HTML = """<!doctype html>
 
 <script>
 const LANG = "%%LANG%%";
+const LOCALE = "%%LOCALE%%";
 const I18N = %%I18N_JSON%%;
 function t(key, vars) {
   let s = (I18N && I18N[key]) || key;
-  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  // Rechts-nach-links: eingesetzte Werte (Sendernamen, Pfade, Zahlen) als
+  // eigenen Textlauf kapseln, sonst wandern Klammern und Satzzeichen.
+  const rtl = document.documentElement.dir === 'rtl';
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(rtl ? '\u2068' + vars[k] + '\u2069' : vars[k]);
   return s;
 }
 function applyStaticI18n() {
@@ -2495,7 +2502,7 @@ function applyStatus(data) {
   // Muster wie beim "zuletzt aktualisiert"-Zeitstempel unten).
   const fmtTime = (epochSeconds) => {
     if (!epochSeconds) return t('idx_fp_never');
-    const s = new Date(epochSeconds * 1000).toLocaleTimeString(LANG === 'en' ? 'en-GB' : LANG);
+    const s = new Date(epochSeconds * 1000).toLocaleTimeString(LANG === 'en' ? 'en-GB' : LOCALE);
     // "Uhr"-Suffix ist eine deutsche Zeitangaben-Konvention, gehört an die
     // Zeit selbst (nicht ins Template, sonst stünde "nie Uhr" da, wenn das
     // Ereignis noch nie vorkam -- siehe idx_fp_never).
@@ -2588,13 +2595,13 @@ function applyStatus(data) {
   }
 
   document.getElementById('meta').textContent =
-    t('idx_meta_updated', {time: new Date().toLocaleTimeString(LANG === 'en' ? 'en-GB' : LANG)});
+    t('idx_meta_updated', {time: new Date().toLocaleTimeString(LANG === 'en' ? 'en-GB' : LOCALE)});
 }
 
 // Zusatzangaben aus /api/status (nur bei eingeschalteten Sender-Infos).
 // Alle Bilder kommen vom eigenen Server.
 const countryNames = window.Intl && Intl.DisplayNames
-  ? new Intl.DisplayNames([LANG], {type: 'region'}) : null;
+  ? new Intl.DisplayNames([LOCALE], {type: 'region'}) : null;
 function countryName(code) {
   try { return (countryNames && countryNames.of(code)) || code; } catch (e) { return code; }
 }
@@ -2650,7 +2657,7 @@ function stationMeta(info) {
   dot.className = 'chatter chatter-' + info.chatter;
   dot.title = info.zaps_per_hour === null
     ? t('si_chatter_unknown')
-    : t('si_chatter_value', {value: info.zaps_per_hour.toLocaleString(LANG)});
+    : t('si_chatter_value', {value: info.zaps_per_hour.toLocaleString(LOCALE)});
   dot.setAttribute('role', 'img');
   dot.setAttribute('aria-label', dot.title);
   meta.appendChild(dot);
@@ -3134,7 +3141,7 @@ document.querySelectorAll('.gear-link').forEach((link) => link.addEventListener(
 
 
 _MUSIC_PAGE_HTML = """<!doctype html>
-<html lang="%%LANG%%">
+<html lang="%%LANG%%" dir="%%DIR%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3253,7 +3260,7 @@ _MUSIC_PAGE_HTML = """<!doctype html>
 <div class="version-tag">%%VERSION%%</div>
 <div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
   <span id="update-banner-text"></span>
-  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-left:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
+  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
 </div>
 <div class="mode-toggle">
   <button id="mode-radio-btn" title="Radio" data-i18n-title="mode_radio_alt">
@@ -3334,14 +3341,18 @@ _MUSIC_PAGE_HTML = """<!doctype html>
 
 <div id="action-msg"></div>
 
-<a class="config-link" href="/">← <span data-i18n="music_back_link">zurück zum Radio-Player</span></a>
+<a class="config-link" href="/"><span class="back-arrow" aria-hidden="true">←</span> <span data-i18n="music_back_link">zurück zum Radio-Player</span></a>
 
 <script>
 const LANG = "%%LANG%%";
+const LOCALE = "%%LOCALE%%";
 const I18N = %%I18N_JSON%%;
 function t(key, vars) {
   let s = (I18N && I18N[key]) || key;
-  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  // Rechts-nach-links: eingesetzte Werte (Sendernamen, Pfade, Zahlen) als
+  // eigenen Textlauf kapseln, sonst wandern Klammern und Satzzeichen.
+  const rtl = document.documentElement.dir === 'rtl';
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(rtl ? '\u2068' + vars[k] + '\u2069' : vars[k]);
   return s;
 }
 function applyStaticI18n() {
@@ -3631,7 +3642,7 @@ setInterval(vuTick, 100);
 
 
 _CONFIG_PAGE_HTML = """<!doctype html>
-<html lang="%%LANG%%">
+<html lang="%%LANG%%" dir="%%DIR%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3652,7 +3663,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   .topbar img.banner { height: 2rem; width: auto; border-radius: .3rem; }
   .topbar h1 { font-size: 1.05rem; margin: 0; }
   .version-tag { font-size: .7rem; color: #888; }
-  a.back { margin-left: auto; font-size: .9rem; }
+  a.back { margin-inline-start: auto; font-size: .9rem; }
   .tabs, .subtabs { display: flex; gap: .2rem; overflow-x: auto; scrollbar-width: none; }
   .tabs { margin-top: .4rem; }
   .tabs button, .subtabs button {
@@ -3668,7 +3679,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   }
   .card-head { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
   .card-head h2 { font-size: 1.05rem; margin: 0; }
-  .card > .card-head { padding-right: 2rem; }
+  .card > .card-head { padding-inline-end: 2rem; }
   .desc { font-size: .85rem; color: #888; margin: .3rem 0 .6rem; }
   details.info { margin: 0 0 .6rem; }
   details.info:not([open]) { margin: 0; }
@@ -3677,7 +3688,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     font-size: 1.1rem; padding: 0 .2rem;
   }
   /* In Karten sitzt das ⓘ oben rechts, damit es keine eigene Zeile kostet. */
-  .card > details.info > summary { position: absolute; top: .8rem; right: .8rem; }
+  .card > details.info > summary { position: absolute; top: .8rem; inset-inline-end: .8rem; }
   details.info summary::-webkit-details-marker { display: none; }
   details.info[open] summary { color: inherit; }
   .hint { font-size: .8rem; color: #888; margin: .3rem 0; }
@@ -3686,12 +3697,18 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     border-radius: .3rem; background: #8882; color: #888; white-space: nowrap;
   }
   .badge.restart { background: #c8801f33; color: inherit; }
-  .mount-line { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  /* Lange Host-Pfade haben sonst eine riesige Mindestbreite und schieben in
+     den längeren Sprachen die ganze Seite auf dem Handy seitlich. */
+  .mount-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+  .mount-line > * { min-width: 0; overflow-wrap: anywhere; }
   .card form { display: grid; gap: .6rem; }
-  .card label, dialog label { display: grid; gap: .25rem; font-size: .9rem; }
+  /* minmax(0, …): lange Wörter ("Betrouwbaarheidsdrempel") brechen um,
+     statt die Spalte über den Handyrand zu schieben. */
+  .card label, dialog label { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0;
+    overflow-wrap: break-word; gap: .25rem; font-size: .9rem; }
   .card label.checkbox, dialog label.checkbox { display: flex; align-items: center; gap: .4rem; }
   .lang-choices {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .4rem;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .4rem;
     border: 0; margin: 0; padding: 0;
   }
   .lang-choices legend { font-size: .9rem; margin-bottom: .25rem; padding: 0; }
@@ -3728,14 +3745,14 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   details.category-details { margin-top: 1.2rem; }
   details.category-details summary { cursor: pointer; font-weight: 600; font-size: .95rem; }
   .card .disable-all-btn {
-    font-size: .75rem; font-weight: normal; padding: .2rem .5rem; margin-left: auto;
+    font-size: .75rem; font-weight: normal; padding: .2rem .5rem; margin-inline-start: auto;
     border-radius: .4rem; border: 1px solid #999; background: none; color: inherit;
   }
   table.station-table {
     width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem;
   }
   table.station-table th {
-    text-align: left; font-size: .7rem; font-weight: normal; color: #888; padding: .2rem .3rem;
+    text-align: start; font-size: .7rem; font-weight: normal; color: #888; padding: .2rem .3rem;
   }
   table.station-table td {
     padding: .3rem; border-top: 1px solid #8882; vertical-align: middle; overflow-wrap: anywhere;
@@ -3750,18 +3767,18 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   .weight-value { display: inline-block; width: 1.8rem; text-align: center; }
   .col-actions { width: 4.6rem; }
   td.col-origin, td.col-format { font-size: .8rem; color: #888; }
-  td.col-origin img { width: 1.2rem; height: .9rem; vertical-align: middle; margin-right: .25rem; }
-  td.col-actions { white-space: nowrap; text-align: right; }
+  td.col-origin img { width: 1.2rem; height: .9rem; vertical-align: middle; margin-inline-end: .25rem; }
+  td.col-actions { white-space: nowrap; text-align: end; }
   td.col-lang .badge { text-transform: uppercase; }
   tr.station-row { cursor: pointer; }
   tr.station-row.disabled .col-name { opacity: .5; }
   .name-toggle {
-    background: none; border: 0; color: inherit; text-align: left; font: inherit;
+    background: none; border: 0; color: inherit; text-align: start; font: inherit;
   }
   .card .name-toggle { padding: 0; font-size: .9rem; }
   .card .icon-btn, dialog .icon-btn {
     background: none; border: 1px solid #8886; border-radius: .3rem; color: inherit;
-    padding: .2rem .4rem; margin-left: .2rem;
+    padding: .2rem .4rem; margin-inline-start: .2rem;
   }
   tr.station-detail td { border-top: 0; font-size: .8rem; color: #888; word-break: break-all; }
   .detail-format, .name-lang, .name-weight { display: none; }
@@ -3786,13 +3803,13 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   table#stt-lang-table th, table#stt-lang-table td, table#stt-cat-lang-table td,
   table#night-scan-suggestions-table th, table#night-scan-suggestions-table td,
   table#stt-calib-summary-table td {
-    text-align: left; padding: .3rem .4rem; border-bottom: 1px solid #8884;
+    text-align: start; padding: .3rem .4rem; border-bottom: 1px solid #8884;
   }
   table#stt-lang-table td.status-ok, table#night-scan-suggestions-table td.label-detected { color: #2a7a4a; }
   table#stt-lang-table td.status-error, table#night-scan-suggestions-table td.label-unreachable { color: #d33; }
   table#night-scan-suggestions-table td.label-music { color: #888; }
   .card table#stt-lang-table button, .card table#night-scan-suggestions-table button {
-    font-size: .85rem; padding: .25rem .5rem; margin-right: .3rem;
+    font-size: .85rem; padding: .25rem .5rem; margin-inline-end: .3rem;
   }
   .card form#stt-lang-add-form, #stt-lang-download-fields {
     margin-top: .8rem; padding-top: .8rem; border-top: 1px solid #8884;
@@ -3824,7 +3841,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   #stt-calib-suggestion.warn { border-color: #d33; }
   #stt-calib-samples-details { margin-top: .6rem; font-size: .85rem; }
   #stt-calib-samples-list {
-    font-size: .8rem; color: #888; max-height: 10rem; overflow-y: auto; padding-left: 1.2rem;
+    font-size: .8rem; color: #888; max-height: 10rem; overflow-y: auto; padding-inline-start: 1.2rem;
   }
   #title-log-details { margin-top: .8rem; font-size: .9rem; }
   .card #btn-clear-fingerprints {
@@ -3840,14 +3857,14 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   table#resource-table td, table.stats-table td { padding: .3rem 0; border-bottom: 1px solid #8882; }
   table#resource-table td.label, table.stats-table td.label { color: #888; }
   table#resource-table td.value, table.stats-table td.value {
-    text-align: right; font-variant-numeric: tabular-nums;
+    text-align: end; font-variant-numeric: tabular-nums;
   }
   table.stats-table.small td { padding: .15rem .4rem; font-size: .85rem; }
   .hist-row { display: grid; grid-template-columns: 5rem 1fr 1fr; gap: .4rem; align-items: center;
     font-size: .8rem; margin: .15rem 0; }
   .hist-bar-track { position: relative; height: .9rem; background: #8882; border-radius: .2rem; }
-  .hist-bar-hit { position: absolute; left: 0; top: 0; height: 100%; background: #2a7a4a; border-radius: .2rem; }
-  .hist-bar-miss { position: absolute; left: 0; top: 0; height: 100%; background: #c33; border-radius: .2rem; }
+  .hist-bar-hit { position: absolute; inset-inline-start: 0; top: 0; height: 100%; background: #2a7a4a; border-radius: .2rem; }
+  .hist-bar-miss { position: absolute; inset-inline-start: 0; top: 0; height: 100%; background: #c33; border-radius: .2rem; }
   #msg {
     position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 20;
     width: max-content; max-width: calc(100vw - 2rem); box-sizing: border-box;
@@ -3864,11 +3881,19 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     .col-origin { width: 3rem; }
     .col-actions { width: 4.2rem; }
     table.station-table td { padding: .3rem .15rem; }
-    .card table.station-table .icon-btn { padding: .2rem .3rem; margin-left: .1rem; }
-    td.col-origin img { width: 1.1rem; height: .82rem; margin-right: .15rem; }
+    .card table.station-table .icon-btn { padding: .2rem .3rem; margin-inline-start: .1rem; }
+    td.col-origin img { width: 1.1rem; height: .82rem; margin-inline-end: .15rem; }
     td.col-origin .state-name { display: none; }
     .detail-format { display: block; }
-    .name-lang, .name-weight { display: inline-block; margin-left: .35rem; text-transform: uppercase; }
+    .name-lang, .name-weight { display: inline-block; margin-inline-start: .35rem; text-transform: uppercase; }
+    /* 20 Sprachen: zwei Spalten statt einer langen Liste. Den Auswahlpunkt
+       ersetzt die grüne Umrandung, sonst reicht der Platz für
+       "Schwiizerdütsch" nicht; bedienbar bleibt das Feld trotzdem. */
+    .lang-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card label.lang-choice { position: relative; gap: .3rem; padding: .45rem .3rem; font-size: .8rem; }
+    .card label.lang-choice input { position: absolute; opacity: 0; }
+    .card label.lang-choice:has(input:focus-visible) { outline: 2px solid #1abc9c; }
+    .lang-choice img { width: 22px; height: 16px; flex: none; }
   }
 </style>
 </head>
@@ -3890,7 +3915,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 </header>
 <div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
   <span id="update-banner-text"></span>
-  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-left:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
+  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
 </div>
 
 <div class="tab-panel" id="tab-sender" role="tabpanel" hidden>
@@ -4597,10 +4622,14 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 
 <script>
 const LANG = "%%LANG%%";
+const LOCALE = "%%LOCALE%%";
 const I18N = %%I18N_JSON%%;
 function t(key, vars) {
   let s = (I18N && I18N[key]) || key;
-  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(vars[k]);
+  // Rechts-nach-links: eingesetzte Werte (Sendernamen, Pfade, Zahlen) als
+  // eigenen Textlauf kapseln, sonst wandern Klammern und Satzzeichen.
+  const rtl = document.documentElement.dir === 'rtl';
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(rtl ? '\u2068' + vars[k] + '\u2069' : vars[k]);
   return s;
 }
 function applyStaticI18n() {
@@ -4718,7 +4747,7 @@ function renderStationsList() {
   for (const cat of categories) {
     const stations = data.stations
       .filter(s => s.category === cat)
-      .sort((a, b) => a.name.localeCompare(b.name, LANG));
+      .sort((a, b) => a.name.localeCompare(b.name, LOCALE));
     if (stations.length === 0) {
       emptyCategories.push(cat);
       continue;
@@ -4796,7 +4825,7 @@ function renderStationsList() {
 }
 
 const countryNames = window.Intl && Intl.DisplayNames
-  ? new Intl.DisplayNames([LANG], {type: 'region'}) : null;
+  ? new Intl.DisplayNames([LOCALE], {type: 'region'}) : null;
 function countryName(code) {
   try { return (countryNames && countryNames.of(code)) || code; } catch (e) { return code; }
 }
@@ -5422,7 +5451,7 @@ function renderNightScanSuggestions() {
     const sa = stationsById[a], sb = stationsById[b];
     const enabledDiff = (sb ? sb.enabled : true) - (sa ? sa.enabled : true);
     if (enabledDiff !== 0) return enabledDiff;
-    return (sa ? sa.name : a).localeCompare(sb ? sb.name : b, LANG);
+    return (sa ? sa.name : a).localeCompare(sb ? sb.name : b, LOCALE);
   });
 
   for (const id of ids) {
@@ -6526,6 +6555,14 @@ def _escape_html_text(text: str) -> str:
 # ohne Codeänderung auf. Kacheln statt <select>, weil <option> keine Bilder
 # darstellen kann, und SVG statt Emoji-Flaggen, weil Windows diese nur als
 # Buchstaben zeigt. Nach Anzeigename sortiert, nicht nach Code.
+def _language_sort_key(name: str) -> str:
+    # Reine Codepunkt-Sortierung stellt "Čeština" hinter "Türkçe" -- ohne die
+    # diakritischen Zeichen steht es bei C. Nicht-lateinische Schriften
+    # bleiben, wie sie sind, und landen dadurch hinter den lateinischen.
+    return "".join(c for c in unicodedata.normalize("NFKD", name)
+                   if not unicodedata.combining(c)).casefold()
+
+
 def _language_choice(code: str, name: str) -> str:
     flag = i18n.LANGUAGE_FLAGS.get(code, "")
     img = (f'<img src="/flags/{flag}.svg" alt="" width="28" height="21">'
@@ -6537,8 +6574,48 @@ def _language_choice(code: str, name: str) -> str:
 
 _LANGUAGE_OPTIONS_HTML = "\n".join(
     _language_choice(code, name)
-    for code, name in sorted(i18n.LANGUAGE_NAMES.items(), key=lambda kv: kv[1])
+    for code, name in sorted(i18n.LANGUAGE_NAMES.items(), key=lambda kv: _language_sort_key(kv[1]))
 )
+
+
+# Für Datum, Zahlen und Ländernamen (Intl) im Browser. Plattdeutsch und
+# Schwiizerdütsch kennen nicht alle Browser -- dort gelten die Formate der
+# jeweiligen Hochsprache. Arabisch mit westlichen Ziffern, damit Uhrzeiten
+# und Zahlen zu den übrigen (vom Server stammenden) Ziffern passen.
+_JS_LOCALES = {"nds": "de-DE", "gsw": "de-CH", "ar": "ar-u-nu-latn"}
+
+
+# Gemeinsame Regeln für Schriften und Schreibrichtung, an das <style> jeder
+# Seite angehängt. Wirkt nur bei den Sprachen, die sie betrifft.
+_I18N_CSS = """
+  /* Ohne ausdrückliche CJK-Schriften wählt manches System japanische Formen;
+     nichts davon wird mitgeliefert, es zählt, was das Gerät hat. */
+  body:lang(zh-Hans), body:lang(zh-Hans) :is(button, input, select, textarea) {
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif; }
+  body:lang(zh-Hant), body:lang(zh-Hant) :is(button, input, select, textarea) {
+    font-family: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Noto Sans TC", sans-serif; }
+  body:lang(ar), body:lang(ar) :is(button, input, select, textarea) {
+    font-family: system-ui, "Segoe UI", "Geeza Pro", "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, sans-serif; }
+  /* Arabisch wirkt bei gleicher Punktgröße kleiner und braucht mehr Höhe. */
+  html:lang(ar) { font-size: 106.25%; }
+  body:lang(ar) { line-height: 1.6; }
+  body:lang(zh) { line-height: 1.5; }
+  /* Sperrung würde die Verbindungen der arabischen Schrift zerreißen. */
+  [dir="rtl"] * { letter-spacing: normal !important; }
+  /* Sendernamen, Titel, Pfade: Richtung aus dem Inhalt, Ausrichtung zur Seite. */
+  [dir="rtl"] :where(td, th, li, input, textarea, button, label),
+  [dir="rtl"] :is(#now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle,
+                  #track-title, #track-subtitle, .sub, .name),
+  [dir="rtl"] :is(ul#stations, #buffered-list) span { unicode-bidi: plaintext; }
+  [dir="rtl"] :where(td, th, li, input, textarea), [dir="rtl"] td:first-child,
+  [dir="rtl"] ul#stations li button, [dir="rtl"] #buffered-list button,
+  [dir="rtl"] :is(#now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle) { text-align: right; }
+  [dir="rtl"] :is(code, #qr-modal-url) { direction: ltr; unicode-bidi: isolate; }
+  /* Abspieltasten folgen wie bei jedem Gerät der Zeitachse, nicht der Leserichtung. */
+  [dir="rtl"] :is(.play-stop-row, .zap-nav) { direction: ltr; }
+  [dir="rtl"] .back-arrow { display: inline-block; transform: scaleX(-1); }
+  [dir="rtl"] .bar span:last-child { border-radius: 4px 0 0 4px; }
+"""
 
 
 def _render_i18n_variants(template: str, template_name: str) -> dict:
@@ -6546,8 +6623,11 @@ def _render_i18n_variants(template: str, template_name: str) -> dict:
     variants = {}
     for lang in i18n.LANGUAGES:
         strings_json = json.dumps({k: v[lang] for k, v in i18n.STRINGS.items()}, ensure_ascii=False)
-        html = (template.replace("%%LANG%%", lang).replace("%%I18N_JSON%%", strings_json)
+        html = (template.replace("</style>", _I18N_CSS + "</style>", 1)
+                .replace("%%LANG%%", lang)
+                .replace("%%DIR%%", i18n.LANGUAGE_DIRS.get(lang, "ltr")).replace("%%I18N_JSON%%", strings_json)
                 .replace("%%VERSION%%", _VERSION_STRING)
+                .replace("%%LOCALE%%", _JS_LOCALES.get(lang, lang))
                 .replace("%%LANGUAGE_OPTIONS%%", _LANGUAGE_OPTIONS_HTML))
         variants[lang] = html.encode("utf-8")
     return variants

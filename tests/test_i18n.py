@@ -21,8 +21,11 @@ LANGUAGE_FILES = sorted(glob.glob(os.path.join(ROOT, "language", "*.lng")))
 
 class SprachdateienTest(unittest.TestCase):
     def test_sprachdateien_vorhanden(self):
-        codes = {i18n._parse_lng_file(p)[0].get("code") for p in LANGUAGE_FILES}
-        self.assertEqual(codes, {"de", "da", "fr", "es", "it", "pt", "pl", "tr"})
+        # i18n schreibt die Codes klein ("zh-Hans" in der Datei -> "zh-hans").
+        codes = {i18n._parse_lng_file(p)[0].get("code", "").lower() for p in LANGUAGE_FILES}
+        self.assertEqual(codes, {"de", "da", "fr", "es", "it", "pt", "pl", "tr",
+                                 "nl", "nds", "cs", "uk", "gsw", "nb", "sv", "fi",
+                                 "ar", "zh-hans", "zh-hant"})
 
     def test_keys_platzhalter_und_tags_wie_basis(self):
         base = i18n._BASE_STRINGS
@@ -51,7 +54,8 @@ class SprachdateienTest(unittest.TestCase):
     def test_jede_sprache_hat_eine_flagge(self):
         # Auf dem Host liegt language/ nicht neben i18n.py (nur im Container).
         with mock.patch.object(i18n, "LANGUAGE_DIR", os.path.join(ROOT, "language")):
-            _, names, flags = i18n._discover_languages()
+            _, names, flags, dirs = i18n._discover_languages()
+        self.assertEqual(dirs, {"ar": "rtl"})
         self.assertEqual(len(names), len(LANGUAGE_FILES) + 1)
         for code in sorted(names):
             with self.subTest(code):

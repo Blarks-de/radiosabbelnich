@@ -11315,3 +11315,42 @@ deployt.
 **Bewusst NICHT gemacht:** Android-App (nutzt eigene Ressourcen
 `values/`+`values-de/`, folgt der Systemsprache). Server-Fehlermeldungen
 bleiben deutsch.
+
+## 2026-12-12 — v1.25.0: Sprachen-Welle 2, Arabisch von rechts nach links
+
+**Auslöser:** Auftrag des Nutzers: nl, Plattdüütsch, cs, uk, Schwiizerdütsch,
+dazu Norwegisch, Schwedisch, Finnisch (Phase A); ar, zh-Hans, zh-Hant
+(Phase B). Jetzt 20 Sprachen.
+
+**Umsetzung:**
+- Elf `.lng` mit allen 479 Keys, KI-übersetzt. ASCII-Namen für die
+  nicht-lateinischen (`Ukrainian`, `Arabic`, `Chinese-*`), Anzeigename steht in
+  `#!name=`. Flaggen lagen alle schon in `web/flags/`; die Flaggen-Route nimmt
+  jetzt auch `arab.svg`.
+- Sprachliste sortiert ohne diakritische Zeichen (sonst Čeština hinter Türkçe).
+- `#!dir=rtl` setzt `dir` auf `<html>`; CSS aller Seiten auf logische
+  Eigenschaften umgestellt, der Rest in `webui._I18N_CSS`. `t()` kapselt
+  eingesetzte Werte bei RTL in U+2068/U+2069.
+- Richtungspfeile in `Arabic.lng` vertauscht (abgesprochene Abweichung von
+  "Sonderzeichen unverändert").
+- `LOCALE` getrennt vom Sprachcode (nds → de-DE, gsw → de-CH, ar mit
+  westlichen Ziffern).
+- CJK und Arabisch: nur Systemschriften, nichts mitgeliefert.
+- Beim Prüfen gefunden und behoben (Querscroll auf dem Handy): lange
+  Host-Pfade in der Mount-Zeile, Browser-Kennungen in der Hörer-Tabelle (nur
+  letzte Spalte, sonst bricht die IP um), lange Wörter in Formular-Labels.
+  Sprachkacheln unter 560 px fest zweispaltig ohne Auswahlpunkt, sonst 20
+  Zeilen untereinander oder Umbruch mitten im Namen.
+
+**Verifiziert:** 101 Tests grün (Host 7 übersprungen, im Container alle),
+`compileall`, `ruff`, Docker-Build. Chromium (Playwright), alle 20 Sprachen,
+320/360/1000 px dunkel, `/`, `/musik`, `/stats`, alle fünf Config-Reiter:
+keine JS-Fehler, bei Arabisch "Zurück" rechts von "Weiter". Screenshots von
+Arabisch und Chinesisch angesehen (Noto-Schriften nur im Scratchpad).
+
+**Offen:** Bei 320 px ragt der Reiter "Spracherkennung" in es/fr/it/pl/pt/tr
+noch 5 bis 17 px über. Kein echtes Handy, keine Muttersprachler. Nicht
+deployt.
+
+**Android (nur geprüft):** eigene Ressourcen nur en/de; dem Manifest fehlt
+`android:supportsRtl`, Arabisch würde dort nicht gespiegelt. CJK unkritisch.

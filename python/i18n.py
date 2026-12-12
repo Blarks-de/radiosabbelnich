@@ -562,7 +562,7 @@ _BASE_STRINGS = {
 def _parse_lng_file(path: str):
     """Liest eine .lng-Datei: Key=Value, eine Zeile pro Eintrag, '#'-Zeilen
     sind Kommentare, '#!'-Zeilen sind reservierte Metadaten (code=.../
-    name=.../flag=...). Wert wird NUR am Zeilenende (\\r\\n) getrimmt, nicht an den
+    name=.../flag=.../dir=rtl). Wert wird NUR am Zeilenende (\\r\\n) getrimmt, nicht an den
     Rändern -- mindestens ein Wert (idx_switched_back_to) hat ein
     bedeutungstragendes führendes Leerzeichen, weil er im Frontend direkt an
     einen anderen String angehängt wird. Split am ERSTEN '=', Werte dürfen
@@ -601,8 +601,10 @@ def _discover_languages():
     # Flagge je Sprache: Dateiname (ohne .svg) unter web/flags/. Englisch hat
     # keine .lng-Datei, deshalb steht der Union Jack hier fest.
     lang_flags = {"en": "gb"}
+    # Schreibrichtung, nur für Rechts-nach-links-Sprachen ("#!dir=rtl").
+    lang_dirs = {}
     if not os.path.isdir(LANGUAGE_DIR):
-        return lang_strings, lang_names, lang_flags
+        return lang_strings, lang_names, lang_flags, lang_dirs
     for path in sorted(glob.glob(os.path.join(LANGUAGE_DIR, "*.lng"))):
         try:
             meta, translations = _parse_lng_file(path)
@@ -630,14 +632,16 @@ def _discover_languages():
         lang_strings[code] = merged
         lang_names[code] = meta.get("name", code)
         lang_flags[code] = meta.get("flag", "").strip().lower()
-    return lang_strings, lang_names, lang_flags
+        if meta.get("dir", "").strip().lower() == "rtl":
+            lang_dirs[code] = "rtl"
+    return lang_strings, lang_names, lang_flags, lang_dirs
 
 
 # _LANG_STRINGS: {code: {key: value}}, jede Sprache garantiert vollständig
 # (fehlende Keys wurden beim Merge oben schon aufgefüllt) -- STRINGS/
-# LANGUAGES/LANGUAGE_NAMES/LANGUAGE_FLAGS sind die Namen, die webui.py von
+# LANGUAGES/LANGUAGE_NAMES/LANGUAGE_FLAGS/LANGUAGE_DIRS sind die Namen, die webui.py von
 # hier liest.
-_LANG_STRINGS, LANGUAGE_NAMES, LANGUAGE_FLAGS = _discover_languages()
+_LANG_STRINGS, LANGUAGE_NAMES, LANGUAGE_FLAGS, LANGUAGE_DIRS = _discover_languages()
 LANGUAGES = set(_LANG_STRINGS)
 
 # Wieder nach Key gruppiert (wie vor der .lng-Umstellung) -- _render_i18n_variants()/

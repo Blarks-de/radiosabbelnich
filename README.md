@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.24.0%20%C2%B7%202026-12-12%2013:00%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.0%20%C2%B7%202026-12-12%2014:00%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -19,6 +19,9 @@
 
 ## Neu
 
+**v1.25.0 (12.12.2026):** Elf weitere Sprachen (Nederlands, Plattdüütsch,
+Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
+繁體中文), Arabisch mit gespiegelter Oberfläche.
 **v1.24.0 (12.12.2026):** Sieben neue Sprachen (Dansk, Français, Español,
 Italiano, Português, Polski, Türkçe), Sprachwahl mit Flaggen, Textknöpfe in
 allen nicht-deutschen Sprachen, "Stumm" direkt unter dem Bedienpanel.
@@ -924,8 +927,10 @@ wird also nie von einer nachfolgenden automatischen Fehlerkennung wieder
 
 Player- und Config-Seite gibt es auf Englisch (im Code eingebaute
 Basissprache) sowie als externe "Sprachpakete" (siehe unten) auf Deutsch,
-Dänisch, Französisch, Spanisch, Italienisch, Portugiesisch, Polnisch und
-Türkisch. Umschaltbar unter `/config` → "🌐 Sprache", jede Sprache mit
+Dänisch, Niederländisch, Plattdeutsch (Hamburger Platt), Französisch,
+Spanisch, Italienisch, Portugiesisch, Polnisch, Tschechisch, Ukrainisch,
+Schweizerdeutsch, Norwegisch, Schwedisch, Finnisch, Türkisch, Arabisch und
+Chinesisch (vereinfacht und traditionell). Umschaltbar unter `/config` → "🌐 Sprache", jede Sprache mit
 Landesflagge (wirkt spätestens eine
 Sekunde später, kein Neustart nötig — die Seite lädt nach dem
 Speichern automatisch neu). Startwert für eine frische Installation
@@ -951,6 +956,8 @@ Zeilen am Dateianfang sind Pflicht, die dritte bestimmt die Flagge:
 #!flag=de
 ```
 
+Rechts-nach-links-Sprachen ergänzen `#!dir=rtl`.
+
 `code` ist der Maschinencode (taucht in `UI_LANGUAGE`/der gespeicherten
 Einstellung auf), `name` der Anzeigename in der Sprachauswahl, `flag` der
 Dateiname der Flagge in `web/flags/` ohne `.svg` (fehlt sie dort, die SVG
@@ -963,8 +970,17 @@ Bind-Mount).
 
 Die Bilder für Radio/Player und Letzter/Nächster Sender tragen deutsche
 bzw. fest eingezeichnete Schrift. Sie erscheinen deshalb nur bei Deutsch;
-jede andere Sprache bekommt Textknöpfe. Die neuen Übersetzungen sind nicht
-von Muttersprachlern geprüft, Korrekturen sind willkommen.
+jede andere Sprache bekommt Textknöpfe.
+
+**Die Übersetzungen (außer Deutsch) stammen von einer KI** und sind nicht von
+Muttersprachlern geprüft. Korrekturen sind willkommen, besonders für
+Plattdeutsch und Schweizerdeutsch: eine Zeile in der passenden Datei unter
+`language/` genügt.
+
+Bei Arabisch (`#!dir=rtl` in der Sprachdatei) ist die Oberfläche von rechts
+nach links gespiegelt; die Abspieltasten der Musikseite bleiben wie auf jedem
+Gerät links nach rechts. Für Chinesisch und Arabisch werden keine Schriften
+mitgeliefert, es gelten die des Geräts.
 
 ## Web-Interface
 
@@ -1686,7 +1702,7 @@ eigenen Lizenz genutzt, nicht modifiziert:
 | [Vosk](https://github.com/alphacep/vosk-api) (alphacep) | Offline-Spracherkennung für den STT-Sprachfilter (`stt_filter.py`, `vosk_language_check.py`) | Apache-2.0 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (SYSTRAN) | Alternative STT-Engine sowie Sprach-Erkennung beim nächtlichen Sender-Scan (`stt_filter.py`, `night_scan.py`) | MIT |
 | [Chromaprint](https://github.com/acoustid/chromaprint) / `fpcalc` | Extrahiert die Audio-Fingerprint-Rohdaten für die Song-Erkennung Phase 1 (`song_fingerprint.py`, per Subprozess) | LGPL-2.1 |
-| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Länderflaggen in der Senderliste und der Sprachauswahl (`web/flags/`, Lizenztext in `web/flags/LICENSE-flag-icons`) | MIT |
+| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Länderflaggen in der Senderliste und der Sprachauswahl, einschließlich der Flagge der Arabischen Liga (`web/flags/`, Lizenztext in `web/flags/LICENSE-flag-icons`) | MIT |
 | Länderflaggen von [Wikimedia Commons](https://commons.wikimedia.org/) | Flaggen der 16 deutschen Bundesländer (`web/flags/de-*.svg`, Quellen in `web/flags/README.md`); Hoheitszeichen unterliegen unabhängig vom Urheberrecht amtlichen Verwendungsregeln | Public Domain |
 | [mutagen](https://github.com/quodlibet/mutagen) | Liest Audio-Tags aus Musikdateien (`audio_tags.py`) | GPL-2.0-or-later |
 | [aubio](https://aubio.org/) | BPM-Erkennung in der Musik-Library (`music_bpm.py`) | GPL-3.0-or-later |
@@ -1717,7 +1733,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.24.0%20%C2%B7%202026-12-12%2013:00%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.0%20%C2%B7%202026-12-12%2014:00%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1729,6 +1745,9 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.25.0 (2026-12-12):** Eleven more languages (Nederlands, Plattdüütsch,
+Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
+繁體中文), Arabic with a mirrored interface.
 **v1.24.0 (2026-12-12):** Seven new languages (Dansk, Français, Español,
 Italiano, Português, Polski, Türkçe), language choice with flags, text buttons
 in every non-German language, "Mute" right below the control panel.
@@ -2535,8 +2554,10 @@ button as "✏️ Edit" instead (values can be corrected again at any time).
 
 The player and config pages are available in English (the base
 language, built into the code) and, as external "language packs" (see
-below), in German, Danish, French, Spanish, Italian, Portuguese, Polish
-and Turkish. Switch it under `/config` → "🌐 Language", each language shown
+below), in German, Danish, Dutch, Low German (Hamburg), French, Spanish,
+Italian, Portuguese, Polish, Czech, Ukrainian, Swiss German, Norwegian,
+Swedish, Finnish, Turkish, Arabic and Chinese (simplified and traditional).
+Switch it under `/config` → "🌐 Language", each language shown
 with its flag (takes
 effect within about a second, no restart needed — the page reloads
 automatically after saving). The starting value for a fresh install
@@ -2560,6 +2581,8 @@ required at the top of the file, a third one picks the flag:
 #!flag=de
 ```
 
+Right-to-left languages add `#!dir=rtl`.
+
 `code` is the machine code (shows up in `UI_LANGUAGE`/the saved
 setting), `name` is the display name in the language choice, `flag` is the
 flag's file name in `web/flags/` without `.svg` (add the SVG there if it is
@@ -2572,8 +2595,16 @@ code, no bind mount).
 
 The images for Radio/Player and previous/next station carry German or
 fixed lettering. They therefore only appear in German; every other language
-gets text buttons. The new translations have not been checked by native
-speakers, corrections are welcome.
+gets text buttons.
+
+**All translations except German were made by an AI** and have not been
+checked by native speakers. Corrections are welcome, especially for Low German
+and Swiss German: one line in the matching file under `language/` is enough.
+
+For Arabic (`#!dir=rtl` in the language file) the interface is mirrored right
+to left; the playback buttons on the music page stay left to right, as on any
+device. No fonts are shipped for Chinese and Arabic, the device's fonts are
+used.
 
 ## Web interface
 
@@ -3265,7 +3296,7 @@ included unmodified — depending on the component, via subprocess call
 | [Vosk](https://github.com/alphacep/vosk-api) (alphacep) | Offline speech recognition for the STT speech filter (`stt_filter.py`, `vosk_language_check.py`) | Apache-2.0 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (SYSTRAN) | Alternative STT engine and language detection during the nightly station scan (`stt_filter.py`, `night_scan.py`) | MIT |
 | [Chromaprint](https://github.com/acoustid/chromaprint) / `fpcalc` | Extracts raw audio fingerprint data for song recognition phase 1 (`song_fingerprint.py`, via subprocess) | LGPL-2.1 |
-| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Country flags in the station list and the language choice (`web/flags/`, licence text in `web/flags/LICENSE-flag-icons`) | MIT |
+| [flag-icons](https://github.com/lipis/flag-icons) 7.6.0 | Country flags in the station list and the language choice, including the Arab League flag (`web/flags/`, licence text in `web/flags/LICENSE-flag-icons`) | MIT |
 | State flags from [Wikimedia Commons](https://commons.wikimedia.org/) | Flags of the 16 German states (`web/flags/de-*.svg`, sources in `web/flags/README.md`); official insignia are subject to rules on use independent of copyright | Public Domain |
 | [mutagen](https://github.com/quodlibet/mutagen) | Reads audio tags from music files (`audio_tags.py`) | GPL-2.0-or-later |
 | [aubio](https://aubio.org/) | BPM detection in the music library (`music_bpm.py`) | GPL-3.0-or-later |
