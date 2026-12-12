@@ -11392,3 +11392,12 @@ beide Sprachen), die Abschnitte aus v1.25.1 und die Vorschaubilder entfallen.
 
 **Verifiziert:** Docker-Build läuft, alle Bildverweise zeigen auf vorhandene
 Dateien, 101 Tests grün.
+
+## 2026-12-12 — v1.25.3: Umfrage im README, Stand deployt und auf GitHub
+
+**Auslöser:** Nutzer: Screenshot-Seite passt, kann nach GitHub; dazu die Umfrage
+aus dem CHANGELOG ins README, vor das Inhaltsverzeichnis.
+
+**Umsetzung:** Abschnitt "Umfrage" vor dem Inhaltsverzeichnis, im englischen
+Teil (ohne eigenes Verzeichnis) als "Survey" vor "How detection works".
+Danach wie abgesprochen Deployment und Push nach Forgejo und GitHub.

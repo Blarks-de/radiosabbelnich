@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.2%20%C2%B7%202026-12-12%2015:30%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.3%20%C2%B7%202026-12-12%2015:45%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -21,6 +21,7 @@
 
 ## Neu
 
+**v1.25.3 (12.12.2026):** [Umfrage](#umfrage): Wer nutzt RadioSabbelNich?
 **v1.25.2 (12.12.2026):** [Screenshots](screenshot/README.md) der Oberfläche auf einer eigenen Seite.
 **v1.25.0 (12.12.2026):** Elf weitere Sprachen (Nederlands, Plattdüütsch,
 Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
@@ -91,6 +92,20 @@ erreichbar machen" keine gute Idee ist.
 
 **Namensänderung:** Das Projekt hieß erst *RadioZapper*, dann kurz
 *KeinSabbelRadio* und heißt jetzt *RadioSabbelNich* — dabei bleibt es.
+
+## Umfrage
+
+**Benutzt sonst noch jemand außer mir RadioSabbelNich?**
+
+Ich habe das Programm bewusst so gestaltet, dass es nicht "nach Hause"
+telefoniert. Deswegen weiß ich nicht, ob und wieviele es außer mir
+überhaupt nutzen. Du würdest mir einen Riesengefallen tun, wenn Du
+mir einen "Ping" aus einem Ort in Deiner Nähe schickst.
+
+[github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
+
+Gruß\
+Jens aus Hamburg
 
 ## Inhaltsverzeichnis
 
@@ -1738,7 +1753,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.2%20%C2%B7%202026-12-12%2015:30%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.3%20%C2%B7%202026-12-12%2015:45%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1752,6 +1767,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.25.3 (2026-12-12):** [Survey](#survey): who is using RadioSabbelNich?
 **v1.25.2 (2026-12-12):** [Screenshots](screenshot/README.md) of the interface on a page of their own.
 **v1.25.0 (2026-12-12):** Eleven more languages (Nederlands, Plattdüütsch,
 Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
@@ -1820,6 +1836,20 @@ reachable" is a bad idea.
 
 **Name change:** the project started as *RadioZapper*, was briefly called
 *KeinSabbelRadio* and is now *RadioSabbelNich* — and that's what it stays.
+
+## Survey
+
+**Is anyone besides me using RadioSabbelNich?**
+
+I deliberately built the program so that it does not "phone home".
+So I don't know whether anyone besides me uses it at all, or how many.
+You would be doing me a huge favour by sending me a "ping" from a
+place near you.
+
+[github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
+
+Cheers\
+Jens from Hamburg
 
 ## How detection works
 
