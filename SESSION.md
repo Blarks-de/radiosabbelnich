@@ -11542,3 +11542,10 @@ Weihnachts-Satz fürs Changelog.
 
 **Umsetzung:** Satz deutsch und englisch unter die Umfrage in `CHANGELOG.md`,
 Push nach GitHub und Forgejo.
+
+## 2026-12-19 — v1.28.1: Shellcheck in der CI
+
+**Auslöser:** Nach dem Push war der Job "Shellcheck" rot.
+
+**Umsetzung:** Seit v1.25.5 liegt kein Shell-Skript mehr in `scripts/`, das
+Muster `scripts/*.sh` lief ins Leere. Aus Workflow und Doku entfernt.

@@ -113,14 +113,14 @@ SESSION.md protokolliert.
 Seit 2026-10-17 gibt es aber eine **CI** (GitHub Actions,
 `.github/workflows/checks.yml`) mit reinen Build-/Lint-Checks: Python
 (`compileall` + `ruff check --select E9,F63,F7,F82`), Shellcheck
-(`-S warning` auf `radiosabbelnich.sh`/`scripts/*.sh`), Docker-Build und
+(`-S warning` auf `radiosabbelnich.sh`), Docker-Build und
 Android-`assembleDebug`. Vor einem Commit dieselben Checks lokal laufen
 lassen, soweit sie den geänderten Teil betreffen:
 
 ```bash
 python -m compileall -q python check_song_calibration.py
 ruff check --select E9,F63,F7,F82 --target-version py312 python check_song_calibration.py
-shellcheck -S warning radiosabbelnich.sh scripts/*.sh
+shellcheck -S warning radiosabbelnich.sh
 docker compose build radiosabbelnich
 (cd android-app && ./gradlew assembleDebug)
 ```

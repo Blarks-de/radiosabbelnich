@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.0%20%C2%B7%202026-12-19%2012:03%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.1%20%C2%B7%202026-12-19%2012:20%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -21,6 +21,7 @@
 
 ## Neu
 
+**v1.28.1 (19.12.2026):** Shellcheck-Prüfung auf GitHub läuft wieder.
 **v1.28.0 (19.12.2026):** Statistik für Weihnachtslieder und ein grimmiger Tannenbaum auf dem Knopf "Weihnachten!".
 **v1.27.0 (19.12.2026):** Weihnachtslieder überspringen (aus, im Zeitraum oder immer), Knopf "Weihnachten!", auf Wunsch Online-Prüfung bei Apple/iTunes.
 **v1.26.0 (19.12.2026):** Standortprüfung: nachts werden alle Sender bei radio-browser.info nachgesehen, Abweichungen bei Land/Bundesland erscheinen als Vorschlag.
@@ -1524,7 +1525,7 @@ siehe Badge oben. Vier unabhängige Jobs:
 | Job | Prüft |
 |---|---|
 | Python | `compileall` + Ruff, nur Regeln für echte Fehler (Syntax, undefinierte Namen), keine Stil-Regeln |
-| Shellcheck | `radiosabbelnich.sh` und `scripts/*.sh` (ab Schweregrad "warning") |
+| Shellcheck | `radiosabbelnich.sh` (ab Schweregrad "warning") |
 | Docker-Build | Image aus dem `Dockerfile` baut vollständig durch (mit Layer-Cache) |
 | Android-Build | `./gradlew assembleDebug` in `android-app/`, die Debug-APK hängt 14 Tage als Artefakt am Lauf |
 
@@ -1779,7 +1780,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.0%20%C2%B7%202026-12-19%2012:03%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.1%20%C2%B7%202026-12-19%2012:20%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1793,6 +1794,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.28.1 (2026-12-19):** The Shellcheck run on GitHub works again.
 **v1.28.0 (2026-12-19):** Christmas song statistics and a grumpy fir tree on the "Christmas!" button.
 **v1.27.0 (2026-12-19):** Skip Christmas songs (off, during a period or always), a "Christmas!" button, optional online check with Apple/iTunes.
 **v1.26.0 (2026-12-19):** Origin check: at night all stations are looked up on radio-browser.info, deviations in country/state show up as suggestions.
@@ -3149,7 +3151,7 @@ top. Four independent jobs:
 | Job | Checks |
 |---|---|
 | Python | `compileall` + Ruff, only rules for real errors (syntax, undefined names), no style rules |
-| Shellcheck | `radiosabbelnich.sh` and `scripts/*.sh` (severity "warning" and up) |
+| Shellcheck | `radiosabbelnich.sh` (severity "warning" and up) |
 | Docker build | the image from the `Dockerfile` builds completely (with layer cache) |
 | Android build | `./gradlew assembleDebug` in `android-app/`, the debug APK is attached to the run as an artifact for 14 days |
 
