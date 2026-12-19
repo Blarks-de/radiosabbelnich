@@ -61,6 +61,11 @@ class StationStats:
                 " station_name TEXT NOT NULL, "
                 + ", ".join(f"{c} REAL NOT NULL DEFAULT 0" for c in _COUNTERS)
                 + ", PRIMARY KEY (hour, station_id, listener))")
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS christmas_log ("
+                "ts REAL NOT NULL, station_id TEXT NOT NULL, station_name TEXT NOT NULL,"
+                " artist TEXT NOT NULL, title TEXT NOT NULL, action TEXT NOT NULL,"
+                " listener INTEGER NOT NULL)")
         conn.close()
         threading.Thread(target=self._run, daemon=True, name="station-stats").start()
 
@@ -90,6 +95,15 @@ class StationStats:
         in der er läuft und bei Sprache sofort verlassen wird."""
         self._add(station, listener, now, probes=1, probes_speech=1 if speech else 0)
 
+    def christmas(self, station: dict, artist, title, action: str, listener: bool, now: float):
+        """Ein Weihnachtslied: action "heard", "skipped" oder "marked". Selten,
+        deshalb sofort in die Warteschlange statt in die Stundensummen."""
+        try:
+            self._queue.put_nowait((now, station["id"], station["name"], artist or "",
+                                    title or "", action, int(bool(listener))))
+        except queue.Full:
+            log.warning("📊 Statistik kommt nicht nach, ein Weihnachtslied verworfen.")
+
     def flush_if_due(self, now: float):
         if now - self._last_flush >= FLUSH_SECONDS:
             self._last_flush = now
@@ -118,7 +132,15 @@ class StationStats:
             finally:
                 self._queue.task_done()
 
-    def _write(self, pending: dict):
+    def _write(self, pending):
+        if isinstance(pending, tuple):  # ein Weihnachtslied
+            conn = self._connect()
+            try:
+                with conn:
+                    conn.execute("INSERT INTO christmas_log VALUES (?, ?, ?, ?, ?, ?, ?)", pending)
+            finally:
+                conn.close()
+            return
         columns = ", ".join(_COUNTERS)
         marks = ", ".join("?" * (4 + len(_COUNTERS)))
         updates = ", ".join(f"{c} = {c} + excluded.{c}" for c in _COUNTERS)
@@ -265,12 +287,30 @@ def chatter(db_path: str, now: float, days: int, min_seconds: float) -> dict:
     return {r["id"]: r["zaps_per_hour"] for r in ranking if r["ranked"]}
 
 
+def _christmas(rows) -> dict:
+    stations, songs = {}, {}
+    for station_id, name, artist, title, action in rows:
+        station = stations.setdefault(station_id, {"name": name, "count": 0, "skipped": 0})
+        station["name"] = name
+        station["count"] += 1
+        station["skipped"] += action == "skipped"
+        if title:
+            song = songs.setdefault((normalize(artist), normalize(title)),
+                                    {"artist": artist, "title": title, "count": 0})
+            song["count"] += 1
+    order = lambda key: lambda row: (-row["count"], row[key].casefold())
+    return {"total": len(rows), "skipped": sum(s["skipped"] for s in stations.values()),
+            "stations": sorted(stations.values(), key=order("name")),
+            "songs": sorted(songs.values(), key=order("title"))[:TOP_SONGS]}
+
+
 def build(db_path: str, days, now: float, tz: str = None) -> dict:
     """Alles für die Statistik-Seite, fertig zusammengefasst. days=None: alles."""
     since = 0 if days is None else now - days * 86400
     result = {
         "days": days, "ranking": [], "best_station_id": None, "heatmap": [],
         "songs": [], "artists": [], "stations": [], "airings": 0,
+        "christmas": {"total": 0, "skipped": 0, "stations": [], "songs": []},
         "stats_since": None, "songs_since": None,
         "min_rank_seconds": MIN_RANK_SECONDS,
     }
@@ -283,6 +323,10 @@ def build(db_path: str, days, now: float, tz: str = None) -> dict:
             rows = _station_rows(conn, since)
             result["ranking"], result["best_station_id"], result["heatmap"] = _ranking(rows, _zone(tz))
             result["stats_since"] = conn.execute("SELECT MIN(hour) FROM station_stats").fetchone()[0]
+        if "christmas_log" in tables:
+            result["christmas"] = _christmas(conn.execute(
+                "SELECT station_id, station_name, artist, title, action FROM christmas_log"
+                " WHERE ts >= ? ORDER BY ts", (since,)).fetchall())
         if "title_log" in tables:
             songs = merge_songs(conn.execute(
                 "SELECT artist, title, order_sure, COUNT(*) FROM title_log WHERE started_at >= ?"

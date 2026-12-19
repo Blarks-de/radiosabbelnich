@@ -114,6 +114,12 @@ STATS_PAGE_HTML = """<!doctype html>
 <h2 data-i18n="stats_per_station_heading">Songs pro Sender</h2>
 <div id="stations"></div>
 
+<h2 data-i18n="stats_xmas_heading">🎄 Weihnachtslieder</h2>
+<p class="hint" id="xmas-hint"></p>
+<div id="xmas-stations"></div>
+<h2 data-i18n="stats_xmas_songs">Meistgespielte Weihnachtslieder</h2>
+<div id="xmas-songs"></div>
+
 <script>
 const I18N = %%I18N_JSON%%;
 function t(key, vars) {
@@ -263,6 +269,12 @@ function render(data) {
   fill('songs', simple(data.songs, (s) => s.artist + ' – ' + s.title));
   fill('artists', simple(data.artists, (a) => a.artist));
   fill('stations', simple(data.stations, (s) => s.name, (s) => t('stats_distinct', {n: s.songs})));
+  const xmas = data.christmas;
+  document.getElementById('xmas-hint').textContent =
+    t('stats_xmas_hint', {n: xmas.total, skipped: xmas.skipped});
+  fill('xmas-stations', simple(xmas.stations, (s) => s.name,
+    (s) => t('stats_xmas_skipped', {n: s.skipped})));
+  fill('xmas-songs', simple(xmas.songs, (s) => (s.artist ? s.artist + ' – ' : '') + s.title));
 }
 
 let range = '30';

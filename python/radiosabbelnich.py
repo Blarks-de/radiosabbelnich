@@ -1040,6 +1040,16 @@ def main():
                   and song.is_running(time.time()) else None)
         return recognized, stream
 
+    def log_christmas(action, recognized, stream):
+        """Fürs Statistikblatt. Ein laufendes Lied zählt je Sender einmal."""
+        artist, title = stream or ((recognized or {}).get("artist"),
+                                   (recognized or {}).get("title"))
+        key, now_ts = (current["id"], artist, title), time.time()
+        if action == "heard" and now_ts - christmas_seen.get(key, -600.0) < 600:
+            return
+        christmas_seen[key] = now_ts
+        station_stats.christmas(current, artist, title, action, has_listener(), now_ts)
+
     def protected_artist():
         """(Eintrag, Song), falls jetzt nicht automatisch gezappt werden darf.
         Während der Nachrichten-Pause nie -- die ist kein Zappen."""
@@ -1104,6 +1114,7 @@ def main():
     # neben den Song-Fingerprints und brauchen die Erkennung nicht.
     christmas_marks = christmas_online = None
     christmas_brake = christmas.Brake()
+    christmas_seen = {}  # (station_id, Interpret, Titel) -> zuletzt gezählt
     try:
         christmas_marks = christmas.Marks(args.song_recognition_db)
         christmas_online = christmas.OnlineCheck(christmas_marks)
@@ -1872,6 +1883,7 @@ def main():
                 if names or song_id is not None:
                     log.info("🎄 Als Weihnachtslied gemerkt: %s",
                              " - ".join(p or "?" for p in names) if names else f"Song #{song_id}")
+                    log_christmas("marked", recognized, stream)
                     count = stats_counting()
                     note_news_break_interrupted()
                     speech_streak = 0
@@ -2277,12 +2289,19 @@ def main():
                     state.christmas_markable = bool(
                         stream or christmas.usable_id(recognized, stream) is not None)
                     xmas_cfg = state.christmas_cfg
-                    if (christmas.active(xmas_cfg) and christmas.is_christmas(
+                    in_season = christmas.active(xmas_cfg)
+                    # Erkannt wird auch ohne Skip (für die Statistik); online
+                    # nachgefragt nur, solange der Skip gilt.
+                    if christmas.is_christmas(
                             recognized, stream, christmas_marks,
-                            christmas_online if xmas_cfg["online_check"] else None)
-                            and not protected_artist() and christmas_brake.allow(time.time())):
-                        do_switch("Weihnachtslied übersprungen", None)
-                        continue
+                            christmas_online if in_season and xmas_cfg["online_check"] else None):
+                        skip = (in_season and not protected_artist()
+                                and christmas_brake.allow(time.time()))
+                        if skip:
+                            log_christmas("skipped", recognized, stream)
+                            do_switch("Weihnachtslied übersprungen", None)
+                            continue
+                        log_christmas("heard", recognized, stream)
 
             # "and not speech_gate_active": gleicher Grund wie beim
             # Fingerprint-Check oben -- während des engen Sprache-Gate-

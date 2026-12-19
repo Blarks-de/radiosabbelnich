@@ -142,6 +142,25 @@ class SongTests(StatsDbTest):
 
 
 @unittest.skipIf(radiosabbelnich is None, "numpy fehlt")
+class ChristmasStatsTests(StatsDbTest):
+    def test_counts_per_station_and_song(self):
+        counter = stats.StationStats(self.path)
+        a, b = {"id": "a", "name": "A"}, {"id": "b", "name": "B"}
+        for station, title, action in ((a, "Last Christmas", "skipped"), (a, "last christmas", "heard"),
+                                       (b, "Jingle Bells", "heard")):
+            counter.christmas(station, "Wham!", title, action, True, 1000.0)
+        counter.close()
+        got = stats.build(self.path, None, 2000.0)["christmas"]
+        self.assertEqual((got["total"], got["skipped"]), (3, 1))
+        self.assertEqual(got["stations"], [{"name": "A", "count": 2, "skipped": 1},
+                                           {"name": "B", "count": 1, "skipped": 0}])
+        self.assertEqual([(s["title"].casefold(), s["count"]) for s in got["songs"]],
+                         [("last christmas", 2), ("jingle bells", 1)])
+
+    def test_empty_without_table_or_database(self):
+        self.assertEqual(stats.build(self.path + ".fehlt", None, 0)["christmas"]["total"], 0)
+
+
 class MainLoopTests(unittest.TestCase):
     """Der echte Hauptloop mit Fake-Stream, Fake-VAD und Fake-Uhr: pro
     Lesevorgang vergeht eine Sekunde. Sender "a" läuft, geredet wird nur dort,
@@ -160,7 +179,7 @@ class MainLoopTests(unittest.TestCase):
         opened = self.opened = []
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db = os.path.join(tmp.name, "title_log.db")
+        db = self.db = os.path.join(tmp.name, "title_log.db")
         clock = [self.START]
 
         class Clock:
@@ -306,6 +325,24 @@ class MainLoopTests(unittest.TestCase):
 
         self.run_loop(20, lambda url, sec: False, songs=songs, script={5: press, 10: look})
         self.assertEqual((marked, self.opened), ([True], ["http://a", "http://b"]))
+        self.assertEqual(self.christmas_rows(), [("a", "Josephine", "marked")])
+
+    def christmas_rows(self):
+        conn = sqlite3.connect(self.db)
+        try:
+            return conn.execute("SELECT station_id, title, action FROM christmas_log").fetchall()
+        finally:
+            conn.close()
+
+    def test_christmas_songs_are_logged_even_when_not_skipped(self):
+        songs = {"http://a": self.XMAS}
+        self.run_loop(20, lambda url, sec: False, songs=songs)
+        self.assertEqual(self.christmas_rows(), [("a", "Last Christmas", "heard")])
+
+    def test_christmas_skip_is_logged(self):
+        songs = {"http://a": self.XMAS, "http://b": ("Queen", "Radio Ga Ga")}
+        self.run_loop(20, lambda url, sec: False, songs=songs, settings_extra=self.XMAS_ON)
+        self.assertEqual(self.christmas_rows(), [("a", "Last Christmas", "skipped")])
 
     def test_zap_is_charged_to_the_talking_station(self):
         rows = self.run_loop(100, lambda url, at: url == "http://a")

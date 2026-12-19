@@ -102,6 +102,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-19
 
+- v1.28.0: Statistik für Weihnachtslieder, Muffel-Tannenbaum auf dem Knopf.
 - v1.27.0: Weihnachtslieder überspringen, Knopf "Weihnachten!", optionale Online-Prüfung.
 - v1.26.0: Standortprüfung für alle Sender im Nachtfenster, Abweichungen als Vorschlag.
 - v1.25.8: Icecast-Burst wieder 64 KB.

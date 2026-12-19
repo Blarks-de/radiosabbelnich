@@ -11508,3 +11508,14 @@ Einstellung speichern und laden, Knopf sichtbar.
 
 **Noch nicht:** Push, Deploy, Test am echten Radio. Vor dem Deploy
 `data/fingerprints.db` bzw. die Song-Fingerprint-DB sichern.
+
+## 2026-12-19 — v1.28.0: Weihnachts-Statistik und Muffel
+
+**Auslöser:** Nutzer: "Grinch für den Knopf Weihnachten" und Statistik.
+
+**Umsetzung:** Eigener grimmiger Tannenbaum als SVG (der Grinch ist eine
+geschützte Figur). Tabelle `christmas_log`, Abschnitt auf `/stats`.
+
+**Verifiziert:** Tests grün, lokale Testseite mit Beispieldaten.
+
+**Noch nicht:** Push, Deploy, echtes Radio.

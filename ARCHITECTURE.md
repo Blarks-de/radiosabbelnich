@@ -602,6 +602,11 @@ zwei und ein Viertel der Treffer mit gleichem Titel unter "Holiday" oder
 "Christmas" laufen. Gemessen am 2026-12-19: Weihnachtstitel 40 bis 60 %, sechs
 andere Songs 0 %. Höchstens eine Anfrage je 4 s, im eigenen Thread.
 
+**Statistik** (`christmas_log` in `title_log.db`): eine Zeile je Skip, Meldung
+oder gehörtem Lied (dasselbe je Sender höchstens alle 10 Minuten). Die
+Erkennung läuft dafür auch ohne Skip, die iTunes-Nachfrage nur, solange der
+Skip gilt.
+
 **Bremse**: 5 Skips in 10 Minuten halten den Skip 10 Minuten an, weil im
 Advent sonst jeder Sender gleich wieder verlassen würde.
 
