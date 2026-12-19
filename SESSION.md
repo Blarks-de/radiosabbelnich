@@ -11401,3 +11401,21 @@ aus dem CHANGELOG ins README, vor das Inhaltsverzeichnis.
 **Umsetzung:** Abschnitt "Umfrage" vor dem Inhaltsverzeichnis, im englischen
 Teil (ohne eigenes Verzeichnis) als "Survey" vor "How detection works".
 Danach wie abgesprochen Deployment und Push nach Forgejo und GitHub.
+
+## 2026-12-19 — v1.25.4: Stille beim Wechsel auf teilgefüllten Vorpuffer
+
+**Auslöser:** Nutzer: Umschalten dauert mehrere Sekunden. Ein Review durch
+GPT-6.3 Astra fand, dass ein erst teilweise gefüllter Vorpuffer erst bis zur
+Zieltiefe aufgefüllt wird, bevor wieder Ton kommt.
+
+**Umsetzung:** `adopt_windows()` merkt sich `min(vorhandene Fenster, Zieltiefe)`
+als gehaltene Tiefe, `push_and_drain()` vergleicht damit statt mit der
+Zieltiefe. Die kürzere Vorausschau bleibt bis zum nächsten Wechsel.
+
+**Verifiziert:** Neuer Hauptloop-Test (Fake-Uhr): längste Ausgabelücke nach
+dem Wechsel vorher 10 s (1 Fenster) bzw. 8 s (3 Fenster), jetzt höchstens 2 s.
+Lokal mit Platzhaltern für aubio, mutagen u.a.; nicht am laufenden System
+gemessen. Docker-Build und Deployment folgen nach diesem Commit.
+
+**Bewusst NICHT gemacht:** die übrigen Ursachen (Browserpuffer, Aufräumen der
+Reader, Icecast-Burst).

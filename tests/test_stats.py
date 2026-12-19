@@ -249,6 +249,10 @@ class MainLoopTests(unittest.TestCase):
                 super().__init__(*args, **kwargs)
                 states.append(self)
 
+        written = self.written = []  # Zeitpunkt jeder Ausgabe an Icecast
+        icecast = mock.Mock()
+        icecast.return_value.write.side_effect = lambda pcm: written.append(clock[0] - test.START)
+
         argv = ["x", "--icecast-url", "icecast://x@y/z", "--no-fingerprint",
                 "--no-song-recognition", "--title-log-db", db, "--log-file", ""]
         with mock.patch.object(sys, "argv", argv), \
@@ -258,7 +262,7 @@ class MainLoopTests(unittest.TestCase):
                 mock.patch.object(r.logging_setup, "setup", return_value=None), \
                 mock.patch.object(r, "StreamSource", Source), \
                 mock.patch.object(r, "SpeechDetector", Detector), \
-                mock.patch.object(r, "IcecastOutput", mock.Mock()), \
+                mock.patch.object(r, "IcecastOutput", icecast), \
                 mock.patch.object(r, "time", Clock()), \
                 mock.patch.object(r.news_break, "active_slot", slot), \
                 mock.patch.object(r.news_break, "pick_random_mp3", return_value="/x/pause.mp3"), \
@@ -311,6 +315,26 @@ class MainLoopTests(unittest.TestCase):
             state.mark_buffer_click(station_id if from_buffer else None)
             state.request_switch(station_id)
         return action
+
+    def test_switch_to_partly_filled_buffer_keeps_playing(self):
+        # Sender "b" hat beim Klick erst `fill` von 10 Fenstern gesammelt: die
+        # Ausgabe darf nicht aussetzen, bis die Verzögerung aufgefüllt ist.
+        promote = radiosabbelnich.PrebufferedSource.promote
+        for fill in (1, 3, 9):
+            with self.subTest(fill=fill):
+                def partly_filled(buffered, fill=fill):
+                    windows, source = promote(buffered)
+                    return windows[-fill:], source
+
+                def click(state):
+                    real_time.sleep(0.2)  # Puffer-Thread erst füllen lassen
+                    state.request_switch("b")
+
+                with mock.patch.object(radiosabbelnich.PrebufferedSource, "promote", partly_filled):
+                    self.run_loop(30, lambda url, at: False, prebuffer=1, script={10: click})
+                times = [10] + [t for t in self.written if t > 10]
+                longest = max(b - a for a, b in zip(times, times[1:]))
+                self.assertLessEqual(longest, 2, times[:6])
 
     def test_buffer_click_is_no_zap_and_keeps_the_old_station_buffered(self):
         seen = {}

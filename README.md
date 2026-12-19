@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.3%20%C2%B7%202026-12-12%2015:45%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.4%20%C2%B7%202026-12-19%2009:31%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -21,6 +21,7 @@
 
 ## Neu
 
+**v1.25.4 (19.12.2026):** Senderwechsel auf einen erst teilweise gefüllten Vorpuffer bleibt nicht mehr sekundenlang stumm.
 **v1.25.3 (12.12.2026):** [Umfrage](#umfrage): Wer nutzt RadioSabbelNich?
 **v1.25.2 (12.12.2026):** [Screenshots](screenshot/README.md) der Oberfläche auf einer eigenen Seite.
 **v1.25.0 (12.12.2026):** Elf weitere Sprachen (Nederlands, Plattdüütsch,
@@ -1753,7 +1754,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.3%20%C2%B7%202026-12-12%2015:45%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.4%20%C2%B7%202026-12-19%2009:31%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1767,6 +1768,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.25.4 (2026-12-19):** Switching to a partly filled pre-buffer no longer stays silent for seconds.
 **v1.25.3 (2026-12-12):** [Survey](#survey): who is using RadioSabbelNich?
 **v1.25.2 (2026-12-12):** [Screenshots](screenshot/README.md) of the interface on a page of their own.
 **v1.25.0 (2026-12-12):** Eleven more languages (Nederlands, Plattdüütsch,

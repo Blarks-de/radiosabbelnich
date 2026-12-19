@@ -871,6 +871,7 @@ def main():
     # läuft (False, kein Delay -- siehe push_and_drain()).
     playout = collections.deque()
     playout_primed = False
+    playout_depth = 0  # gehaltene Fenster, solange primed (<= Zieltiefe)
 
     def playout_target_windows() -> int:
         return max(1, round(state.prebuffer_seconds / WINDOW_SECONDS))
@@ -898,19 +899,22 @@ def main():
             write_audio(stereo)
             return
         playout.append((mono, stereo))
-        if len(playout) > playout_target_windows():
+        if len(playout) > playout_depth:
             _, old_stereo = playout.popleft()
             write_audio(old_stereo)
 
     def adopt_windows(windows: list):
         """Übernimmt die Fenster-Liste eines PrebufferedSource.promote()
         komplett als neue Playout-Deque und aktiviert den Delay (primed).
-        Der Kandidat wurde bereits `state.prebuffer_seconds` lang im
-        Hintergrund gefüllt (siehe sync_prebuffer()/PREBUFFER_SECONDS) --
-        die Deque steht also schon auf Zieltiefe, Drain über
-        push_and_drain() läuft ab dem nächsten Fenster ohne Lücke weiter."""
-        nonlocal playout, playout_primed
+        Der Kandidat hat höchstens `state.prebuffer_seconds` gesammelt, oft
+        aber weniger (gerade erst gestartet, z.B. nach schnellem Umschalten).
+        Die Tiefe richtet sich deshalb nach dem, was da ist: würde bis zur
+        Zieltiefe aufgefüllt, bliebe die Ausgabe so lange stumm -- bei einem
+        einzigen Fenster fast die volle Verzögerung. Preis: bis zum nächsten
+        Wechsel weniger Vorlauf für die Erkennung."""
+        nonlocal playout, playout_primed, playout_depth
         playout = collections.deque(windows)
+        playout_depth = min(len(playout), playout_target_windows())
         playout_primed = True
 
     def reset_playout():

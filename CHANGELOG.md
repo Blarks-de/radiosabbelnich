@@ -54,6 +54,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.25.4: keine Stille mehr beim Wechsel auf einen erst teilweise gefüllten Vorpuffer.
 - v1.25.0: elf weitere Sprachen, Arabisch von rechts nach links.
 - v1.24.0: sieben neue Sprachen, Sprachwahl mit Flaggen, Textknöpfe außerhalb von Deutsch.
 - v1.23.1: vier quadratische Neon-Knöpfe, Bedienpanel flacher.
@@ -94,6 +95,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
   Logging/-Skript (`check_song_calibration.py`)
 - Werbeblock-Vorbuffering + Sprache-Gate für die Nachrichten-Pause
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
+
+## 2026-12-19
+
+- v1.25.4: Senderwechsel auf einen erst teilweise gefüllten Vorpuffer bleibt nicht mehr sekundenlang stumm.
 
 ## 2026-12-12
 

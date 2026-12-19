@@ -225,12 +225,16 @@ flowchart TB
     end
     Cur["Laufender Sender A<br/>playout-Deque"] -->|"push_and_drain(), 1×/Tick"| Out[["Icecast"]]
     K1 -.->|"promote() bei manuellem Wechsel:<br/>Fensterliste + weiterlaufende Quelle"| Cur
-    K1 -.->|"adopt_windows() bei Rotation zu vorgewärmtem Sender:<br/>Deque auf einen Schlag auf Zieltiefe"| Cur
+    K1 -.->|"adopt_windows() bei Rotation zu vorgewärmtem Sender:<br/>Deque auf einen Schlag, höchstens Zieltiefe"| Cur
 ```
 
 Wechsel zu einem **vorgewärmten** Kandidaten übernimmt dessen komplette
-Fensterliste auf einen Schlag (`adopt_windows()`) — sofort auf Zieltiefe,
-Drain läuft ab dem nächsten Fenster ohne Lücke weiter, kein Bridge-Timing
+Fensterliste auf einen Schlag (`adopt_windows()`) — Drain läuft ab dem
+nächsten Fenster ohne Lücke weiter. Die gehaltene Tiefe ist dabei
+`min(vorhandene Fenster, Zieltiefe)`: ein erst teilweise gefüllter Puffer
+wird NICHT aufgefüllt (das wäre Stille, bei einem Fenster fast die volle
+Verzögerung), sondern behält bis zum nächsten Wechsel den kürzeren Vorlauf.
+Kein Bridge-Timing
 nötig (die frühere `promote_bridge()`/`stereo_tail()`-Mechanik ist damit
 komplett entfallen). Wechsel zu einem **nicht vorgewärmten** Sender
 (`reset_playout()`) schaltet auf reinen Passthrough (kein Delay, sofortige
