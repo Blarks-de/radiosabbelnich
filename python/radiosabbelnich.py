@@ -591,7 +591,7 @@ def main():
                               f"default: {logging_setup.DEFAULT_LOG_FILE})")
     parser.add_argument("--icecast-url", default=None,
                          help="Statt lokaler Wiedergabe auf einen Icecast-Mountpoint pushen, "
-                              "z.B. icecast://source:PASSWORT@dockfish.icefish-ghost.ts.net:8000/mix.mp3")
+                              "z.B. icecast://source:PASSWORT@dockfish.netbird.selfhosted:8000/mix.mp3")
     parser.add_argument("--bitrate", default="192k",
                          help="MP3-Bitrate für den Icecast-Restream (default: 128k)")
     parser.add_argument("--no-fingerprint", action="store_true",

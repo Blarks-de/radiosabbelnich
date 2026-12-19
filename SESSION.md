@@ -11419,3 +11419,15 @@ gemessen. Docker-Build und Deployment folgen nach diesem Commit.
 
 **Bewusst NICHT gemacht:** die übrigen Ursachen (Browserpuffer, Aufräumen der
 Reader, Icecast-Burst).
+
+## 2026-12-19 — v1.25.4 deployt, v1.25.5: Tailscale raus
+
+**Auslöser:** Nutzer: Tailscale wird nicht mehr genutzt, die alte Adresse soll raus.
+
+**Verifiziert (v1.25.4):** Auf Dockfish gebaut, 102 Tests im neuen Image grün,
+Dienst neu gestartet, spielt und puffert. Umschalten nicht live gemessen.
+
+**Umsetzung (v1.25.5):** Adresse durch `dockfish.netbird.selfhosted` ersetzt,
+Tailscale-Zertifikatsskript samt Service/Timer gelöscht (certbot erledigt das),
+Tailscale-Prüfung aus `radiosabbelnich.sh status`, Hinweistexte nennen certbot.
+Alte Protokolle und Verlaufsnotizen bleiben unverändert.

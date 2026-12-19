@@ -2126,11 +2126,9 @@ Beide Dienste bekommen bei Bedarf HTTPS, aber auf grundverschiedene Art:
   Web-Interface schon wieder normal antwortet (Symptom war ein
   grauer/stummer `<audio>`-Player trotz korrekter Backend-Statusanzeige
   "spielt", weil Letztere unabhängig vom tatsächlichen Audio-Stream
-  ist). Seit demselben Tag läuft deshalb `scripts/renew-tls-cert.sh`
-  (`tailscale cert --min-validity 720h`, Hash-Vergleich, Neustart nur
-  bei tatsächlicher Änderung) über einen täglichen systemd-Timer
-  (`radiosabbelnich-cert-renew.timer`) und startet bei einer Erneuerung
-  explizit `radiosabbelnich` **und** `icecast` neu.
+  ist). Die Erneuerung (certbot auf dem Host) braucht deshalb einen
+  Deploy-Hook, der explizit `radiosabbelnich` **und** `icecast` neu
+  startet.
 
 ## Sicherheitsmodell
 

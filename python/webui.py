@@ -2227,7 +2227,7 @@ function setSwitching(value) {
 
 // navigator.clipboard.writeText() braucht einen "secure context" (HTTPS
 // oder localhost) -- dieses Web-Interface läuft typischerweise per
-// Tailscale-Hostname über schlichtes HTTP, dort ist navigator.clipboard
+// Netbird-Hostname über schlichtes HTTP, dort ist navigator.clipboard
 // entweder undefined oder verweigert den Zugriff. Fallback über eine
 // unsichtbare Textarea + execCommand('copy'), das funktioniert auch dort.
 async function copyToClipboard(text) {
@@ -4476,7 +4476,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <p class="hint" data-i18n-html="cfg_tls_hint">Verschlüsselt den Zugriff aufs Web-Interface (Player-
     Seite und diese Config-Seite) per TLS. Braucht ein Zertifikat unter
     <code>TLS_CERT_FILE</code>/<code>TLS_KEY_FILE</code> in <code>.env</code>
-    (Host-Pfade zu PEM-Dateien, z.B. per <code>tailscale cert</code>
+    (Host-Pfade zu PEM-Dateien, z.B. per <code>certbot</code>
     erzeugt) — ohne die bleibt der Haken hier wirkungslos, das
     Web-Interface läuft dann weiter über HTTP. <strong>Wirkt erst nach
     einem Neustart des Containers</strong> (<code>docker compose up -d
@@ -4508,7 +4508,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 <form id="stream-url-form">
   <label><span data-i18n="cfg_stream_url_label">Stream-URL</span>
     <input type="url" id="stream-url-input"
-           placeholder="http://dockfish.icefish-ghost.ts.net:8000/radiosabbelnich.mp3">
+           placeholder="http://dockfish.netbird.selfhosted:8000/radiosabbelnich.mp3">
   </label>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>

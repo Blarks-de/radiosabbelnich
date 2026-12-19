@@ -26,7 +26,7 @@
 #             per RSN_UPDATE_REMOTE überschreibbar), danach Rebuild/Neustart
 #             wie "start". Bricht ab, wenn lokale Änderungen mit den
 #             neu eingehenden kollidieren würden.
-#   status  - Container-Zustand, Erreichbarkeit (inkl. Tailscale/Internet),
+#   status  - Container-Zustand, Erreichbarkeit (inkl. Internet),
 #             MP3-Ordner, RAM/HD, Live-Stand übers Web-Interface (Default
 #             ohne Argument -- häufigster Aufruf: "läuft der Stack gerade?").
 set -e
@@ -102,7 +102,7 @@ print_ram_hd() {
 }
 
 # --- Internet-Erreichbarkeit für check/start (Docker-Image-Pull/apt) --
-# ANDERE Frage als der Tailscale/Ping-Check in cmd_status() weiter unten
+# ANDERE Frage als der Ping-Check in cmd_status() weiter unten
 # (der prüft, ob HÖRER von außen reinkommen) -- deshalb bewusst getrennt
 # gehalten, kein Versuch, beide zusammenzulegen.
 print_internet_check() {
@@ -475,7 +475,7 @@ except Exception:
 
     local status_json=""
     # -k: bei https evtl. selbstsigniertes/auf einen anderen Hostnamen
-    # ausgestelltes Zertifikat (z.B. per "tailscale cert") -- für einen
+    # ausgestelltes Zertifikat (z.B. per certbot) -- für einen
     # reinen Erreichbarkeits-Check hier egal, kein Sicherheitskontext.
     if status_json=$(curl -sk --max-time 2 "$webui_scheme://localhost:$webui_port/api/status" 2>/dev/null) && [ -n "$status_json" ]; then
         echo -e "${GREEN}✅ Web-Interface ($webui_scheme, Port $webui_port) antwortet.${NC}"
@@ -487,32 +487,6 @@ except Exception:
         echo -e "${GREEN}✅ Icecast (Port $icecast_port) antwortet.${NC}"
     else
         echo -e "${RED}❌ Icecast (Port $icecast_port) antwortet nicht.${NC}"
-    fi
-
-    # Tailscale-Check nur, wenn der Hostname tatsächlich ein
-    # Tailscale-MagicDNS-Name ist (*.ts.net) -- bei jedem anderen Hostnamen
-    # (eigene Domain, Reverse-Proxy) wäre ein Tailscale-Status hier
-    # irreführend, nicht aussagekräftig.
-    if [[ "$icecast_hostname" == *.ts.net ]]; then
-        if ! command -v tailscale >/dev/null 2>&1; then
-            echo -e "${YELLOW}⚠️  Tailscale-CLI nicht gefunden -- kann Tailscale-Status nicht prüfen.${NC}"
-        else
-            local ts_state
-            ts_state=$(tailscale status --json 2>/dev/null | python3 -c "
-import json, sys
-try:
-    print(json.load(sys.stdin).get('BackendState', ''))
-except Exception:
-    print('')
-" 2>/dev/null)
-            if [ "$ts_state" = "Running" ]; then
-                echo -e "${GREEN}✅ Tailscale läuft -- $icecast_hostname sollte erreichbar sein.${NC}"
-            elif [ -n "$ts_state" ]; then
-                echo -e "${RED}❌ Tailscale nicht aktiv (Status: $ts_state) -- $icecast_hostname ist darüber NICHT erreichbar!${NC}"
-            else
-                echo -e "${RED}❌ Tailscale-Status nicht abrufbar (Daemon down/ausgeloggt?) -- $icecast_hostname vermutlich NICHT erreichbar!${NC}"
-            fi
-        fi
     fi
 
     # Internet/DNS-Grundcheck: ein einzelner Ping deckt beides ab -- schlägt
@@ -649,7 +623,7 @@ cmd_update() {
     fi
 
     if ! git fetch --quiet "$remote" "$branch"; then
-        echo -e "${RED}❌ git fetch von '$remote' fehlgeschlagen (Netz/SSH-Key/Tailscale?).${NC}"
+        echo -e "${RED}❌ git fetch von '$remote' fehlgeschlagen (Netz/SSH-Key/Netbird?).${NC}"
         exit 1
     fi
 

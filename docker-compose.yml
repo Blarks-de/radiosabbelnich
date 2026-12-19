@@ -13,7 +13,7 @@ services:
     container_name: icecast-radiosabbelnich
     restart: unless-stopped
     # Nötig, damit Icecast beim Start das TLS-Zertifikat lesen kann (unten,
-    # 0600/root, wie von `tailscale cert` erzeugt) -- das Image läuft per
+    # 0600/root, wie von certbot erzeugt) -- das Image läuft per
     # Default direkt als unprivilegierter User "icecast2" (uid 101), der
     # käme an eine root-only-Datei gar nicht ran. Icecast selbst droppt
     # root-Rechte danach intern wieder über <changeowner> in icecast.xml
@@ -42,7 +42,7 @@ services:
       - IC_ADMIN_EMAIL=${ICECAST_ADMIN_EMAIL}
     volumes:
       # Host-Pfade zu Cert/Key aus .env (TLS_CERT_FILE/TLS_KEY_FILE, z.B.
-      # per `tailscale cert` erzeugt), Default /dev/null -- IMMER ein
+      # per certbot erzeugt), Default /dev/null -- IMMER ein
       # gültiges Bind-Mount-Ziel (anders als ein leerer String), liefert
       # aber 0 Byte, siehe "-s"-Test im Entrypoint unten. So funktioniert
       # `docker compose up` weiterhin ohne konfiguriertes Zertifikat, ganz
@@ -163,7 +163,7 @@ services:
       - ./data/stations.json:/app/stations.json
       - ./data/settings.json:/app/settings.json
       # Läuft als root im Container (siehe Dockerfile, kein USER gesetzt) --
-      # kann die root-only-Originaldatei (0600, z.B. von `tailscale cert`)
+      # kann die root-only-Originaldatei (0600, z.B. von certbot)
       # direkt lesen, anders als der Icecast-Service oben braucht es hier
       # also keine Kopie/kein chown. Default /dev/null wie dort: immer ein
       # gültiges Mount-Ziel, liefert aber 0 Byte -> webui.start_server()

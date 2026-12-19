@@ -54,6 +54,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.25.5: Reste von Tailscale entfernt.
 - v1.25.4: keine Stille mehr beim Wechsel auf einen erst teilweise gefüllten Vorpuffer.
 - v1.25.0: elf weitere Sprachen, Arabisch von rechts nach links.
 - v1.24.0: sieben neue Sprachen, Sprachwahl mit Flaggen, Textknöpfe außerhalb von Deutsch.
@@ -98,6 +99,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-19
 
+- v1.25.5: Reste von Tailscale entfernt (alte Adresse, Zertifikats-Skript und -Timer, Statusprüfung).
 - v1.25.4: Senderwechsel auf einen erst teilweise gefüllten Vorpuffer bleibt nicht mehr sekundenlang stumm.
 
 ## 2026-12-12
