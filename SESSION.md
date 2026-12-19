@@ -11549,3 +11549,11 @@ Push nach GitHub und Forgejo.
 
 **Umsetzung:** Seit v1.25.5 liegt kein Shell-Skript mehr in `scripts/`, das
 Muster `scripts/*.sh` lief ins Leere. Aus Workflow und Doku entfernt.
+
+## 2026-12-19 — Changelog mit Leerzeilen
+
+**Auslöser:** Nutzer: die Versionen stünden ohne Absatz untereinander, das sei
+unübersichtlich.
+
+**Umsetzung:** Leerzeile zwischen allen Einträgen in `CHANGELOG.md`, Regel in
+`CLAUDE.md`.

@@ -83,7 +83,8 @@ Details und Abwägung in `android-app/SESSION.md`.
   - **`CHANGELOG.md`** (seit 2026-08-12 bei jedem Commit): verdichtete
     Ein-/Zwei-Zeiler pro nennenswerter Änderung, neueste zuerst, am
     Kopf des passenden Datumsabschnitts eingefügt (neuer Abschnitt bei
-    neuem Kalendertag) — keine Begründungen/Messwerte wie in
+    neuem Kalendertag); zwischen zwei Einträgen steht immer eine
+    Leerzeile — keine Begründungen/Messwerte wie in
     `SESSION.md`, nur die verdichtete Übersicht. Android-Einträge mit
     `**Android:**`-Präfix (siehe Datei-Kopf dort).
 - Commit-Messages: die neueren sind Englisch, ältere Deutsch — am jeweils
