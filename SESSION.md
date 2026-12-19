@@ -11534,3 +11534,11 @@ Statistik-Abschnitt über die API da. Skip steht auf "aus".
 
 **Noch nicht:** Gehört am echten Radio, erster gezählter Weihnachtstitel,
 Lauf des Standortabgleichs in der Nacht, GitHub-Push.
+
+## 2026-12-19 — Changelog-Aufruf und Push auf GitHub
+
+**Auslöser:** Nutzer: "Sieht gut aus. Commit und push auf GitHub", dazu der
+Weihnachts-Satz fürs Changelog.
+
+**Umsetzung:** Satz deutsch und englisch unter die Umfrage in `CHANGELOG.md`,
+Push nach GitHub und Forgejo.

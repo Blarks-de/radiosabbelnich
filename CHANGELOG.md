@@ -44,6 +44,20 @@ Jens from Hamburg
 
 ==========================================================================
 
+Ist noch jemand hier, der Weihnachten nicht leiden kann?
+-----------------------------------------------------
+
+Jetzt haben wir eine Funktion, die Weihnachtslieder überspringen kann,
+ähnlich wie bei den deutschen Liedern.
+
+Is anyone else here who can't stand Christmas?
+-----------------------------------------------------
+
+Now there is a feature that skips Christmas songs, much like the one for
+German songs.
+
+==========================================================================
+
 **Namenshistorie**: das Projekt hieß ursprünglich *RadioZapper*, wurde am
 2026-08-08 zu *KeinSabbelRadio* und am 2026-08-09 zu *RadioSabbelNich*
 umbenannt. Ältere Commit-Nachrichten/Dateinamen (z.B. `radio_switch`,
