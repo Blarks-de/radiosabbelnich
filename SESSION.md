@@ -11458,3 +11458,13 @@ Zurück: die Zeile entfernen, `docker compose up -d icecast`.
 **Nachmessung:** Icecast schickt beim Verbinden jetzt rund 40 KB, Chrome hält
 trotzdem weiter 2,3 s vor. Die Annahme "Browserpuffer = Burst" war falsch.
 Offen: Burst zurücknehmen; Player beim Wechsel ans Pufferende springen lassen.
+
+## 2026-12-19 — v1.25.8: Burst zurück, Vorspulen verworfen
+
+**Auslöser:** Nutzer: Player beim Wechsel vorspulen lassen.
+
+**Versuch in Chrome (ohne Codeänderung):** `currentTime` auf Pufferende minus
+1 s gesetzt. Nach 0,5 s wieder 2,3 s Vorrat ohne Unterbrechung -- bei
+Echtzeit-Stream nur möglich, wenn nichts übersprungen wurde. Verworfen.
+
+**Umsetzung:** `sed` für `burst-size` entfernt (wieder 64 KB).

@@ -2131,11 +2131,11 @@ Beide Dienste bekommen bei Bedarf HTTPS, aber auf grundverschiedene Art:
   Deploy-Hook, der explizit `radiosabbelnich` **und** `icecast` neu
   startet.
 
-**Icecast-Burst 32 KB** (per `sed` im Entrypoint, `icegen` setzt 64 KB): der
-Browser behält den Burst als dauerhaften Rückstand, um ihn hinkt jeder
-Senderwechsel nach. Aber: Chrome (Mac) hielt am 2026-12-19 mit 64 wie mit
-32 KB rund 2,3 s vor -- dort bringt ein kleinerer Burst nichts. Weniger
-Reserve gibt es trotzdem für Clients, die nur den Burst puffern.
+**Browser-Vorrat:** Chrome (Mac) hält am Live-Stream rund 2,3 s vor, um die
+jeder Senderwechsel nachhinkt. Weder ein halbierter Icecast-Burst (32 statt
+64 KB) noch ein Sprung per `currentTime` ans Pufferende änderte daran etwas
+(gemessen am 2026-12-19). Wer darunter will, braucht einen eigenen
+Wiedergabeweg (z.B. MediaSource).
 
 ## Sicherheitsmodell
 

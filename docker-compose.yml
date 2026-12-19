@@ -90,10 +90,6 @@ services:
             <location>$$IC_LOCATION</location>\\
             <admin>$$IC_ADMIN_EMAIL</admin>" icecast.xml
         sed -i "s#<group>icecast2</group>#<group>icecast</group>#" icecast.xml
-        # Vorrat beim Verbinden halbiert (Standard 64 KB, bei 192 kbit/s rund
-        # 2,7 s): der Browser behält ihn als Rückstand, jeder Senderwechsel
-        # ist entsprechend später zu hören. Bei Stottern wieder anheben.
-        sed -i "s#<burst-size>[0-9]*</burst-size>#<burst-size>32768</burst-size>#" icecast.xml
         if [ -s /run/tls-cert.pem ] && [ -s /run/tls-key.pem ]; then
           # Icecast will Cert+Key in EINER Datei (erst Zertifikat, dann
           # privater Schlüssel) -- Kopie statt der read-only gemounteten

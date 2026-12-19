@@ -54,6 +54,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.25.8: Icecast-Burst wieder auf Standard.
 - v1.25.7: Icecast-Burst 32 KB.
 - v1.25.6: schnellerer Wechsel auf gepufferte Sender.
 - v1.25.5: Reste von Tailscale entfernt.
@@ -101,6 +102,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-19
 
+- v1.25.8: Icecast-Burst wieder 64 KB.
 - v1.25.7: Icecast-Burst auf 32 KB halbiert. Gemessen ohne Gewinn in Chrome.
 - v1.25.6: Wechsel auf gepufferte Sender schneller, das erste Fenster geht sofort raus.
 - v1.25.5: Reste von Tailscale entfernt (alte Adresse, Zertifikats-Skript und -Timer, Statusprüfung).
