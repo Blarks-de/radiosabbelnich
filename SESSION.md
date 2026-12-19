@@ -11454,3 +11454,7 @@ Nicht am laufenden System gemessen. Vorlauf der Erkennung eine Sekunde kürzer.
 
 **Umsetzung:** `burst-size` per `sed` im Icecast-Entrypoint auf 32768.
 Zurück: die Zeile entfernen, `docker compose up -d icecast`.
+
+**Nachmessung:** Icecast schickt beim Verbinden jetzt rund 40 KB, Chrome hält
+trotzdem weiter 2,3 s vor. Die Annahme "Browserpuffer = Burst" war falsch.
+Offen: Burst zurücknehmen; Player beim Wechsel ans Pufferende springen lassen.

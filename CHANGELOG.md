@@ -101,7 +101,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-19
 
-- v1.25.7: Icecast-Burst auf 32 KB halbiert, weniger Verzögerung beim Hörer.
+- v1.25.7: Icecast-Burst auf 32 KB halbiert. Gemessen ohne Gewinn in Chrome.
 - v1.25.6: Wechsel auf gepufferte Sender schneller, das erste Fenster geht sofort raus.
 - v1.25.5: Reste von Tailscale entfernt (alte Adresse, Zertifikats-Skript und -Timer, Statusprüfung).
 - v1.25.4: Senderwechsel auf einen erst teilweise gefüllten Vorpuffer bleibt nicht mehr sekundenlang stumm.

@@ -2133,8 +2133,9 @@ Beide Dienste bekommen bei Bedarf HTTPS, aber auf grundverschiedene Art:
 
 **Icecast-Burst 32 KB** (per `sed` im Entrypoint, `icegen` setzt 64 KB): der
 Browser behält den Burst als dauerhaften Rückstand, um ihn hinkt jeder
-Senderwechsel nach. Kleiner heißt früher hörbar, aber weniger Reserve bei
-schwachem Netz und bei kurzen Ausgabelücken beim Umschalten.
+Senderwechsel nach. Aber: Chrome (Mac) hielt am 2026-12-19 mit 64 wie mit
+32 KB rund 2,3 s vor -- dort bringt ein kleinerer Burst nichts. Weniger
+Reserve gibt es trotzdem für Clients, die nur den Burst puffern.
 
 ## Sicherheitsmodell
 
