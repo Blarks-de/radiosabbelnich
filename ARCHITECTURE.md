@@ -229,9 +229,10 @@ flowchart TB
 ```
 
 Wechsel zu einem **vorgewärmten** Kandidaten übernimmt dessen komplette
-Fensterliste auf einen Schlag (`adopt_windows()`) — Drain läuft ab dem
-nächsten Fenster ohne Lücke weiter. Die gehaltene Tiefe ist dabei
-`min(vorhandene Fenster, Zieltiefe)`: ein erst teilweise gefüllter Puffer
+Fensterliste auf einen Schlag (`adopt_windows()`) und gibt das älteste
+Fenster sofort aus (sonst käme es erst ein Lesefenster plus Puffer-Aufräumen
+später) — danach läuft der Drain ohne Lücke weiter. Die gehaltene Tiefe ist
+`min(übrige Fenster, Zieltiefe)`: ein erst teilweise gefüllter Puffer
 wird NICHT aufgefüllt (das wäre Stille, bei einem Fenster fast die volle
 Verzögerung), sondern behält bis zum nächsten Wechsel den kürzeren Vorlauf.
 Kein Bridge-Timing

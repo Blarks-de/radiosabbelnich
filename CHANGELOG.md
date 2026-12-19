@@ -54,6 +54,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 ## Aktueller Stand
 
 **Zuletzt umgesetzt** (siehe Datumsabschnitte unten für Details):
+- v1.25.6: schnellerer Wechsel auf gepufferte Sender.
 - v1.25.5: Reste von Tailscale entfernt.
 - v1.25.4: keine Stille mehr beim Wechsel auf einen erst teilweise gefüllten Vorpuffer.
 - v1.25.0: elf weitere Sprachen, Arabisch von rechts nach links.
@@ -99,6 +100,7 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-19
 
+- v1.25.6: Wechsel auf gepufferte Sender schneller, das erste Fenster geht sofort raus.
 - v1.25.5: Reste von Tailscale entfernt (alte Adresse, Zertifikats-Skript und -Timer, Statusprüfung).
 - v1.25.4: Senderwechsel auf einen erst teilweise gefüllten Vorpuffer bleibt nicht mehr sekundenlang stumm.
 

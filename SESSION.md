@@ -11431,3 +11431,19 @@ Dienst neu gestartet, spielt und puffert. Umschalten nicht live gemessen.
 Tailscale-Zertifikatsskript samt Service/Timer gelöscht (certbot erledigt das),
 Tailscale-Prüfung aus `radiosabbelnich.sh status`, Hinweistexte nennen certbot.
 Alte Protokolle und Verlaufsnotizen bleiben unverändert.
+
+## 2026-12-19 — v1.25.6: erstes Pufferfenster sofort ausgeben
+
+**Auslöser:** Nutzer: Umschalten noch zu langsam.
+
+**Gemessen:** Chrome hält konstant 2,3 s Ton vor (Icecast-Burst 64 KB). Server,
+Hauptloop in Echtzeit mit simulierten Sendern, Klick bis neuer Ton: vorher
+meist 1-3,5 s. Ursache: nach dem Wechsel erst Puffer aufräumen und ein neues
+Fenster lesen, bevor etwas rausgeht.
+
+**Umsetzung:** `adopt_windows()` schreibt das älteste Fenster sofort.
+
+**Verifiziert:** Simulation: im Schnitt rund 1,1 statt 2,6 s; 103 Tests grün.
+Nicht am laufenden System gemessen. Vorlauf der Erkennung eine Sekunde kürzer.
+
+**Offen:** Lesefenster/`promote()`-Join (0-2 s), Browserpuffer (Burst verkleinern).

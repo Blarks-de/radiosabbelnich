@@ -914,6 +914,12 @@ def main():
         Wechsel weniger Vorlauf für die Erkennung."""
         nonlocal playout, playout_primed, playout_depth
         playout = collections.deque(windows)
+        # Das älteste Fenster sofort ausgeben: erst beim nächsten Push käme es
+        # ein ganzes Lesefenster (plus Puffer-Aufräumen) später, obwohl es
+        # schon daliegt. Die Deque bleibt dafür ein Fenster kürzer, deshalb
+        # entsteht kein Vorsprung vor der Echtzeit.
+        _, stereo = playout.popleft()
+        write_audio(stereo)
         playout_depth = min(len(playout), playout_target_windows())
         playout_primed = True
 

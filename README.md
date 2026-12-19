@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.5%20%C2%B7%202026-12-19%2010:04%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.6%20%C2%B7%202026-12-19%2010:17%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -21,6 +21,7 @@
 
 ## Neu
 
+**v1.25.6 (19.12.2026):** Schnellerer Wechsel auf gepufferte Sender: der erste Ton kommt sofort aus dem Puffer.
 **v1.25.5 (19.12.2026):** Reste von Tailscale entfernt, Beispiele nennen jetzt die Netbird-Adresse.
 **v1.25.4 (19.12.2026):** Senderwechsel auf einen erst teilweise gefüllten Vorpuffer bleibt nicht mehr sekundenlang stumm.
 **v1.25.3 (12.12.2026):** [Umfrage](#umfrage): Wer nutzt RadioSabbelNich?
@@ -1748,7 +1749,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.5%20%C2%B7%202026-12-19%2010:04%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.6%20%C2%B7%202026-12-19%2010:17%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1762,6 +1763,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.25.6 (2026-12-19):** Faster switching to buffered stations: the first audio comes straight from the buffer.
 **v1.25.5 (2026-12-19):** Removed Tailscale leftovers, examples now use the Netbird address.
 **v1.25.4 (2026-12-19):** Switching to a partly filled pre-buffer no longer stays silent for seconds.
 **v1.25.3 (2026-12-12):** [Survey](#survey): who is using RadioSabbelNich?

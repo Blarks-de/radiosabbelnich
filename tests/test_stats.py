@@ -336,6 +336,18 @@ class MainLoopTests(unittest.TestCase):
                 longest = max(b - a for a, b in zip(times, times[1:]))
                 self.assertLessEqual(longest, 2, times[:6])
 
+    def test_switch_to_buffered_station_outputs_audio_at_once(self):
+        # Klick im Fenster bis Sekunde 11: dort geht das letzte Fenster des
+        # alten Senders raus UND sofort das erste aus dem Puffer -- nicht erst
+        # nach einem weiteren Lesefenster.
+        def click(state):
+            real_time.sleep(0.2)  # Puffer-Thread erst füllen lassen
+            state.request_switch("b")
+
+        self.run_loop(20, lambda url, at: False, prebuffer=1, script={10: click})
+        self.assertEqual(self.written.count(11.0), 2, self.written[8:14])
+        self.assertLessEqual(max(b - a for a, b in zip(self.written, self.written[1:])), 2)
+
     def test_buffer_click_is_no_zap_and_keeps_the_old_station_buffered(self):
         seen = {}
 
