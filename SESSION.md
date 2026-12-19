@@ -11519,3 +11519,18 @@ geschützte Figur). Tabelle `christmas_log`, Abschnitt auf `/stats`.
 **Verifiziert:** Tests grün, lokale Testseite mit Beispieldaten.
 
 **Noch nicht:** Push, Deploy, echtes Radio.
+
+## 2026-12-19 — Deploy v1.28.0 auf Dockfish
+
+**Auslöser:** Nutzer: "Ja, deployen" (v1.26.0 bis v1.28.0).
+
+**Umsetzung:** Push nach Forgejo (nicht GitHub), Sicherung der vier Datenbanken
+und beider JSON-Dateien nach `~/radiosabbelnich-backup-2026-12-19-v1.28.0` auf
+Dockfish, Image gebaut, Dienst neu gestartet.
+
+**Verifiziert:** 136 Tests im Container grün, `integrity_check` der Sicherungen
+ok, 45 s nach Start kein Fehler im Log, Sender läuft, Knopf und
+Statistik-Abschnitt über die API da. Skip steht auf "aus".
+
+**Noch nicht:** Gehört am echten Radio, erster gezählter Weihnachtstitel,
+Lauf des Standortabgleichs in der Nacht, GitHub-Push.
