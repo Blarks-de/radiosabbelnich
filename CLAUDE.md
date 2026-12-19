@@ -102,6 +102,7 @@ Details und Abwägung in `android-app/SESSION.md`.
   jedem Bump mitgezogen.
   Ebenso der Abschnitt "Neu"/"What's new" direkt über der Einleitung (beide
   Sprachteile): 1-3 Zeilen zu den letzten Änderungen mit Version und Datum.
+  Zwischen zwei Versionseinträgen steht immer eine Leerzeile.
 
 ## Betrieb und Deployment
 

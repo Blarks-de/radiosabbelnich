@@ -11557,3 +11557,10 @@ unübersichtlich.
 
 **Umsetzung:** Leerzeile zwischen allen Einträgen in `CHANGELOG.md`, Regel in
 `CLAUDE.md`.
+
+## 2026-12-19 — Absätze auch im README
+
+**Auslöser:** Nutzer: auch im README, weil man dort zuerst hinschaut.
+
+**Umsetzung:** Leerzeile zwischen den Versionseinträgen unter "Neu" und
+"What's new", Regel in `CLAUDE.md`.

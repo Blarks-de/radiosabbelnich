@@ -22,22 +22,35 @@
 ## Neu
 
 **v1.28.1 (19.12.2026):** Shellcheck-Prüfung auf GitHub läuft wieder.
+
 **v1.28.0 (19.12.2026):** Statistik für Weihnachtslieder und ein grimmiger Tannenbaum auf dem Knopf "Weihnachten!".
+
 **v1.27.0 (19.12.2026):** Weihnachtslieder überspringen (aus, im Zeitraum oder immer), Knopf "Weihnachten!", auf Wunsch Online-Prüfung bei Apple/iTunes.
+
 **v1.26.0 (19.12.2026):** Standortprüfung: nachts werden alle Sender bei radio-browser.info nachgesehen, Abweichungen bei Land/Bundesland erscheinen als Vorschlag.
+
 **v1.25.8 (19.12.2026):** Icecast-Vorrat wieder auf Standard (64 KB), der kleinere brachte in Chrome nichts.
+
 **v1.25.7 (19.12.2026):** Kleinerer Icecast-Vorrat (32 KB): Senderwechsel sind früher zu hören.
+
 **v1.25.6 (19.12.2026):** Schnellerer Wechsel auf gepufferte Sender: der erste Ton kommt sofort aus dem Puffer.
+
 **v1.25.5 (19.12.2026):** Reste von Tailscale entfernt, Beispiele nennen jetzt die Netbird-Adresse.
+
 **v1.25.4 (19.12.2026):** Senderwechsel auf einen erst teilweise gefüllten Vorpuffer bleibt nicht mehr sekundenlang stumm.
+
 **v1.25.3 (12.12.2026):** [Umfrage](#umfrage): Wer nutzt RadioSabbelNich?
+
 **v1.25.2 (12.12.2026):** [Screenshots](screenshot/README.md) der Oberfläche auf einer eigenen Seite.
+
 **v1.25.0 (12.12.2026):** Elf weitere Sprachen (Nederlands, Plattdüütsch,
 Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
 繁體中文), Arabisch mit gespiegelter Oberfläche.
+
 **v1.24.0 (12.12.2026):** Sieben neue Sprachen (Dansk, Français, Español,
 Italiano, Português, Polski, Türkçe), Sprachwahl mit Flaggen, Textknöpfe in
 allen nicht-deutschen Sprachen, "Stumm" direkt unter dem Bedienpanel.
+
 **v1.23.1 (10.12.2026):** Vier gleich große quadratische Neon-Knöpfe, Bedienpanel flacher.
 Seit v1.23.0: Neon-Bilder für Radio/Player und Letzter/Nächster Sender
 (letztere nur auf Deutsch), größere Knöpfe für VLC und Handy.
@@ -1795,22 +1808,35 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 ## What's new
 
 **v1.28.1 (2026-12-19):** The Shellcheck run on GitHub works again.
+
 **v1.28.0 (2026-12-19):** Christmas song statistics and a grumpy fir tree on the "Christmas!" button.
+
 **v1.27.0 (2026-12-19):** Skip Christmas songs (off, during a period or always), a "Christmas!" button, optional online check with Apple/iTunes.
+
 **v1.26.0 (2026-12-19):** Origin check: at night all stations are looked up on radio-browser.info, deviations in country/state show up as suggestions.
+
 **v1.25.8 (2026-12-19):** Icecast burst back to the default (64 KB), the smaller one did not help in Chrome.
+
 **v1.25.7 (2026-12-19):** Smaller Icecast burst (32 KB): station switches are audible sooner.
+
 **v1.25.6 (2026-12-19):** Faster switching to buffered stations: the first audio comes straight from the buffer.
+
 **v1.25.5 (2026-12-19):** Removed Tailscale leftovers, examples now use the Netbird address.
+
 **v1.25.4 (2026-12-19):** Switching to a partly filled pre-buffer no longer stays silent for seconds.
+
 **v1.25.3 (2026-12-12):** [Survey](#survey): who is using RadioSabbelNich?
+
 **v1.25.2 (2026-12-12):** [Screenshots](screenshot/README.md) of the interface on a page of their own.
+
 **v1.25.0 (2026-12-12):** Eleven more languages (Nederlands, Plattdüütsch,
 Čeština, Українська, Schwiizerdütsch, Norsk, Svenska, Suomi, العربية, 简体中文,
 繁體中文), Arabic with a mirrored interface.
+
 **v1.24.0 (2026-12-12):** Seven new languages (Dansk, Français, Español,
 Italiano, Português, Polski, Türkçe), language choice with flags, text buttons
 in every non-German language, "Mute" right below the control panel.
+
 **v1.23.1 (2026-12-10):** Four equally sized square neon buttons, flatter control panel.
 Since v1.23.0: Neon images for Radio/Player and previous/next station
 (the latter in German only), larger VLC and phone buttons.
