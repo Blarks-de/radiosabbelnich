@@ -11468,3 +11468,23 @@ Offen: Burst zurücknehmen; Player beim Wechsel ans Pufferende springen lassen.
 Echtzeit-Stream nur möglich, wenn nichts übersprungen wurde. Verworfen.
 
 **Umsetzung:** `sed` für `burst-size` entfernt (wieder 64 KB).
+
+## 2026-12-19 — Plan Senderquellen (noch nichts gebaut)
+
+Paket 1: Standortprüfung im Nachtlauf (nur Vorschläge). Paket 2: Suche in radio-browser.info auf der Config-Seite (entschieden, kein Sammelimport). Plan: Agenten/RadioSabbelNich-Plan-Senderquellen.md. Wartet auf Freigabe zum Bauen.
+
+## 2026-12-19 — v1.26.0: Standortprüfung (Paket 1)
+
+**Auslöser:** Nutzer: "Ja, Paket 1".
+
+**Umsetzung:** `station_info.py` speichert zusätzlich uuid, Koordinaten,
+lastcheckok, Vorschlag und Abgelehntes (neue Spalten per ALTER TABLE).
+Gespeicherte Herkunft wird nicht mehr still ersetzt. Nachts werden alle
+Sender gedrosselt abgefragt. Config-Seite: Liste der Abweichungen,
+19 Sprachdateien.
+
+**Verifiziert:** 111 Tests grün. Config-Seite lokal mit Testdaten: Vorschlag
+angezeigt, "Übernehmen" leert die Liste.
+
+**Noch nicht:** Push, Deploy, Lauf mit echten Sendern. Vor dem Deploy
+`data/titel/title_log.db` sichern.

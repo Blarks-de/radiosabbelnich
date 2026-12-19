@@ -3802,6 +3802,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   }
   table#stt-lang-table th, table#stt-lang-table td, table#stt-cat-lang-table td,
   table#night-scan-suggestions-table th, table#night-scan-suggestions-table td,
+  table#origin-proposals-table th, table#origin-proposals-table td,
   table#stt-calib-summary-table td {
     text-align: start; padding: .3rem .4rem; border-bottom: 1px solid #8884;
   }
@@ -4322,6 +4323,18 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <tbody id="night-scan-suggestions-tbody"></tbody>
   </table></div>
   <p class="hint empty" id="night-scan-suggestions-empty" data-i18n="cfg_night_scan_no_suggestions">Keine offenen Vorschläge.</p>
+
+  <h3 data-i18n="cfg_origin_heading">Herkunft: Abweichungen (radio-browser.info)</h3>
+  <div class="table-scroll"><table id="origin-proposals-table" hidden>
+    <thead><tr>
+      <th data-i18n="cfg_night_scan_col_station">Sender</th>
+      <th data-i18n="cfg_origin_col_stored">Gespeichert</th>
+      <th data-i18n="cfg_origin_col_found">Gefunden</th>
+      <th></th>
+    </tr></thead>
+    <tbody id="origin-proposals-tbody"></tbody>
+  </table></div>
+  <p class="hint empty" id="origin-proposals-empty" data-i18n="cfg_night_scan_no_suggestions">Keine offenen Vorschläge.</p>
 </section>
 
 <section class="card" id="fingerprint-section">
@@ -5400,6 +5413,51 @@ let lastNightScanSuggestions = {};
 // hier nur für die Fortschrittsanzeige (renderNightScanCoverage()) gebraucht.
 let lastNightScanScannedAt = {};
 let nightScanPolling = null;
+// station_id -> true/false laut radio-browser, Zweitmeinung zum eigenen Ergebnis.
+let lastDirectoryStatus = {};
+
+async function loadOriginProposals() {
+  let data;
+  try {
+    data = await api('/api/config/origin-proposals');
+  } catch (e) {
+    return;
+  }
+  lastDirectoryStatus = data.directory_status;
+  renderNightScanSuggestions();
+  const tbody = document.getElementById('origin-proposals-tbody');
+  tbody.innerHTML = '';
+  document.getElementById('origin-proposals-table').hidden = data.proposals.length === 0;
+  document.getElementById('origin-proposals-empty').hidden = data.proposals.length !== 0;
+  const place = (country, state) =>
+    country ? countryName(country) + (state ? ', ' + state.toUpperCase() : '') : '–';
+  for (const p of data.proposals) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(p.name)}</td>` +
+      `<td>${esc(place(p.old_country, p.old_state))}</td>` +
+      `<td>${esc(place(p.new_country, p.new_state))}</td>`;
+    const actionsTd = document.createElement('td');
+    for (const [action, label] of [['accept', 'cfg_night_scan_confirm_btn'],
+                                   ['dismiss', 'cfg_night_scan_dismiss_btn']]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = t(label);
+      btn.onclick = async () => {
+        try {
+          await api('/api/config/origin-proposals/' + encodeURIComponent(p.id) + '/' + action,
+            {method: 'POST'});
+          loadOriginProposals();
+          if (action === 'accept') loadStations();
+        } catch (e) {
+          showMsg(t('common_error', {msg: e.message}), true);
+        }
+      };
+      actionsTd.appendChild(btn);
+    }
+    tr.appendChild(actionsTd);
+    tbody.appendChild(tr);
+  }
+}
 
 function nightScanResultText(suggestion) {
   if (suggestion.label === 'detected') {
@@ -5463,7 +5521,10 @@ function renderNightScanSuggestions() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>${esc(name)}</td>` +
       `<td>${esc(statusText)}</td>` +
-      `<td class="label-${esc(suggestion.label)}">${esc(nightScanResultText(suggestion))}</td>`;
+      `<td class="label-${esc(suggestion.label)}">${esc(nightScanResultText(suggestion))}` +
+      (suggestion.label === 'unreachable' && id in lastDirectoryStatus
+        ? '<br><small>' + esc(t(lastDirectoryStatus[id] ? 'cfg_origin_rb_online' : 'cfg_origin_rb_offline')) + '</small>'
+        : '') + '</td>';
     const actionsTd = document.createElement('td');
     tr.appendChild(actionsTd);
     tbody.appendChild(tr);
@@ -6457,6 +6518,7 @@ addDialog.addEventListener('close', () => document.body.appendChild(document.get
 
 loadStations();
 loadSettings();
+loadOriginProposals();
 loadResources();
 loadSongRecognitionStats();
 pollCalibration();
@@ -6855,6 +6917,12 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send_json(vosk_download_state.snapshot())
             elif self.path == "/api/config/night-scan/status":
                 self._send_json(night_scan_state.snapshot())
+            elif self.path == "/api/config/origin-proposals":
+                infos = state.station_info
+                self._send_json({
+                    "proposals": infos.proposals(stations_store.load_all()) if infos else [],
+                    "directory_status": infos.directory_status() if infos else {},
+                })
             elif self.path == "/api/library/scan/status":
                 self._send_json(library_scan_state.snapshot())
             elif self.path == "/api/library/duplicates":
@@ -6937,6 +7005,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send_json({"ok": True})
             elif self.path.startswith("/api/config/night-scan/suggestions/"):
                 self._handle_night_scan_suggestion_action()
+            elif self.path.startswith("/api/config/origin-proposals/"):
+                self._handle_origin_proposal_action()
             elif self.path == "/api/library/scan":
                 self._handle_library_scan_start()
             elif self.path == "/api/mode":
@@ -7380,6 +7450,23 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     "ok": False,
                     "error": "Es läuft bereits ein nächtlicher Sender-Scan.",
                 }, status=409)
+                return
+            self._send_json({"ok": True})
+
+        def _handle_origin_proposal_action(self):
+            # Pfadschema: /api/config/origin-proposals/<id>/accept|dismiss
+            parts = self.path[len("/api/config/origin-proposals/"):].split("/")
+            if len(parts) != 2 or parts[1] not in ("accept", "dismiss"):
+                self.send_error(404)
+                return
+            try:
+                if not state.station_info:
+                    raise KeyError(parts[0])
+                state.station_info.resolve_proposal(
+                    urllib.parse.unquote(parts[0]), parts[1] == "accept")
+            except KeyError:
+                self._send_json({"ok": False, "error": "Kein Vorschlag für diesen Sender."},
+                                status=404)
                 return
             self._send_json({"ok": True})
 

@@ -2,6 +2,7 @@
 python3 -m unittest discover -s tests"""
 import os
 import shutil
+import sqlite3
 import struct
 import sys
 import tempfile
@@ -215,6 +216,88 @@ class StoreTests(unittest.TestCase):
         infos.forget("bob")
         self.assertEqual(self.info(infos)["country"], "")
         self.assertEqual(infos.override("bob")["country"], "")
+
+
+class OriginCheckTests(unittest.TestCase):
+    """Standortprüfung: Abweichungen werden vorgeschlagen, nie überschrieben."""
+    setUp = StoreTests.setUp
+    make = StoreTests.make
+    info = StoreTests.info
+    LATER = NOW + 31 * 86400
+
+    def changed(self, **kwargs):
+        infos = self.make(FakeNet([entry()]))
+        infos.update_once(NOW)
+        self.net.entries = [entry(**kwargs)]
+        infos.update_once(self.LATER)
+        return infos
+
+    def test_iso_code_beats_free_text_state(self):
+        hit = entry(state="irgendwo")
+        hit.update(iso_3166_2="DE-SH", geo_lat=54.3, geo_long=10.1, lastcheckok=1)
+        found = station_info.match(BOB["url"], [hit])
+        self.assertEqual((found["state"], found["uuid"], found["lat"], found["lon"], found["checkok"]),
+                         ("sh", "1", 54.3, 10.1, 1))
+
+    def test_deviation_is_proposed_not_applied(self):
+        infos = self.changed(state="Bayern")
+        self.assertEqual(self.info(infos)["state"], "he")
+        self.assertEqual(infos.proposals(self.stations), [
+            {"id": "bob", "name": BOB["name"], "old_country": "DE", "old_state": "he",
+             "new_country": "DE", "new_state": "by"}])
+
+    def test_accept_takes_the_new_value(self):
+        infos = self.changed(country="AT", state="")
+        infos.resolve_proposal("bob", True)
+        self.assertEqual((self.info(infos)["country"], self.info(infos)["state"]), ("AT", ""))
+        self.assertEqual(infos.proposals(self.stations), [])
+
+    def test_rejected_value_is_not_proposed_again(self):
+        infos = self.changed(state="Bayern")
+        infos.resolve_proposal("bob", False)
+        infos.update_once(self.LATER + 31 * 86400)
+        self.assertEqual(infos.proposals(self.stations), [])
+        self.assertEqual(self.info(infos)["state"], "he")
+
+    def test_manual_value_that_differs_is_proposed_and_accept_replaces_it(self):
+        infos = self.make(FakeNet([entry()]))
+        infos.set_override("bob", "DE", "by", "")
+        infos.update_once(NOW)
+        self.assertEqual(infos.proposals(self.stations)[0]["new_state"], "he")
+        infos.resolve_proposal("bob", True)
+        self.assertEqual(self.info(infos)["state"], "he")
+
+    def test_lost_match_keeps_stored_origin(self):
+        infos = self.make(FakeNet([entry()]))
+        infos.update_once(NOW)
+        self.net.entries = []
+        infos.update_once(self.LATER)
+        self.assertEqual(self.info(infos)["country"], "DE")
+        self.assertEqual(infos.proposals(self.stations), [])
+
+    def test_inactive_stations_are_fetched_one_at_a_time_at_night(self):
+        night = [dict(BOB, id="x1"), dict(BOB, id="x2")]
+        infos = self.make(FakeNet([entry()]))
+        self.stations = []
+        infos._get_night_stations = lambda: night
+        self.assertTrue(infos.update_once(NOW))
+        self.assertEqual(self.net.calls.count("stream"), 1)
+        self.assertFalse(infos.update_once(NOW + 10))
+        self.assertEqual(self.net.calls.count("stream"), 2)
+
+    def test_old_database_gets_the_new_columns(self):
+        conn = sqlite3.connect(self.path)
+        conn.execute("CREATE TABLE station_info (station_id TEXT PRIMARY KEY, url TEXT NOT NULL,"
+                     " fetched_at REAL NOT NULL, country TEXT NOT NULL, state TEXT NOT NULL,"
+                     " codec TEXT NOT NULL, bitrate INTEGER NOT NULL, logo TEXT NOT NULL)")
+        conn.execute("INSERT INTO station_info VALUES ('bob', ?, ?, 'DE', 'he', 'MP3', 192, '')",
+                     (BOB["url"], NOW))
+        conn.commit()
+        conn.close()
+        infos = self.make(FakeNet([entry()]))
+        self.assertEqual(self.info(infos)["state"], "he")
+        infos.update_once(self.LATER)
+        self.assertEqual(self.info(infos)["country"], "DE")
 
 
 if __name__ == "__main__":

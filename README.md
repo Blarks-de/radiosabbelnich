@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.8%20%C2%B7%202026-12-19%2010:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.26.0%20%C2%B7%202026-12-19%2011:25%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -21,6 +21,7 @@
 
 ## Neu
 
+**v1.26.0 (19.12.2026):** Standortprüfung: nachts werden alle Sender bei radio-browser.info nachgesehen, Abweichungen bei Land/Bundesland erscheinen als Vorschlag.
 **v1.25.8 (19.12.2026):** Icecast-Vorrat wieder auf Standard (64 KB), der kleinere brachte in Chrome nichts.
 **v1.25.7 (19.12.2026):** Kleinerer Icecast-Vorrat (32 KB): Senderwechsel sind früher zu hören.
 **v1.25.6 (19.12.2026):** Schnellerer Wechsel auf gepufferte Sender: der erste Ton kommt sofort aus dem Puffer.
@@ -1073,6 +1074,13 @@ Erreichbar unter `http://<host>:5000/`:
     und 7 Logos.
   - Land, Bundesland und Logo-Adresse lassen sich pro Sender von Hand
     eintragen. Das hat Vorrang und wird nie überschrieben.
+  - **Standortprüfung:** Im Zeitfenster des Nacht-Scans (nur wenn Nacht-Scan
+    und Sender-Infos an sind) werden auch die deaktivierten Sender
+    nachgesehen, etwa einer alle 10 Sekunden. Weicht Land oder Bundesland vom
+    gespeicherten Wert ab, steht das auf der Config-Seite unter
+    "Spracherkennung → Nacht-Scan" zum Übernehmen oder Verwerfen. Von selbst
+    wird nichts geändert. Bei nicht erreichbaren Sendern zeigt die
+    Ergebnisliste zusätzlich, was radio-browser dazu meldet.
   - Nach außen fragt nur der Server, und nur bei eingeschaltetem Schalter:
     radio-browser.info, die Stream-Adressen und die Logo-Adressen. Der Browser
     lädt alles vom eigenen Server.
@@ -1751,7 +1759,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.25.8%20%C2%B7%202026-12-19%2010:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.26.0%20%C2%B7%202026-12-19%2011:25%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1765,6 +1773,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.26.0 (2026-12-19):** Origin check: at night all stations are looked up on radio-browser.info, deviations in country/state show up as suggestions.
 **v1.25.8 (2026-12-19):** Icecast burst back to the default (64 KB), the smaller one did not help in Chrome.
 **v1.25.7 (2026-12-19):** Smaller Icecast burst (32 KB): station switches are audible sooner.
 **v1.25.6 (2026-12-19):** Faster switching to buffered stations: the first audio comes straight from the buffer.

@@ -64,6 +64,7 @@ import logbook
 import news_break
 import protection
 import settings_store
+import stations_store
 import song_fingerprint
 import station_info
 import stats
@@ -1080,12 +1081,21 @@ def main():
     # Schalter statistics.enabled blendet nur die Anzeige ein.
     station_stats = stats.StationStats(args.title_log_db)
 
+    def night_origin_stations():
+        """Standortprüfung: im Fenster des Nacht-Scans alle Sender."""
+        cfg = settings_store.load()["night_scan"]
+        if not (cfg.get("enabled")
+                and webui.NightScanScheduler._in_window(cfg.get("enabled_hours"))):
+            return []
+        return stations_store.load_all()
+
     # Sender-Infos für die Senderliste (station_info.py): eigener Thread,
     # Netzabrufe nur bei eingeschaltetem Schalter.
     try:
         infos = station_info.StationInfo(
             args.title_log_db, "RadioSabbelNich/" + webui.version_number(),
-            lambda: state.station_info_cfg, lambda: state.active_stations)
+            lambda: state.station_info_cfg, lambda: state.active_stations,
+            get_night_stations=night_origin_stations)
         infos.start()
         state.station_info = infos
     except Exception:  # Zusatzfunktion: darf den Start nie verhindern

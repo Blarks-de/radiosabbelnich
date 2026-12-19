@@ -557,6 +557,15 @@ Kopfzeilen, die auch `now_playing.feed()` liest. Von dort kämen sie aber nur
 für gerade laufende oder vorgepufferte Sender; die kurze eigene Verbindung je
 Sender hält den Audio-Pfad unberührt.
 
+**Standortprüfung, nur Vorschläge**: Ein einmal gespeichertes Land oder
+Bundesland wird von keinem Abruf mehr ersetzt, er füllt nur Lücken. Eine
+Abweichung landet in `station_info.proposal`, eine abgelehnte in `rejected`
+und kommt nicht wieder. Ein leerer Fund ist kein Widerspruch. Das
+Bundesland kommt zuerst aus `iso_3166_2`, erst dann aus dem Freitext. Im
+Fenster des Nacht-Scans holt derselbe Thread zusätzlich je Durchlauf einen
+der übrigen Sender (Pause 10 s), damit radio-browser nicht in Serie befragt
+wird. Koordinaten werden gespeichert, aber noch nicht angezeigt.
+
 **Lieber leer als geraten**: Ein radio-browser-Eintrag zählt nur bei gleichem
 Host und Pfad. Alles hinter `mp3-192`/`aac-64` wird ignoriert, weil dort nur
 eine Kennung des Abspielers folgt; der exakte URL-Vergleich traf 10 von 21
