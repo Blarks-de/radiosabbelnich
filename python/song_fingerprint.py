@@ -704,6 +704,10 @@ class SongFingerprintDB:
             if "is_german_language" not in columns:
                 conn.execute("ALTER TABLE song_fingerprints ADD COLUMN is_german_language INTEGER")
                 log.info("🎵 Song-Fingerprint-DB-Schema migriert: Spalte 'is_german_language' ergänzt.")
+            # "Weihnachtslieder überspringen": NULL = nicht von Hand markiert.
+            if "is_christmas" not in columns:
+                conn.execute("ALTER TABLE song_fingerprints ADD COLUMN is_christmas INTEGER")
+                log.info("🎵 Song-Fingerprint-DB-Schema migriert: Spalte 'is_christmas' ergänzt.")
             # Manuelle Song-Kennzeichnung (siehe README.md/ARCHITECTURE.md,
             # "Manuelle Song-Kennzeichnung"): NULL = unklassifiziert (reine
             # Fingerprint-Wiedererkennung ohne Titel/Interpret-Quelle),
@@ -807,20 +811,22 @@ class SongFingerprintDB:
             c = conn.cursor()
             rows = c.execute(
                 "SELECT id, fingerprint_hash, title, artist, play_count, album, year, "
-                "duration_seconds, is_german_language, source FROM song_fingerprints"
+                "duration_seconds, is_german_language, source, is_christmas FROM song_fingerprints"
             ).fetchall()
 
             best_id, best_score, best_row = None, 0.0, None
-            for row_id, fp_text, title, artist, play_count, album, year, duration_seconds, is_german_language, source in rows:
+            for row_id, fp_text, title, artist, play_count, album, year, duration_seconds, is_german_language, source, is_christmas in rows:
                 candidate = [int(v) for v in fp_text.split(",")] if fp_text else []
                 score = similarity(fingerprint, candidate)
                 if score > best_score:
                     best_id, best_score, best_row = row_id, score, (
-                        title, artist, play_count, album, year, duration_seconds, is_german_language, source)
+                        title, artist, play_count, album, year, duration_seconds, is_german_language, source,
+                        is_christmas)
 
             now = time.strftime("%Y-%m-%d %H:%M:%S")
             if best_id is not None and best_score >= similarity_threshold:
-                title, artist, play_count, album, year, duration_seconds, is_german_language, source = best_row
+                (title, artist, play_count, album, year, duration_seconds, is_german_language, source,
+                 is_christmas) = best_row
                 c.execute(
                     "UPDATE song_fingerprints SET play_count = play_count + 1, last_seen = ?, "
                     "station_id = ? WHERE id = ?",
@@ -838,6 +844,7 @@ class SongFingerprintDB:
                         "album": album, "year": year, "duration_seconds": duration_seconds,
                         "play_count": play_count + 1, "similarity": best_score,
                         "is_german": bool(is_german_language) if is_german_language is not None else None,
+                        "is_christmas": bool(is_christmas) if is_christmas is not None else None,
                         "source": source, "new": False}
 
             c.execute(
@@ -905,6 +912,19 @@ class SongFingerprintDB:
                  fingerprint_hash),
             )
             conn.commit()
+        finally:
+            conn.close()
+
+    def set_christmas(self, song_id: int, flag: bool):
+        """Handmarkierung "Weihnachten". Gibt (Interpret, Titel) der Zeile
+        zurück, None bei unbekannter song_id."""
+        conn = sqlite3.connect(self.db_path)
+        try:
+            with conn:
+                conn.execute("UPDATE song_fingerprints SET is_christmas = ? WHERE id = ?",
+                             (int(flag), song_id))
+                return conn.execute("SELECT artist, title FROM song_fingerprints WHERE id = ?",
+                                    (song_id,)).fetchone()
         finally:
             conn.close()
 
@@ -1100,7 +1120,7 @@ def build_recognition_stats(db_path: str, current_threshold: float) -> dict:
             "FROM song_fingerprints GROUP BY station_id ORDER BY 2 DESC LIMIT 10"
         ).fetchall()
         top_songs = c.execute(
-            "SELECT id, title, artist, play_count, station_id, is_german_language "
+            "SELECT id, title, artist, play_count, station_id, is_german_language, is_christmas "
             "FROM song_fingerprints WHERE title IS NOT NULL ORDER BY play_count DESC LIMIT 10"
         ).fetchall()
 
@@ -1159,8 +1179,9 @@ def build_recognition_stats(db_path: str, current_threshold: float) -> dict:
             ],
             "top_songs": [
                 {"song_id": i, "title": t, "artist": a, "play_count": pc, "station_id": s,
-                 "is_german": bool(g) if g is not None else None}
-                for i, t, a, pc, s, g in top_songs
+                 "is_german": bool(g) if g is not None else None,
+                 "is_christmas": bool(x) if x is not None else None}
+                for i, t, a, pc, s, g, x in top_songs
             ],
             "match_log": {
                 "total": len(match_rows),
@@ -1275,12 +1296,13 @@ class SongRecognizer:
     def _set_current_song(self, song_id: Optional[int], title: Optional[str],
                            artist: Optional[str], album: Optional[str] = None,
                            year: Optional[int] = None, duration_seconds: Optional[int] = None,
-                           is_german: Optional[bool] = None, source: Optional[str] = None):
+                           is_german: Optional[bool] = None, source: Optional[str] = None,
+                           is_christmas: Optional[bool] = None):
         with self._lock:
             self._current_song = (
                 {"song_id": song_id, "title": title, "artist": artist, "album": album,
                  "year": year, "duration_seconds": duration_seconds, "is_german": is_german,
-                 "source": source}
+                 "source": source, "is_christmas": is_christmas}
                 if song_id is not None else None
             )
 
@@ -1371,7 +1393,7 @@ class SongRecognizer:
                     self._set_current_song(match["song_id"], match.get("title"), match.get("artist"),
                                             match.get("album"), match.get("year"),
                                             match.get("duration_seconds"), match.get("is_german"),
-                                            match.get("source"))
+                                            match.get("source"), match.get("is_christmas"))
                 else:
                     result = on_unknown_fingerprint(
                         self.db, snapshot, fp, self.sample_rate, station_id, cloud_lookup_enabled

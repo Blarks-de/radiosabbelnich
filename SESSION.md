@@ -11488,3 +11488,23 @@ angezeigt, "Übernehmen" leert die Liste.
 
 **Noch nicht:** Push, Deploy, Lauf mit echten Sendern. Vor dem Deploy
 `data/titel/title_log.db` sichern.
+
+## 2026-12-19 — Plan Lückenprüfung und Weihnachtslieder (nichts gebaut)
+
+Plan: Agenten/RadioSabbelNich-Plan-Luecken-Weihnachten.md. Wartet auf Reihenfolge und Freigabe.
+
+## 2026-12-19 — v1.27.0: Weihnachtslieder überspringen
+
+**Auslöser:** Nutzer: "Weihnachten"; währenddessen: "Vielleicht macht auch eine
+kurze Internetsuche Sinn".
+
+**Umsetzung:** `christmas.py`, Spalte `is_christmas`, Tabellen `christmas_marks`
+und `christmas_lookup`, Einstellungen `christmas.*`, Knopf, Config-Karte,
+19 Sprachdateien. Online-Prüfung über die iTunes-Suche, Vorgabe aus.
+
+**Verifiziert:** Unit- und Hauptloop-Tests grün. iTunes live: "Stay Another
+Day" und "Underneath the Tree" erkannt, "Radio Ga Ga" nicht. Lokale Testseite:
+Einstellung speichern und laden, Knopf sichtbar.
+
+**Noch nicht:** Push, Deploy, Test am echten Radio. Vor dem Deploy
+`data/fingerprints.db` bzw. die Song-Fingerprint-DB sichern.

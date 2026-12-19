@@ -150,7 +150,7 @@ class MainLoopTests(unittest.TestCase):
     START = 1_800_000_000.0
 
     def run_loop(self, duration, speaking, news=None, silent=None, extra="",
-                 prebuffer=0, script=None, dead_urls=()):
+                 prebuffer=0, script=None, dead_urls=(), songs=None, settings_extra=""):
         """speaking(url, sek)/silent(sek) -> bool, news=(von, bis) in Sekunden.
         script: {sek: f(state)}, läuft im Hauptloop-Thread. Puffer-Threads lassen
         die Uhr stehen; `dead_urls` (veränderbar) liefern ihnen nichts mehr."""
@@ -184,7 +184,9 @@ class MainLoopTests(unittest.TestCase):
             def start(self, url, realtime=False):
                 opened.append(url)
                 self.url = url
-                self.song = now_playing.Song(text="Titel " + url[-1], source="stream")
+                artist, title = (songs or {}).get(url, (None, None))
+                self.song = now_playing.Song(text="Titel " + url[-1], source="stream",
+                                             artist=artist, title=title)
                 self.left = 60 if url.endswith(".mp3") else None  # MP3: 60 s lang
 
             def stop(self):
@@ -240,7 +242,7 @@ class MainLoopTests(unittest.TestCase):
                     + extra + ']')
         with open(settings, "w", encoding="utf-8") as f:
             f.write('{"prebuffer_count": ' + str(prebuffer) + ', "news_break": {"enabled": true, "mp3_folder": "/x",'
-                    ' "require_speech_in_window": false}}')
+                    ' "require_speech_in_window": false}' + settings_extra + '}')
 
         r = radiosabbelnich
 
@@ -254,7 +256,8 @@ class MainLoopTests(unittest.TestCase):
         icecast.return_value.write.side_effect = lambda pcm: written.append(clock[0] - test.START)
 
         argv = ["x", "--icecast-url", "icecast://x@y/z", "--no-fingerprint",
-                "--no-song-recognition", "--title-log-db", db, "--log-file", ""]
+                "--no-song-recognition", "--title-log-db", db, "--log-file", "",
+                "--song-recognition-db", os.path.join(tmp.name, "songs.db")]
         with mock.patch.object(sys, "argv", argv), \
                 mock.patch.object(r.webui, "SwitcherState", State), \
                 mock.patch.object(r.webui.stations_store, "STATIONS_FILE", stations), \
@@ -275,6 +278,34 @@ class MainLoopTests(unittest.TestCase):
         return {row[0]: row[1:] for row in conn.execute(
             "SELECT station_id, SUM(seconds), SUM(speech_seconds), SUM(zaps_speech),"
             " SUM(probes), SUM(probes_speech) FROM station_stats GROUP BY station_id")}
+
+    XMAS_ON = ', "christmas": {"mode": "always"}'
+    XMAS = ("Wham!", "Last Christmas")
+
+    def test_christmas_song_is_skipped_only_when_switched_on(self):
+        songs = {"http://a": self.XMAS, "http://b": ("Queen", "Radio Ga Ga")}
+        self.run_loop(20, lambda url, sec: False, songs=songs)
+        self.assertEqual(self.opened, ["http://a"])
+        self.run_loop(20, lambda url, sec: False, songs=songs, settings_extra=self.XMAS_ON)
+        self.assertEqual(self.opened, ["http://a", "http://b"])
+
+    def test_christmas_everywhere_stops_after_five_skips(self):
+        songs = {"http://a": self.XMAS, "http://b": self.XMAS}
+        self.run_loop(60, lambda url, sec: False, songs=songs, settings_extra=self.XMAS_ON)
+        self.assertEqual(len(self.opened), 1 + 5)
+
+    def test_christmas_button_remembers_the_title_and_switches(self):
+        songs = {"http://a": ("Chris Rea", "Josephine"), "http://b": ("Queen", "Radio Ga Ga")}
+        marked = []
+
+        def press(state):
+            state.request_christmas_mark()
+
+        def look(state):
+            marked.append(state.christmas_marks.get("Chris Rea", "Josephine"))
+
+        self.run_loop(20, lambda url, sec: False, songs=songs, script={5: press, 10: look})
+        self.assertEqual((marked, self.opened), ([True], ["http://a", "http://b"]))
 
     def test_zap_is_charged_to_the_talking_station(self):
         rows = self.run_loop(100, lambda url, at: url == "http://a")

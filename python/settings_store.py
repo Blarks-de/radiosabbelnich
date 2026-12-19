@@ -23,6 +23,8 @@ import json
 import logging
 import os
 import threading
+
+import christmas
 import time
 
 import i18n
@@ -210,6 +212,15 @@ DEFAULTS = {
         "red_min": 8.0,
         "min_hours": 2.0,
     },
+    # "Weihnachtslieder überspringen" (christmas.py): mode off/always/period,
+    # start/end als "MM-TT", der Zeitraum darf über den Jahreswechsel gehen.
+    # online_check: unbekannte Titel bei der iTunes-Suche nachfragen.
+    "christmas": {
+        "mode": "off",
+        "start": "11-01",
+        "end": "01-31",
+        "online_check": False,
+    },
     "update_check": {
         "enabled": True,
         "last_checked_at": None,          # Unix-Timestamp, None = noch nie geprüft
@@ -322,6 +333,7 @@ def _defaults_copy() -> dict:
             "title_log": dict(DEFAULTS["title_log"]),
             "statistics": dict(DEFAULTS["statistics"]),
             "station_info": dict(DEFAULTS["station_info"]),
+            "christmas": dict(DEFAULTS["christmas"]),
             "update_check": dict(DEFAULTS["update_check"]),
             "night_scan": copy.deepcopy(DEFAULTS["night_scan"])}
 
@@ -410,6 +422,10 @@ def _read_raw() -> dict:
             merged["statistics"].update(
                 {kk: vv for kk, vv in v.items() if kk in DEFAULTS["statistics"]}
             )
+        elif k == "christmas" and isinstance(v, dict):
+            merged["christmas"].update(
+                {kk: vv for kk, vv in v.items() if kk in DEFAULTS["christmas"]}
+            )
         elif k == "station_info" and isinstance(v, dict):
             merged["station_info"].update(
                 {kk: vv for kk, vv in v.items() if kk in DEFAULTS["station_info"]}
@@ -471,6 +487,8 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            artist_protection_max_minutes=None,
            title_log_enabled=None, title_log_retention_days=None,
            statistics_enabled=None,
+           christmas_mode=None, christmas_start=None, christmas_end=None,
+           christmas_online_check=None,
            station_info_enabled=None, station_info_green_max=None,
            station_info_red_min=None, station_info_min_hours=None,
            night_scan_enabled=None, night_scan_enabled_hours=UNSET,
@@ -741,6 +759,17 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
 
         if statistics_enabled is not None:
             data["statistics"]["enabled"] = bool(statistics_enabled)
+
+        xm = data["christmas"]
+        if christmas_mode is not None:
+            if christmas_mode not in ("off", "always", "period"):
+                raise ValueError("christmas_mode muss off, always oder period sein.")
+            xm["mode"] = christmas_mode
+        for key, value in (("start", christmas_start), ("end", christmas_end)):
+            if value is not None:
+                xm[key] = christmas.parse_day(str(value))
+        if christmas_online_check is not None:
+            xm["online_check"] = bool(christmas_online_check)
 
         si = data["station_info"]
         if station_info_enabled is not None:

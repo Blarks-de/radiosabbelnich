@@ -588,6 +588,23 @@ DNS-Rebinding zwischen Prüfung und Abruf.
 **Ampel ohne zweite Rechnung**: `stats.chatter()` nutzt dieselbe Funktion wie
 das Ranking, nur mit eigener Mindestzeit (30 Tage, 5 min zwischengespeichert).
 
+## Weihnachtslieder (christmas.py)
+
+Reihenfolge der Entscheidung: Handmarkierung (`christmas_marks` nach Interpret
+und Titel, bzw. `song_fingerprints.is_christmas`), dann Stichwörter, dann die
+gemerkte Antwort der iTunes-Suche (`christmas_lookup`).
+
+**Stream-Titel vor Erkennung**: Die Liederkennung hinkt nach und kann noch den
+vorigen Song melden. Nennt der Stream "Interpret - Titel", zählt nur der.
+
+**Genre-Anteil statt erster Treffer**: Bei der iTunes-Suche müssen mindestens
+zwei und ein Viertel der Treffer mit gleichem Titel unter "Holiday" oder
+"Christmas" laufen. Gemessen am 2026-12-19: Weihnachtstitel 40 bis 60 %, sechs
+andere Songs 0 %. Höchstens eine Anfrage je 4 s, im eigenen Thread.
+
+**Bremse**: 5 Skips in 10 Minuten halten den Skip 10 Minuten an, weil im
+Advent sonst jeder Sender gleich wieder verlassen würde.
+
 ## Song-Erkennung (song_fingerprint.py)
 
 Phase 1: erkennt WIEDERHOLTE Musikstücke per lokalem Chromaprint-

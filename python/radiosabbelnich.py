@@ -61,6 +61,7 @@ import logging_setup
 import music_library
 import music_scan
 import logbook
+import christmas
 import news_break
 import protection
 import settings_store
@@ -1029,6 +1030,16 @@ def main():
         else:
             log.info("🛡 Schutzliste: inaktiv%s", "" if not cfg["enabled"] else " (Liste leer)")
 
+    def christmas_song():
+        """(erkannter Song, (Interpret, Titel) aus dem Stream) für jetzt."""
+        recognized = None
+        if song_recognizer and (not listener_gate or listener_gate.has_listeners()):
+            recognized = song_recognizer.get_current_song()
+        song = source.song if source.reads_titles else icy_watcher.song(current["id"])
+        stream = ((song.artist, song.title) if song and song.artist and song.title
+                  and song.is_running(time.time()) else None)
+        return recognized, stream
+
     def protected_artist():
         """(Eintrag, Song), falls jetzt nicht automatisch gezappt werden darf.
         Während der Nachrichten-Pause nie -- die ist kein Zappen."""
@@ -1088,6 +1099,17 @@ def main():
                 and webui.NightScanScheduler._in_window(cfg.get("enabled_hours"))):
             return []
         return stations_store.load_all()
+
+    # "Weihnachtslieder überspringen" (christmas.py). Die Markierungen liegen
+    # neben den Song-Fingerprints und brauchen die Erkennung nicht.
+    christmas_marks = christmas_online = None
+    christmas_brake = christmas.Brake()
+    try:
+        christmas_marks = christmas.Marks(args.song_recognition_db)
+        christmas_online = christmas.OnlineCheck(christmas_marks)
+        state.christmas_marks = christmas_marks
+    except Exception:  # Zusatzfunktion: darf den Start nie verhindern
+        log.warning("🎄 Weihnachts-Markierungen nicht verfügbar.", exc_info=True)
 
     # Sender-Infos für die Senderliste (station_info.py): eigener Thread,
     # Netzabrufe nur bei eingeschaltetem Schalter.
@@ -1838,6 +1860,26 @@ def main():
                 do_switch("Nutzer meldete Gesabbel (ZAPPEN!-Knopf)", "manual", count)
                 continue
 
+            if state.pop_christmas_mark_request() and christmas_marks:
+                recognized, stream = christmas_song()
+                song_id = christmas.usable_id(recognized, stream)
+                names = stream
+                if song_id is not None:
+                    row = song_recognizer.db.set_christmas(song_id, True)
+                    names = names or row
+                if names:
+                    christmas_marks.set(names[0], names[1], True)
+                if names or song_id is not None:
+                    log.info("🎄 Als Weihnachtslied gemerkt: %s",
+                             " - ".join(p or "?" for p in names) if names else f"Song #{song_id}")
+                    count = stats_counting()
+                    note_news_break_interrupted()
+                    speech_streak = 0
+                    speech_buffer = []
+                    fp_checked_this_run = False
+                    do_switch("Weihnachtslied gemeldet", None, count)
+                    continue
+
             if state.pop_news_break_skip_request():
                 # Eigener Skip-Knopf NUR für eine laufende Nachrichten-
                 # Pause (Nutzer-Wunsch, siehe SESSION.md): ANDERS als
@@ -2227,6 +2269,20 @@ def main():
                             # protect_logged wird in jedem Musikfenster geleert,
                             # deshalb hier nur auf DEBUG.
                             log.debug("🛡 Nicht gezappt (Deutsch-Skip): '%s' (%s).", hit[0], hit[1].text)
+
+                # "Weihnachtslieder überspringen": der Titel aus dem Stream
+                # greift sofort, auch ohne Liederkennung. Schutzliste zuerst.
+                if christmas_marks:
+                    recognized, stream = christmas_song()
+                    state.christmas_markable = bool(
+                        stream or christmas.usable_id(recognized, stream) is not None)
+                    xmas_cfg = state.christmas_cfg
+                    if (christmas.active(xmas_cfg) and christmas.is_christmas(
+                            recognized, stream, christmas_marks,
+                            christmas_online if xmas_cfg["online_check"] else None)
+                            and not protected_artist() and christmas_brake.allow(time.time())):
+                        do_switch("Weihnachtslied übersprungen", None)
+                        continue
 
             # "and not speech_gate_active": gleicher Grund wie beim
             # Fingerprint-Check oben -- während des engen Sprache-Gate-

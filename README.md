@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.26.0%20%C2%B7%202026-12-19%2011:25%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.27.0%20%C2%B7%202026-12-19%2011:58%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -21,6 +21,7 @@
 
 ## Neu
 
+**v1.27.0 (19.12.2026):** Weihnachtslieder überspringen (aus, im Zeitraum oder immer), Knopf "Weihnachten!", auf Wunsch Online-Prüfung bei Apple/iTunes.
 **v1.26.0 (19.12.2026):** Standortprüfung: nachts werden alle Sender bei radio-browser.info nachgesehen, Abweichungen bei Land/Bundesland erscheinen als Vorschlag.
 **v1.25.8 (19.12.2026):** Icecast-Vorrat wieder auf Standard (64 KB), der kleinere brachte in Chrome nichts.
 **v1.25.7 (19.12.2026):** Kleinerer Icecast-Vorrat (32 KB): Senderwechsel sind früher zu hören.
@@ -1084,6 +1085,19 @@ Erreichbar unter `http://<host>:5000/`:
   - Nach außen fragt nur der Server, und nur bei eingeschaltetem Schalter:
     radio-browser.info, die Stream-Adressen und die Logo-Adressen. Der Browser
     lädt alles vom eigenen Server.
+- **Weihnachtslieder überspringen** — auf der Config-Seite unter
+  "Spracherkennung": aus (Vorgabe), nur im Zeitraum (Vorgabe 01.11. bis
+  31.01.) oder immer.
+  - Erkannt wird am Titel aus dem Stream (Stichwörter und eine kurze
+    Titelliste) und am Song der Liederkennung. Auf Wunsch (Haken, Vorgabe aus)
+    wird jeder unbekannte Titel einmal bei der iTunes-Suche nachgefragt und
+    die Antwort gemerkt; dann gehen Interpret und Titel an Apple.
+  - Der Knopf "Weihnachten!" auf der Player-Seite merkt den laufenden Titel und
+    schaltet weiter. In der Songliste lässt sich ein Song auch als
+    "kein Weihnachtslied" markieren; Handmarkierungen gewinnen immer.
+  - Geschützte Interpreten werden nicht übersprungen. Nach 5 Skips innerhalb
+    von 10 Minuten ist 10 Minuten Pause, damit das Radio im Advent nicht im
+    Kreis zappt.
 - **Titel-Logbuch** — merkt sich auf Wunsch (Config-Seite, Standard: aus),
   welche Songs auf dem gerade gehörten Sender liefen: Zeit, Sender,
   Interpret, Titel, unveränderter Radiotext und Quelle in
@@ -1300,6 +1314,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/logbook.py` | Titel-Logbuch (SQLite): einmal pro Ausstrahlung, Aufbewahrung |
 | `python/stats.py` | Statistik: Zähler je Stunde und Sender, Auswertung für `/api/stats` |
 | `python/stats_page.py` | HTML der Statistik-Seite (Diagramme ohne Bibliothek) |
+| `python/christmas.py` | Weihnachtslieder: Erkennung, Markierungen, Zeitraum, Bremse, iTunes-Nachfrage |
 | `python/station_info.py` | Sender-Infos: radio-browser.info, Codec/Bitrate, Logos, Handwerte, Ampel |
 | `web/flags/` | Lokale Flaggen: Länder (flag-icons) und 16 Bundesländer (Wikimedia Commons), Lizenzen liegen dabei |
 | `scripts/backup_titel_log.py` | Sichert das Titel-Logbuch (geprüft, gepackt, 30 Tages-/12 Monatsstände) |
@@ -1759,7 +1774,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.26.0%20%C2%B7%202026-12-19%2011:25%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.27.0%20%C2%B7%202026-12-19%2011:58%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1773,6 +1788,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 
 ## What's new
 
+**v1.27.0 (2026-12-19):** Skip Christmas songs (off, during a period or always), a "Christmas!" button, optional online check with Apple/iTunes.
 **v1.26.0 (2026-12-19):** Origin check: at night all stations are looked up on radio-browser.info, deviations in country/state show up as suggestions.
 **v1.25.8 (2026-12-19):** Icecast burst back to the default (64 KB), the smaller one did not help in Chrome.
 **v1.25.7 (2026-12-19):** Smaller Icecast burst (32 KB): station switches are audible sooner.

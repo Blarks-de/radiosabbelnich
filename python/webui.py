@@ -249,6 +249,10 @@ class SwitcherState:
         self._statistics_cfg = dict(settings_store.DEFAULTS["statistics"])
         self._station_info_cfg = dict(settings_store.DEFAULTS["station_info"])
         self.station_info = None  # station_info.StationInfo, vom Hauptloop gesetzt
+        self._christmas_cfg = dict(settings_store.DEFAULTS["christmas"])
+        self.christmas_marks = None  # christmas.Marks, vom Hauptloop gesetzt
+        self.christmas_markable = False  # läuft gerade ein benennbarer Titel?
+        self._christmas_requested = False
         self._stt_status = {"engine": None, "available": False, "error": None}
         self._stt_language_status = {}  # lang -> Fehlertext|None, siehe set_stt_language_status()
         self._calibration = None  # {"language", "stage", "speech_samples", "music_samples"} oder None
@@ -298,6 +302,7 @@ class SwitcherState:
             self._title_log_cfg = settings["title_log"]
             self._statistics_cfg = settings["statistics"]
             self._station_info_cfg = settings["station_info"]
+            self._christmas_cfg = settings["christmas"]
             # Nur der Startwert -- danach ist der Hauptloop über set_mode()
             # (NACH dem echten Übergang) die alleinige Quelle für _mode zur
             # Laufzeit. reload() läuft ohnehin nur im radio-Zweig
@@ -365,6 +370,21 @@ class SwitcherState:
     def statistics_cfg(self) -> dict:
         with self._lock:
             return dict(self._statistics_cfg)
+
+    @property
+    def christmas_cfg(self) -> dict:
+        with self._lock:
+            return dict(self._christmas_cfg)
+
+    def request_christmas_mark(self):
+        """"Weihnachten!"-Knopf: der Hauptloop merkt den Titel und zappt weg."""
+        with self._lock:
+            self._christmas_requested = True
+
+    def pop_christmas_mark_request(self) -> bool:
+        with self._lock:
+            flag, self._christmas_requested = self._christmas_requested, False
+            return flag
 
     @property
     def station_info_cfg(self) -> dict:
@@ -1654,6 +1674,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "current_name": current["name"] if current else None,
         "now_playing": now_playing,  # erkannter Song, im Radio-Modus nur vom Sender
         "now_playing_tags": now_playing_tags,
+        "christmas_markable": state.christmas_markable,
         "radio_box": radio_box,
         "radio_text": radio_text,
         "release_info": release_info,
@@ -2091,6 +2112,7 @@ _PAGE_HTML = """<!doctype html>
 <div class="action-buttons">
   <button id="btn-zapping-error" title="Letzten fälschlich erkannten Werbe-Clip aus der Datenbank löschen" data-i18n="idx_zapping_error_btn" data-i18n-title="idx_zapping_error_title">🛑 Zapping-Fehler</button>
   <button id="btn-gesabbel" title="Sofort weiterschalten, weil hier gerade geredet wird" data-i18n="idx_gesabbel_btn" data-i18n-title="idx_gesabbel_title">⚡ ZAPPEN!</button>
+  <button id="btn-xmas" title="Laufenden Titel als Weihnachtslied merken und weiterschalten" data-i18n="idx_xmas_btn" data-i18n-title="idx_xmas_title" disabled>🎄 Weihnachten!</button>
   <button id="btn-mark-german" title="Aktuell erkannten Song als deutschsprachig markieren (zum künftigen Ausblenden)" data-i18n="idx_mark_german_btn" data-i18n-title="idx_mark_german_title" hidden>🇩🇪 Deutsch!</button>
   <button id="btn-manual-edit" title="Titel/Interpret/Jahr des aktuellen Songs manuell eintragen oder korrigieren" data-i18n="idx_manual_edit_btn" data-i18n-title="idx_manual_edit_title" hidden>✏️ Manuell benennen</button>
   <button id="btn-news-break-skip" title="Andere MP3 während der Nachrichten-Pause (Pause bleibt aktiv)" data-i18n="idx_news_break_skip_btn" data-i18n-title="idx_news_break_skip_title" disabled>⏭ Andere Pause-MP3</button>
@@ -2359,6 +2381,8 @@ function applyStatus(data) {
   // hören, lange bevor/ohne dass AcoustID den Song je identifiziert). Einmal
   // markiert: disabled statt komplett zu verschwinden, damit sichtbar
   // bleibt, dass die Markierung angekommen ist.
+  document.getElementById('btn-xmas').disabled = !lastStatus || !lastStatus.christmas_markable;
+
   const markGermanBtn = document.getElementById('btn-mark-german');
   if (npTags && npTags.song_id != null) {
     markGermanBtn.hidden = false;
@@ -2914,6 +2938,17 @@ document.getElementById('btn-zapping-error').addEventListener('click', async () 
     } else {
       setActionMsg('– ' + data.error);
     }
+  } catch (e) {
+    setActionMsg(t('common_error', {msg: e.message}));
+  }
+});
+
+document.getElementById('btn-xmas').addEventListener('click', async () => {
+  try {
+    await fetch('/api/song/mark-christmas', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    setActionMsg(t('idx_xmas_saved'));
+    setTimeout(refresh, 800);
   } catch (e) {
     setActionMsg(t('common_error', {msg: e.message}));
   }
@@ -4080,6 +4115,34 @@ _CONFIG_PAGE_HTML = """<!doctype html>
       <input type="number" id="song-auto-language-confidence" min="0" max="1" step="0.05">
     </label>
     </div>
+    <button type="submit" data-i18n="common_save">Speichern</button>
+  </form>
+</section>
+
+<section class="card" id="christmas-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_xmas_heading">🎄 Weihnachtslieder überspringen</h2>
+  </div>
+  <form id="christmas-form">
+    <label><span data-i18n="cfg_xmas_mode">Überspringen</span>
+      <select id="xmas-mode">
+        <option value="off" data-i18n="cfg_xmas_mode_off">aus</option>
+        <option value="period" data-i18n="cfg_xmas_mode_period">nur im Zeitraum</option>
+        <option value="always" data-i18n="cfg_xmas_mode_always">immer</option>
+      </select>
+    </label>
+    <div class="grid2">
+      <label><span data-i18n="cfg_xmas_start">Von (Tag.Monat.)</span>
+        <input type="text" id="xmas-start" placeholder="01.11.">
+      </label>
+      <label><span data-i18n="cfg_xmas_end">Bis (Tag.Monat.)</span>
+        <input type="text" id="xmas-end" placeholder="31.01.">
+      </label>
+    </div>
+    <label class="checkbox">
+      <input type="checkbox" id="xmas-online">
+      <span data-i18n="cfg_xmas_online">Unbekannte Titel online prüfen (Interpret und Titel gehen an Apple/iTunes)</span>
+    </label>
     <button type="submit" data-i18n="common_save">Speichern</button>
   </form>
 </section>
@@ -5691,6 +5754,12 @@ async function loadSettings() {
 
     const songRecognition = settings.song_recognition || {};
     document.getElementById('song-skip-german-enabled').checked = !!songRecognition.skip_german_enabled;
+    const xmas = settings.christmas || {};
+    const dayMonth = v => v ? v.slice(3) + '.' + v.slice(0, 2) + '.' : '';
+    document.getElementById('xmas-mode').value = xmas.mode || 'off';
+    document.getElementById('xmas-start').value = dayMonth(xmas.start);
+    document.getElementById('xmas-end').value = dayMonth(xmas.end);
+    document.getElementById('xmas-online').checked = !!xmas.online_check;
     document.getElementById('song-auto-language-enabled').checked = !!songRecognition.auto_language_detect_enabled;
     document.getElementById('song-auto-language-model').value = songRecognition.auto_language_whisper_model_size || 'small';
     document.getElementById('song-auto-language-confidence').value =
@@ -5876,6 +5945,25 @@ document.getElementById('protect-form').addEventListener('submit', async (ev) =>
       }),
     });
     showMsg(t('cfg_protect_saved'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+});
+
+document.getElementById('christmas-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await api('/api/config/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        christmas_mode: document.getElementById('xmas-mode').value,
+        christmas_start: document.getElementById('xmas-start').value,
+        christmas_end: document.getElementById('xmas-end').value,
+        christmas_online_check: document.getElementById('xmas-online').checked,
+      }),
+    });
+    showMsg(t('cfg_xmas_saved'), false);
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -6292,6 +6380,24 @@ function renderSongsTable(tableEl, rows) {
     unmarkBtn.addEventListener('click', () => markSongGerman(row.song_id, false));
     langTd.appendChild(document.createTextNode(' '));
     langTd.appendChild(unmarkBtn);
+
+    const xmasBtn = document.createElement('button');
+    xmasBtn.type = 'button';
+    xmasBtn.textContent = t(row.is_christmas ? 'cfg_xmas_unmark_btn' : 'cfg_xmas_mark_btn');
+    xmasBtn.addEventListener('click', async () => {
+      try {
+        await api('/api/song/mark-christmas', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({song_id: row.song_id, is_christmas: !row.is_christmas}),
+        });
+        loadSongRecognitionStats();
+      } catch (e) {
+        showMsg(t('common_error', {msg: e.message}), true);
+      }
+    });
+    langTd.appendChild(document.createTextNode(' '));
+    langTd.appendChild(xmasBtn);
 
     tr.appendChild(langTd);
     tableEl.appendChild(tr);
@@ -6962,6 +7068,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._handle_switch_relative(-1)
             elif self.path == "/api/skip":
                 self._handle_skip()
+            elif self.path == "/api/song/mark-christmas":
+                self._handle_mark_christmas()
             elif self.path == "/api/song/mark-german":
                 self._handle_mark_german()
             elif self.path == "/api/song/manual-edit":
@@ -7090,6 +7198,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     title_log_enabled=payload.get("title_log_enabled"),
                     title_log_retention_days=payload.get("title_log_retention_days"),
                     statistics_enabled=payload.get("statistics_enabled"),
+                    christmas_mode=payload.get("christmas_mode"),
+                    christmas_start=payload.get("christmas_start"),
+                    christmas_end=payload.get("christmas_end"),
+                    christmas_online_check=payload.get("christmas_online_check"),
                     station_info_enabled=payload.get("station_info_enabled"),
                     station_info_green_max=payload.get("station_info_green_max"),
                     station_info_red_min=payload.get("station_info_red_min"),
@@ -7332,6 +7444,29 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send_json({"ok": False, "error": f"Datenbankfehler: {e}"}, status=500)
                 return
             self._send_json({"ok": True, "cleared": cleared})
+
+        def _handle_mark_christmas(self):
+            # Ohne song_id: Knopf auf der Player-Seite (laufender Titel).
+            # Mit song_id: Liste auf der Config-Seite, auch als "nein".
+            payload = self._read_json_body()
+            song_id, flag = payload.get("song_id"), payload.get("is_christmas")
+            if song_id is None:
+                state.request_christmas_mark()
+                self._send_json({"ok": True})
+                return
+            recognizer = getattr(state, "song_recognizer", None)
+            if (not recognizer or not isinstance(song_id, int) or isinstance(song_id, bool)
+                    or not isinstance(flag, bool)):
+                self._send_json({"ok": False, "error": "song_id (int) und is_christmas (bool) "
+                                                       "erforderlich."}, status=400)
+                return
+            names = recognizer.db.set_christmas(song_id, flag)
+            if names is None:
+                self._send_json({"ok": False, "error": "Unbekannte song_id."}, status=404)
+                return
+            if state.christmas_marks:
+                state.christmas_marks.set(names[0], names[1], flag)
+            self._send_json({"ok": True})
 
         def _handle_mark_german(self):
             # "Deutsch!"-Button auf der Player-Seite UND die Korrektur-
