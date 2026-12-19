@@ -11447,3 +11447,10 @@ Fenster lesen, bevor etwas rausgeht.
 Nicht am laufenden System gemessen. Vorlauf der Erkennung eine Sekunde kürzer.
 
 **Offen:** Lesefenster/`promote()`-Join (0-2 s), Browserpuffer (Burst verkleinern).
+
+## 2026-12-19 — v1.25.7: Icecast-Burst 32 KB
+
+**Auslöser:** Nutzer: Umschalten noch zu langsam, Vorrat halbieren.
+
+**Umsetzung:** `burst-size` per `sed` im Icecast-Entrypoint auf 32768.
+Zurück: die Zeile entfernen, `docker compose up -d icecast`.

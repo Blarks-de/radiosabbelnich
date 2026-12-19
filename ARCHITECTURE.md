@@ -2131,6 +2131,11 @@ Beide Dienste bekommen bei Bedarf HTTPS, aber auf grundverschiedene Art:
   Deploy-Hook, der explizit `radiosabbelnich` **und** `icecast` neu
   startet.
 
+**Icecast-Burst 32 KB** (per `sed` im Entrypoint, `icegen` setzt 64 KB): der
+Browser behält den Burst als dauerhaften Rückstand, um ihn hinkt jeder
+Senderwechsel nach. Kleiner heißt früher hörbar, aber weniger Reserve bei
+schwachem Netz und bei kurzen Ausgabelücken beim Umschalten.
+
 ## Sicherheitsmodell
 
 Web-Interface und Config-Seite haben keinerlei Authentifizierung. Die
