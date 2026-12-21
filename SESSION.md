@@ -11564,3 +11564,28 @@ unübersichtlich.
 
 **Umsetzung:** Leerzeile zwischen den Versionseinträgen unter "Neu" und
 "What's new", Regel in `CLAUDE.md`.
+
+## 2026-12-21 — v1.28.2: update erkennt veralteten Container
+
+**Auslöser:** Nutzer: Web-Interface zeigt v1.28.0, im Repo steht v1.28.1, und
+`./radiosabbelnich.sh update` hilft nicht.
+
+**Ursache:** v1.28.1 wurde direkt in diesem Checkout committet und gepusht, das
+Image aber nicht neu gebaut (Container seit 19.12. mit v1.28.0). `update`
+verglich nur `HEAD` mit `FETCH_HEAD`, fand nichts Neues und meldete "Bereits
+aktuell", ohne zu bauen.
+
+**Umsetzung:** Ist Git aktuell, liest `update` jetzt `/app/VERSION` aus dem
+laufenden Container. Weicht sie von der lokalen `VERSION` ab oder ist der
+Container nicht erreichbar, folgt Rebuild/Neustart wie bei `start` samt
+Erreichbarkeitscheck. Dieser Check steckt jetzt in `wait_for_webui()`, damit
+beide Wege ihn nutzen.
+
+**Verifiziert:** `bash -n` und Shellcheck (`-S warning`, per Docker-Image, auf
+dem Host nicht installiert) sauber. Echter Lauf: erster `update` mit dem neuen
+Code baute neu, Container meldet danach `v1.28.2 build 2026-12-21 17:15 Uhr`,
+Web-Interface antwortete. Zweiter Lauf: "Bereits aktuell", kein Rebuild. Kein
+Fehler im Log der ersten zwei Minuten. Unit-Tests auf dem Host: 136 gelaufen,
+14 Fehler in `test_stats.MainLoopTests` (`radiosabbelnich`-Modul lässt sich auf
+dem Host ohne die Container-Pakete nicht laden), identisch ohne diese Änderung,
+also nicht von ihr verursacht; Python-Code ist unverändert.

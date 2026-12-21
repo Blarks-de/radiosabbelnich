@@ -631,7 +631,25 @@ cmd_update() {
     remote_ver=$(git show "FETCH_HEAD:VERSION" 2>/dev/null || echo "unbekannt")
 
     if [ -z "$(git rev-list HEAD..FETCH_HEAD)" ]; then
-        echo -e "${GREEN}✅ Bereits aktuell: $local_ver${NC}"
+        # Git aktuell heißt nicht, dass der laufende Container es auch ist:
+        # wer direkt in diesem Checkout committet (oder von Hand pullt, ohne
+        # neu zu bauen), hat den neuen Stand im Repo, aber das alte Image
+        # läuft weiter. Ohne diesen Vergleich meldete update dann "Bereits
+        # aktuell" und tat nichts, obwohl das Web-Interface die alte
+        # Version zeigte (so passiert bei v1.28.0 -> v1.28.1). Maßgeblich ist
+        # die ins Image gebackene VERSION (Dockerfile: COPY VERSION).
+        local running_ver
+        running_ver=$(docker compose exec -T radiosabbelnich cat /app/VERSION 2>/dev/null)
+        if [ -n "$running_ver" ] && [ "$running_ver" = "$local_ver" ]; then
+            echo -e "${GREEN}✅ Bereits aktuell: $local_ver${NC}"
+            return
+        fi
+        echo "✅ Git ist aktuell: $local_ver"
+        echo -e "${YELLOW}⚠️  Container läuft mit: ${running_ver:-nicht erreichbar}${NC}"
+        echo "   Baue das Image neu und starte den Dienst neu."
+        echo
+        cmd_start
+        wait_for_webui
         return
     fi
 
@@ -670,8 +688,12 @@ cmd_update() {
     echo
 
     cmd_start
+    wait_for_webui
+}
 
-    # Der Container braucht einen Moment, bis das Web-Interface antwortet.
+# Der Container braucht nach dem Rebuild einen Moment, bis das
+# Web-Interface antwortet.
+wait_for_webui() {
     local scheme="http" port
     port=$(docker compose config --format json 2>/dev/null | python3 -c "
 import json, sys

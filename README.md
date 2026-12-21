@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.1%20%C2%B7%202026-12-19%2012:20%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.2%20%C2%B7%202026-12-21%2017:15%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.28.2 (21.12.2026):** `./radiosabbelnich.sh update` baut neu, wenn der Container älter ist als das Repo.
 
 **v1.28.1 (19.12.2026):** Shellcheck-Prüfung auf GitHub läuft wieder.
 
@@ -1567,8 +1569,11 @@ verweist nur auf den manuellen Schritt: `./radiosabbelnich.sh update`
 `git fetch` gegen `origin` (anderen Remote per `RSN_UPDATE_REMOTE=github
 ./radiosabbelnich.sh update` wählen), Versionsvergleich, Anzeige der neuen
 Commits, `git pull --ff-only --autostash`, dann Rebuild/Neustart wie bei
-`start` und ein Erreichbarkeitscheck des Web-Interfaces. Ist man schon
-aktuell, passiert nichts. Bricht ab (ohne etwas zu verändern), wenn eine
+`start` und ein Erreichbarkeitscheck des Web-Interfaces. Ist Git schon
+aktuell, vergleicht der Befehl noch die Version im laufenden Container mit
+der `VERSION` im Repo: weicht sie ab (z.B. nach einem Commit direkt in
+diesem Checkout ohne Rebuild), wird neu gebaut und neu gestartet, sonst
+passiert nichts. Bricht ab (ohne etwas zu verändern), wenn eine
 lokal geänderte Datei auch im Update vorkommt; Änderungen an anderen
 Dateien (z.B. die vom Dienst selbst umgeschriebene `data/settings.json`)
 stören nicht.
@@ -1793,7 +1798,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.1%20%C2%B7%202026-12-19%2012:20%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.2%20%C2%B7%202026-12-21%2017:15%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1806,6 +1811,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.28.2 (2026-12-21):** `./radiosabbelnich.sh update` rebuilds when the container is older than the repository.
 
 **v1.28.1 (2026-12-19):** The Shellcheck run on GitHub works again.
 
@@ -3206,8 +3213,11 @@ the repository directory, then
 against `origin` (pick another remote with `RSN_UPDATE_REMOTE=github
 ./radiosabbelnich.sh update`), version comparison, list of the new
 commits, `git pull --ff-only --autostash`, then rebuild/restart as with
-`start` and a reachability check of the web interface. Nothing happens if
-you are already up to date. It aborts (changing nothing) if a locally
+`start` and a reachability check of the web interface. If git is already
+up to date, the command still compares the version in the running
+container with `VERSION` in the repository: if they differ (e.g. after a
+commit made directly in this checkout without a rebuild), it rebuilds and
+restarts, otherwise nothing happens. It aborts (changing nothing) if a locally
 modified file also appears in the update; changes to other files (e.g.
 `data/settings.json`, which the service rewrites itself) do not interfere.
 

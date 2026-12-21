@@ -153,6 +153,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-21
+
+- v1.28.2: `radiosabbelnich.sh update` baut auch dann neu, wenn Git aktuell ist, der Container aber noch eine ältere Version fährt.
+
 ## 2026-12-19
 
 - v1.28.1: Shellcheck in der CI sucht nicht mehr nach den gelöschten Shell-Skripten.

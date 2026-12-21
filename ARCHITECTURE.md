@@ -1962,6 +1962,15 @@ weiter ist als die im Container gebackene lokale Version — kein Aufruf
 löst je ein `git pull`/`docker pull` selbst aus, das bleibt vollständig
 manuell (siehe README, "Automatische Update-Prüfung").
 
+**Zwei Stände, die auseinanderlaufen können**: der Git-Checkout und das
+laufende Image. Die Web-Oberfläche zeigt die ins Image gebackene `VERSION`
+(`COPY VERSION` im Dockerfile), nicht die im Checkout. Wer direkt im
+Checkout committet oder von Hand pullt, ohne neu zu bauen, hat ein aktuelles
+Repo und einen alten Container. `radiosabbelnich.sh update` prüft deshalb
+nach dem Git-Vergleich zusätzlich `/app/VERSION` im Container und baut bei
+Abweichung neu (seit v1.28.2, vorher meldete es in diesem Fall "Bereits
+aktuell").
+
 **Wiederverwendung der bestehenden `VERSION`-Datei statt einer neuen
 `version.json`**: `VERSION` (Repo-Root) wird laut `CLAUDE.md`
 ("Versionspflege") ohnehin bei JEDEM Commit gepflegt (SemVer-Präfix
