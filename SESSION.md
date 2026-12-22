@@ -11589,3 +11589,37 @@ Fehler im Log der ersten zwei Minuten. Unit-Tests auf dem Host: 136 gelaufen,
 14 Fehler in `test_stats.MainLoopTests` (`radiosabbelnich`-Modul lässt sich auf
 dem Host ohne die Container-Pakete nicht laden), identisch ohne diese Änderung,
 also nicht von ihr verursacht; Python-Code ist unverändert.
+
+## 2026-12-22 — v1.29.0: Lückenprüfung
+
+**Auslöser:** Nutzer: Stille des laufenden Senders erfassen (wann, wie lange,
+wie oft), Pegel und Mindestdauer einstellbar, getrennt von Stream-Abbrüchen,
+Auswertung auf der Statistik-Seite, möglichst ohne zusätzliche CPU-Last.
+
+**Umsetzung:** Neues Modul `gaps.py`, gefüttert mit den 100-ms-Pegeln des
+VU-Meters. Tabellen `station_gaps` (eine Zeile je Lücke, Art `silence`,
+`dead_air` oder `dropout`) und `gap_time` (geprüfte Zeit) in `title_log.db`.
+Einstellungen `gap_check.*`, Karte im Reiter "Musik", Abschnitt auf `/stats`,
+19 Sprachdateien. Die Schreib-Warteschlange in `stats.py` nimmt jetzt
+allgemein (SQL, Zeilen).
+
+**Kalibrierung:** 22 aktive Sender, je 20 Minuten parallel (7,3 h), Anzahl
+stiller Stellen je Schwelle und Mindestdauer:
+
+- -60 dBFS: 4 ab 1 s, 1 ab 2 s
+- -50 dBFS: 9 ab 1 s, 1 ab 1,5 s, 1 ab 2 s
+- -40 dBFS: 14 ab 1 s, 6 ab 1,5 s, 3 ab 2 s
+
+Bei -50 dBFS sind normale Pausen höchstens 1,2 s lang (89.0 RTL, SWR3, Radio
+Bob, 113.fm), die einzige längere Stelle war 3,7 s bei 113.fm. Zwischen 1,2 und
+3,7 s liegt nichts, 2 s trennt also sauber. Nur eine echte Lücke in der Probe.
+
+**Verifiziert:** 152 Tests im Container-Image grün, Ruff sauber, Docker-Build
+ok. Testinstanz mit künstlichem Sender: 4 s Stille als 3,7 bis 3,9 s gemessen,
+1 s Stille nicht gezählt, 14 s ohne Daten als Abbruch mit 14,0 s. Beide Seiten
+im Browser angesehen, Speichern und Ablehnen falscher Werte geprüft.
+
+**Bewusst NICHT gemacht:** Der Totluft-Watchdog behält seine feste Schwelle.
+Vorgepufferte Sender werden nicht geprüft.
+
+**Noch nicht:** GitHub-Push, Deploy, Lauf am echten Radio.

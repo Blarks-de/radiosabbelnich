@@ -169,8 +169,9 @@ class MainLoopTests(unittest.TestCase):
     START = 1_800_000_000.0
 
     def run_loop(self, duration, speaking, news=None, silent=None, extra="",
-                 prebuffer=0, script=None, dead_urls=(), songs=None, settings_extra=""):
-        """speaking(url, sek)/silent(sek) -> bool, news=(von, bis) in Sekunden.
+                 prebuffer=0, script=None, dead_urls=(), songs=None, settings_extra="",
+                 missing=None):
+        """speaking(url, sek)/silent(sek)/missing(sek) -> bool, news=(von, bis) in Sekunden.
         script: {sek: f(state)}, läuft im Hauptloop-Thread. Puffer-Threads lassen
         die Uhr stehen; `dead_urls` (veränderbar) liefern ihnen nichts mehr."""
         test = self
@@ -229,11 +230,14 @@ class MainLoopTests(unittest.TestCase):
                     self.left -= seconds
                     if self.left < 0:
                         return empty, empty
+                if missing and missing(at):
+                    return empty, empty
+                size = radiosabbelnich.SAMPLE_RATE  # ein volles Fenster
                 if silent and silent(at):
-                    mono = np.zeros(100, dtype=np.int16)
+                    mono = np.zeros(size, dtype=np.int16)
                 else:
                     talk = self.left is None and speaking(self.url, at)
-                    mono = np.full(100, 2000 if talk else 1000, dtype=np.int16)
+                    mono = np.full(size, 2000 if talk else 1000, dtype=np.int16)
                 return mono, np.repeat(mono, 2)
 
         class Detector:
@@ -363,6 +367,37 @@ class MainLoopTests(unittest.TestCase):
         rows = self.run_loop(100, lambda url, at: False, silent=lambda at: 20 < at <= 50)
         self.assertLessEqual(rows["a"][0], 21)
         self.assertEqual(rows["a"][2], 0)  # Watchdog-Wechsel ist kein Zapp
+
+    def gap_rows(self):
+        conn = sqlite3.connect(self.db)
+        try:
+            return conn.execute("SELECT station_id, kind, ts - ?, seconds FROM station_gaps ORDER BY ts",
+                                (self.START,)).fetchall()
+        finally:
+            conn.close()
+
+    def test_silence_becomes_a_gap(self):
+        self.run_loop(60, lambda url, at: False, silent=lambda at: 20 < at <= 25 or at == 40)
+        self.assertEqual(self.gap_rows(), [("a", "silence", 20.0, 5.0)])  # 1 s ist zu kurz
+
+    def test_dead_air_is_one_marked_gap(self):
+        self.run_loop(100, lambda url, at: False, silent=lambda at: 20 < at <= 50)
+        self.assertEqual(self.gap_rows(), [("a", "dead_air", 20.0, 30.0)])
+
+    def test_reconnect_is_a_dropout_not_silence(self):
+        self.run_loop(60, lambda url, at: False, missing=lambda at: 20 < at <= 22)
+        (station, kind, begin, seconds), = self.gap_rows()
+        self.assertEqual((station, kind, begin), ("a", "dropout", 20.0))
+        self.assertGreaterEqual(seconds, 1)
+
+    def test_silence_in_the_news_mp3_is_no_gap(self):
+        self.run_loop(200, lambda url, at: False, news=(30, 40), silent=lambda at: 50 < at <= 60)
+        self.assertEqual(self.gap_rows(), [])
+
+    def test_gap_check_can_be_switched_off(self):
+        self.run_loop(60, lambda url, at: False, silent=lambda at: 20 < at <= 25,
+                      settings_extra=', "gap_check": {"enabled": false}')
+        self.assertEqual(self.gap_rows(), [])
 
     def test_weighted_station_gets_the_larger_share(self):
         # Überall wird alle 10 s geredet: es wird laufend durchrotiert.

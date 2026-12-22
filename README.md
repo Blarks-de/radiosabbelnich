@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.2%20%C2%B7%202026-12-21%2017:15%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.29.0%20%C2%B7%202026-12-22%2018:06%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.29.0 (22.12.2026):** Lückenprüfung: die Statistik-Seite zeigt, welche Sender wie oft und wie lange still waren.
 
 **v1.28.2 (21.12.2026):** `./radiosabbelnich.sh update` baut neu, wenn der Container älter ist als das Repo.
 
@@ -1066,6 +1068,13 @@ Erreichbar unter `http://<host>:5000/`:
   - **Top-Songs, Top-Interpreten, Songs pro Sender** aus dem Titel-Logbuch
     (muss eingeschaltet sein). Schreibweisen werden zusammengefasst
     (Groß/klein, "feat.", Apostrophe, vertauschte Reihenfolge).
+  - **Lücken**: Stille beim laufenden Sender, je Sender Anzahl, Lücken pro
+    Stunde, Gesamtdauer und längste, dazu eine Liste der letzten 50 mit
+    Uhrzeit. Totluft (30 s still, das Radio schaltet weiter) und
+    Netzabbrüche stehen getrennt daneben. Pegel (Standard -50 dBFS) und
+    Mindestdauer (Standard 2 s) unter "Lückenprüfung" auf der Config-Seite,
+    Reiter "Musik". Gemessen wird auch bei abgeschaltetem Sabbelfilter, nicht
+    in der Nachrichtenpause und nicht im Musik-Modus.
 
   Nicht gezählt werden Nachrichtenpausen (samt dem Sprache-Fenster davor),
   ausgefallene oder stumme Sender, abgeschalteter Sabbelfilter,
@@ -1335,6 +1344,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/logbook.py` | Titel-Logbuch (SQLite): einmal pro Ausstrahlung, Aufbewahrung |
 | `python/stats.py` | Statistik: Zähler je Stunde und Sender, Auswertung für `/api/stats` |
 | `python/stats_page.py` | HTML der Statistik-Seite (Diagramme ohne Bibliothek) |
+| `python/gaps.py` | Lückenprüfung: Stille und Aussetzer des laufenden Senders |
 | `python/christmas.py` | Weihnachtslieder: Erkennung, Markierungen, Zeitraum, Bremse, iTunes-Nachfrage |
 | `python/station_info.py` | Sender-Infos: radio-browser.info, Codec/Bitrate, Logos, Handwerte, Ampel |
 | `web/flags/` | Lokale Flaggen: Länder (flag-icons) und 16 Bundesländer (Wikimedia Commons), Lizenzen liegen dabei |
@@ -1798,7 +1808,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.28.2%20%C2%B7%202026-12-21%2017:15%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.29.0%20%C2%B7%202026-12-22%2018:06%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1811,6 +1821,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.29.0 (2026-12-22):** Gap check: the statistics page shows which stations went silent, how often and for how long.
 
 **v1.28.2 (2026-12-21):** `./radiosabbelnich.sh update` rebuilds when the container is older than the repository.
 
@@ -2752,6 +2764,13 @@ Reachable at `http://<host>:5000/`:
   - **Top songs, top artists, songs per station** from the title logbook
     (has to be switched on). Spellings are merged (case, "feat.",
     apostrophes, swapped order).
+  - **Gaps**: silence on the playing station, per station the number, gaps
+    per hour, total and longest, plus a list of the latest 50 with their
+    time. Dead air (30 s of silence, the radio moves on) and network dropouts
+    are listed separately. Level (default -50 dBFS) and minimum length
+    (default 2 s) are set under "Gap check" on the config page, "Music" tab.
+    It also measures with the chatter filter off, but not during news breaks
+    or in music mode.
 
   Not counted: news breaks (including the speech window before them), dead
   or silent stations, disabled chatter filter, calibration and music mode.
@@ -2988,6 +3007,7 @@ beyond the debug signing (see above).
 | `python/logbook.py` | Title logbook (SQLite): once per airing, retention |
 | `python/stats.py` | Statistics: counters per hour and station, evaluation for `/api/stats` |
 | `python/stats_page.py` | HTML of the statistics page (charts without a library) |
+| `python/gaps.py` | Gap check: silence and dropouts of the playing station |
 | `python/station_info.py` | Station info: radio-browser.info, codec/bitrate, logos, manual values, chatter light |
 | `web/flags/` | Local flags: countries (flag-icons) and the 16 German states (Wikimedia Commons), with licences |
 | `scripts/backup_titel_log.py` | Backs up the title logbook (verified, gzipped, 30 daily/12 monthly copies) |

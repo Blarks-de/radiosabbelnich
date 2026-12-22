@@ -57,6 +57,7 @@ import numpy as np
 
 import audio_tags
 import fingerprint
+import gaps
 import logging_setup
 import music_library
 import music_scan
@@ -1101,6 +1102,7 @@ def main():
     # Zahlen für die Statistik-Seite (stats.py). Erfasst wird immer, der
     # Schalter statistics.enabled blendet nur die Anzeige ein.
     station_stats = stats.StationStats(args.title_log_db)
+    gap_detector = gaps.GapDetector(station_stats.gap)
 
     def night_origin_stations():
         """Standortprüfung: im Fenster des Nacht-Scans alle Sender."""
@@ -1694,6 +1696,7 @@ def main():
                 # im Musik-Modus gibt es nichts zu erkennen/verzögern. Fürs
                 # VU-Meter im Web-Interface läuft die Pegelmessung trotzdem
                 # mit -- rein kosmetisch, keine Watchdog-/Switch-Logik.
+                gap_detector.finish()  # billig, wenn nichts offen ist
                 state.set_audio_levels(sub_window_dbfs(pcm))
                 write_audio(pcm_stereo)
                 continue
@@ -2044,6 +2047,8 @@ def main():
                 # WATCHDOG: erst ein paar Reconnects (ein kurzer Hänger soll
                 # keinen Senderwechsel auslösen), dann ist der Sender raus.
                 stream_failures += 1
+                if state.gap_check_cfg["enabled"]:
+                    gap_detector.missing(current, has_listener(), time.time())
                 if stream_failures < STREAM_FAILURE_LIMIT:
                     log.warning("⚠ Stream '%s' liefert nichts mehr (%d/%d), "
                                 "versuche neu zu verbinden ...",
@@ -2095,7 +2100,22 @@ def main():
             # auch während einer News-Break-MP3 aktualisiert werden (das ist
             # echtes, gerade hörbares Audio), rein kosmetisch, rührt nicht
             # an silence_streak/dem Totluft-Watchdog.
-            state.set_audio_levels(sub_window_dbfs(pcm))
+            levels = sub_window_dbfs(pcm)
+            state.set_audio_levels(levels)
+
+            # Lückenprüfung auf denselben Pegeln, keine eigene Analyse. Auch bei
+            # abgeschaltetem Sabbelfilter: Sendestille hat mit Zappen nichts zu
+            # tun. Nicht in der Nachrichten-Pause, da läuft die MP3.
+            gap_cfg = state.gap_check_cfg
+            if news_break_active or not gap_cfg["enabled"]:
+                gap_detector.finish()
+            elif pcm.size < int(SAMPLE_RATE * WINDOW_SECONDS):
+                # read_window() kam in den Timeout: das ist das Netz, nicht der Sender.
+                gap_detector.missing(current, has_listener(), time.time())
+            else:
+                gap_detector.window(current, levels, WINDOW_SECONDS, has_listener(),
+                                    time.time(), gap_cfg)
+                station_stats.gap_time(current, time.time(), WINDOW_SECONDS)
 
             if not news_break_active:
                 # Totluft-Watchdog: unabhängig vom Sabbelfilter-Zustand
@@ -2124,6 +2144,8 @@ def main():
                     speech_streak = 0
                     speech_buffer = []
                     fp_checked_this_run = False
+                    if gap_cfg["enabled"]:
+                        gap_detector.dead_air(SILENCE_DURATION_LIMIT)
                     mark_dead_and_switch("Sender sendet Stille")
                     continue
 
@@ -2331,6 +2353,7 @@ def main():
         for pb in prebuffer.values():
             pb.stop()
         stop_ad_skip_bg()
+        gap_detector.finish()
         station_stats.close()
         output.close()
         if fp_db:

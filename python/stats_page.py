@@ -106,6 +106,15 @@ STATS_PAGE_HTML = """<!doctype html>
 <div class="scroll" id="heatmap"></div>
 <p class="sub" id="cell-info"></p>
 
+<h2 data-i18n="stats_gaps_heading">🔇 Lücken</h2>
+<p class="hint" id="gaps-hint"></p>
+<div id="gaps"></div>
+<p class="sub" id="gaps-clean"></p>
+<details id="gaps-recent">
+  <summary data-i18n="stats_gaps_recent">Letzte Lücken und Abbrüche</summary>
+  <div class="scroll"><table id="gaps-table"></table></div>
+</details>
+
 <h2 data-i18n="stats_songs_heading">Top-Songs</h2>
 <p class="hint" id="songs-hint"></p>
 <div id="songs"></div>
@@ -246,6 +255,47 @@ function heatmap(rows) {
   box.append(table);
 }
 
+const seconds = (s) => s < 60 ? num(s) + ' s'
+  : Math.floor(Math.round(s) / 60) + ':' + String(Math.round(s) % 60).padStart(2, '0') + ' min';
+
+function gaps(data) {
+  const {stations, recent, clean} = data.gaps;
+  const cfg = data.gap_check;
+  const hint = document.getElementById('gaps-hint');
+  hint.textContent = !cfg.enabled ? t('stats_gaps_off') : data.gaps_since
+    ? t('stats_gaps_hint', {sec: num(cfg.min_seconds), db: num(cfg.threshold_dbfs, 0), date: day(data.gaps_since)}) : '';
+  const max = Math.max(0.1, ...stations.map((s) => s.per_hour || 0));
+  fill('gaps', stations.map((s) => {
+    const sub = [t('stats_gaps_sub', {n: s.count, total: seconds(s.total), longest: seconds(s.longest)})];
+    if (s.dead_air || s.dropouts) sub.push(t('stats_gaps_other', {dead: s.dead_air, drops: s.dropouts}));
+    sub.push(hours(s.watched));
+    const enough = s.per_hour !== null;
+    const row = barRow(s.name, enough ? t('stats_per_hour', {n: num(s.per_hour)}) : t('stats_too_little'),
+      [[(s.per_hour || 0) / max]], sub.join(' · '));
+    if (!enough) row.classList.add('few');
+    return row;
+  }));
+  document.getElementById('gaps-clean').textContent = clean ? t('stats_gaps_clean', {n: clean}) : '';
+
+  document.getElementById('gaps-recent').hidden = !recent.length;
+  const table = document.getElementById('gaps-table');
+  table.textContent = '';
+  const head = table.createTHead().insertRow();
+  for (const key of ['stats_gaps_begin', 'stats_col_station', 'stats_gaps_length', 'stats_gaps_kind']) {
+    head.append(el('th', '', t(key)));
+  }
+  const kinds = {silence: t('stats_gaps_silence'), dead_air: t('stats_gaps_dead_air'),
+                 dropout: t('stats_gaps_dropout')};
+  const body = table.createTBody();
+  for (const gap of recent) {
+    const row = body.insertRow();
+    const when = new Date(gap.ts * 1000).toLocaleString(LOCALE, {dateStyle: 'short', timeStyle: 'medium'});
+    for (const value of [when, gap.name, seconds(gap.seconds), kinds[gap.kind]]) {
+      row.insertCell().textContent = value;
+    }
+  }
+}
+
 function render(data) {
   const ranked = data.ranking.filter((s) => s.ranked);
   const few = data.ranking.filter((s) => !s.ranked);
@@ -258,6 +308,7 @@ function render(data) {
   document.getElementById('few-rows').replaceChildren(...few.map((s) => stationRow(s, data, max)));
   rankingTable(data.ranking);
   heatmap(data.heatmap);
+  gaps(data);
 
   document.getElementById('songs-hint').textContent = data.songs_since
     ? t('stats_songs_hint', {n: data.airings, date: day(data.songs_since)}) : t('stats_songs_nodata');

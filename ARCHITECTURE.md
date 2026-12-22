@@ -14,6 +14,7 @@
 - [Interpreten-Schutzliste (protection.py)](#interpreten-schutzliste-protectionpy)
 - [Titel-Logbuch (logbook.py)](#titel-logbuch-logbookpy)
 - [Statistik (stats.py)](#statistik-statspy)
+- [Lückenprüfung (gaps.py)](#lückenprüfung-gapspy)
 - [Sender-Infos (station_info.py)](#sender-infos-station_infopy)
 - [Song-Erkennung (song_fingerprint.py)](#song-erkennung-song_fingerprintpy)
 - [Logging](#logging)
@@ -538,6 +539,39 @@ Interpret und Titel, weil manche Sender "Titel - Interpret" senden.
 und die Tageszeit wird beim Lesen umgerechnet.
 
 Keine Diagramm-Bibliothek: Balken und Heatmap sind HTML/CSS.
+
+## Lückenprüfung (gaps.py)
+
+```mermaid
+flowchart LR
+  V[sub_window_dbfs<br/>10 Pegel je Fenster] --> VU[VU-Meter]
+  V --> G[GapDetector]
+  R[leerer oder unvollständiger Read] --> G
+  W[Totluft-Watchdog] --> G
+  G -->|fertige Lücke| Q[StationStats-Warteschlange]
+  Q --> DB[(title_log.db<br/>station_gaps + gap_time)]
+```
+
+**Keine eigene Audio-Analyse**: Die 100-ms-Pegel fallen fürs VU-Meter ohnehin
+an, dazu kommen zehn Vergleiche pro Sekunde. VAD hilft hier nicht, es
+unterscheidet Sprache von Musik und nicht Ton von Stille.
+
+**Stille ist nicht Abbruch**: Fehlende Daten erscheinen nie als leiser Ton,
+sondern als leeres oder zu kurzes Fenster. Daraus wird `dropout`. `dead_air`
+schreibt der Totluft-Watchdog, der mit eigener fester Schwelle misst; eine
+Änderung an der Lückenprüfung ändert deshalb nie das Umschalten. In Anzahl,
+Dauer und "pro Stunde" zählt nur `silence`.
+
+**Senderwechsel fallen an der id auf**: Der Hauptloop wechselt `current` an
+vielen Stellen. Der Detektor schließt eine offene Lücke beim ersten Fenster
+des neuen Senders, statt an jeder Stelle gerufen zu werden.
+
+**`gap_time` neben `station_stats`**: Als Nenner taugt die Hörzeit der
+Statistik nicht, sie läuft bei abgeschaltetem Sabbelfilter nicht mit.
+
+**Zeitstempel** gelten für den Empfang. Bei Wiedergabe mit Playout-Delay hört
+man die Lücke bis zu `prebuffer_seconds` später. Fenster, die ein Sender im
+Vorpuffer gesammelt hat, werden nicht geprüft.
 
 ## Sender-Infos (station_info.py)
 
@@ -2195,6 +2229,9 @@ hat vollen Zugriff.
   Minute Zähler verloren. `station_stats` wird nie aufgeräumt. Bei Zeiträumen
   über eine Zeitumstellung stimmt die Heatmap, die UTC-Stundenzeilen werden
   einzeln umgerechnet; Zonen mit halben Stunden werden gerundet.
+- Lückenprüfung: `station_gaps` und `gap_time` werden nie aufgeräumt. Schwelle
+  und Mindestdauer sind an 7,3 Stunden Pop, Rock und Wortprogramm geprüft, mit
+  nur einer echten Lücke darin; Klassik war nicht dabei.
 - Sender-Infos: Die Ampelschwellen (4/8 Zapps/h) stammen aus Logauswertungen
   und sind noch nicht an den echten Zählern nachgeprüft. Logos werden mit
   höchstens 64 px gespeichert, in der Box "Läuft gerade" aber mit 104 px

@@ -73,6 +73,7 @@ COPY python/protection.py .
 COPY python/logbook.py .
 COPY python/stats.py .
 COPY python/stats_page.py .
+COPY python/gaps.py .
 COPY python/station_info.py .
 COPY python/christmas.py .
 COPY python/speech_detector.py .

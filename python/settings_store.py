@@ -204,6 +204,15 @@ DEFAULTS = {
     "statistics": {
         "enabled": False,
     },
+    # Lückenprüfung (python/gaps.py): Stille des laufenden Senders. Default AN
+    # wie die übrige Zählung: kostet nichts und geht nicht ins Netz.
+    # Werte an 22 echten Sendern geprüft (je 20 min, SESSION.md 2026-12-22):
+    # normale Pausen bis 1,2 s, die einzige längere Lücke hatte 3,7 s.
+    "gap_check": {
+        "enabled": True,
+        "threshold_dbfs": -50.0,
+        "min_seconds": 2.0,
+    },
     # Sender-Infos in der Senderliste (python/station_info.py). Default AUS,
     # nur dann wird radio-browser.info gefragt. Ampel in Zapps pro Stunde.
     "station_info": {
@@ -332,6 +341,7 @@ def _defaults_copy() -> dict:
             "artist_protection": copy.deepcopy(DEFAULTS["artist_protection"]),
             "title_log": dict(DEFAULTS["title_log"]),
             "statistics": dict(DEFAULTS["statistics"]),
+            "gap_check": dict(DEFAULTS["gap_check"]),
             "station_info": dict(DEFAULTS["station_info"]),
             "christmas": dict(DEFAULTS["christmas"]),
             "update_check": dict(DEFAULTS["update_check"]),
@@ -422,6 +432,10 @@ def _read_raw() -> dict:
             merged["statistics"].update(
                 {kk: vv for kk, vv in v.items() if kk in DEFAULTS["statistics"]}
             )
+        elif k == "gap_check" and isinstance(v, dict):
+            merged["gap_check"].update(
+                {kk: vv for kk, vv in v.items() if kk in DEFAULTS["gap_check"]}
+            )
         elif k == "christmas" and isinstance(v, dict):
             merged["christmas"].update(
                 {kk: vv for kk, vv in v.items() if kk in DEFAULTS["christmas"]}
@@ -487,6 +501,8 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            artist_protection_max_minutes=None,
            title_log_enabled=None, title_log_retention_days=None,
            statistics_enabled=None,
+           gap_check_enabled=None, gap_check_threshold_dbfs=None,
+           gap_check_min_seconds=None,
            christmas_mode=None, christmas_start=None, christmas_end=None,
            christmas_online_check=None,
            station_info_enabled=None, station_info_green_max=None,
@@ -759,6 +775,20 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
 
         if statistics_enabled is not None:
             data["statistics"]["enabled"] = bool(statistics_enabled)
+
+        if gap_check_enabled is not None:
+            data["gap_check"]["enabled"] = bool(gap_check_enabled)
+        for key, value, low, high in (("threshold_dbfs", gap_check_threshold_dbfs, -90, -20),
+                                      ("min_seconds", gap_check_min_seconds, 0.3, 30)):
+            if value is None:
+                continue
+            try:
+                value = float(value)
+            except (TypeError, ValueError):
+                raise ValueError(f"gap_check_{key} muss eine Zahl sein.")
+            if not low <= value <= high:  # fängt auch NaN
+                raise ValueError(f"gap_check_{key} muss zwischen {low} und {high} liegen.")
+            data["gap_check"][key] = value
 
         xm = data["christmas"]
         if christmas_mode is not None:

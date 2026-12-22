@@ -247,6 +247,7 @@ class SwitcherState:
         self._title_log_cfg = dict(settings_store.DEFAULTS["title_log"])
         self.title_log = None  # logbook.TitleLog, vom Hauptloop gesetzt
         self._statistics_cfg = dict(settings_store.DEFAULTS["statistics"])
+        self._gap_check_cfg = dict(settings_store.DEFAULTS["gap_check"])
         self._station_info_cfg = dict(settings_store.DEFAULTS["station_info"])
         self.station_info = None  # station_info.StationInfo, vom Hauptloop gesetzt
         self._christmas_cfg = dict(settings_store.DEFAULTS["christmas"])
@@ -301,6 +302,7 @@ class SwitcherState:
             self._artist_protection_cfg = settings["artist_protection"]
             self._title_log_cfg = settings["title_log"]
             self._statistics_cfg = settings["statistics"]
+            self._gap_check_cfg = settings["gap_check"]
             self._station_info_cfg = settings["station_info"]
             self._christmas_cfg = settings["christmas"]
             # Nur der Startwert -- danach ist der Hauptloop über set_mode()
@@ -370,6 +372,11 @@ class SwitcherState:
     def statistics_cfg(self) -> dict:
         with self._lock:
             return dict(self._statistics_cfg)
+
+    @property
+    def gap_check_cfg(self) -> dict:
+        with self._lock:
+            return dict(self._gap_check_cfg)
 
     @property
     def christmas_cfg(self) -> dict:
@@ -4474,6 +4481,27 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 </form>
 </section>
 
+<section class="card" id="gaps-card">
+  <div class="card-head">
+    <h2 data-i18n="cfg_gaps_heading">🔇 Lückenprüfung</h2>
+  </div>
+  <p class="desc" data-i18n="cfg_gaps_hint">Merkt sich Stille beim laufenden Sender für die Statistik-Seite. Pausen unter der Mindestdauer zählen nicht, Netzaussetzer stehen getrennt.</p>
+<form id="gaps-form">
+  <label class="checkbox">
+    <input type="checkbox" id="gaps-enabled"> <span data-i18n="cfg_gaps_checkbox">Lücken erfassen</span>
+  </label>
+  <div class="grid2">
+    <label><span data-i18n="cfg_gaps_threshold">Stille unter (dBFS)</span>
+      <input type="number" id="gaps-threshold" min="-90" max="-20" step="1" required>
+    </label>
+    <label><span data-i18n="cfg_gaps_min">Mindestdauer (Sekunden)</span>
+      <input type="number" id="gaps-min" min="0.3" max="30" step="0.1" required>
+    </label>
+  </div>
+  <button type="submit" data-i18n="common_save">Speichern</button>
+</form>
+</section>
+
 <section class="card" id="song-stats-section">
   <div class="card-head">
     <h2 data-i18n="cfg_songstats_heading">🎵 Song-Erkennung – Statistik</h2>
@@ -5741,6 +5769,11 @@ async function loadSettings() {
 
     document.getElementById('stats-enabled').checked = !!(settings.statistics || {}).enabled;
 
+    const gapCheck = settings.gap_check || {};
+    document.getElementById('gaps-enabled').checked = !!gapCheck.enabled;
+    document.getElementById('gaps-threshold').value = gapCheck.threshold_dbfs;
+    document.getElementById('gaps-min').value = gapCheck.min_seconds;
+
     const stationInfo = settings.station_info || {};
     document.getElementById('si-enabled').checked = !!stationInfo.enabled;
     document.getElementById('si-green').value = stationInfo.green_max;
@@ -5907,6 +5940,24 @@ document.getElementById('stats-form').addEventListener('submit', async (ev) => {
       body: JSON.stringify({statistics_enabled: document.getElementById('stats-enabled').checked}),
     });
     showMsg(t('cfg_stats_saved'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+});
+
+document.getElementById('gaps-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    await api('/api/config/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        gap_check_enabled: document.getElementById('gaps-enabled').checked,
+        gap_check_threshold_dbfs: parseFloat(document.getElementById('gaps-threshold').value),
+        gap_check_min_seconds: parseFloat(document.getElementById('gaps-min').value),
+      }),
+    });
+    showMsg(t('cfg_gaps_saved'), false);
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -7198,6 +7249,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     title_log_enabled=payload.get("title_log_enabled"),
                     title_log_retention_days=payload.get("title_log_retention_days"),
                     statistics_enabled=payload.get("statistics_enabled"),
+                    gap_check_enabled=payload.get("gap_check_enabled"),
+                    gap_check_threshold_dbfs=payload.get("gap_check_threshold_dbfs"),
+                    gap_check_min_seconds=payload.get("gap_check_min_seconds"),
                     christmas_mode=payload.get("christmas_mode"),
                     christmas_start=payload.get("christmas_start"),
                     christmas_end=payload.get("christmas_end"),
@@ -7238,6 +7292,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 log.warning("📊 Statistik nicht lesbar: %s", e)
                 self._send_json({"error": f"Datenbankfehler: {e}"}, status=500)
                 return
+            data["gap_check"] = state.gap_check_cfg
             self._send_json(data)
 
         def _handle_browse_folder(self):

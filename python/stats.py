@@ -15,6 +15,11 @@ statistics.enabled.
 Was NICHT zählt (Nachrichtenpause, Totluft, Sabbelfilter aus ...),
 entscheidet der Hauptloop, der diese Fälle als einziger kennt.
 
+Lücken (gaps.py) stehen einzeln in station_gaps, dazu die geprüfte Zeit je
+Stunde in gap_time als Nenner für "pro Stunde". Eigene Tabelle statt Spalte in
+station_stats, weil die Lückenprüfung auch bei abgeschaltetem Sabbelfilter misst
+und solche Stunden sonst im Sabbel-Ranking auftauchten.
+
 window()/zap()/probe()/flush_if_due() laufen im Hauptloop und rechnen nur im
 Speicher; geschrieben wird einmal pro Minute in einem eigenen Thread.
 build() läuft im Webserver-Thread mit eigener Verbindung.
@@ -40,18 +45,30 @@ MIN_PROBES = 10
 MIN_CELL_SECONDS = 600.0
 TOP_SONGS = 20
 TOP_ARTISTS = 15
+RECENT_GAPS = 50
 
 ZAP_KINDS = ("speech", "jingle", "manual", "german")
 _COUNTERS = ("seconds", "speech_seconds", "zaps_speech", "zaps_jingle", "zaps_manual",
              "zaps_german", "probes", "probes_speech")
+
+_STATS_SQL = (
+    f"INSERT INTO station_stats (hour, station_id, listener, station_name, {', '.join(_COUNTERS)})"
+    f" VALUES ({', '.join('?' * (4 + len(_COUNTERS)))})"
+    " ON CONFLICT (hour, station_id, listener) DO UPDATE SET station_name = excluded.station_name, "
+    + ", ".join(f"{c} = {c} + excluded.{c}" for c in _COUNTERS))
+_GAP_TIME_SQL = ("INSERT INTO gap_time VALUES (?, ?, ?, ?) ON CONFLICT (hour, station_id) DO UPDATE"
+                 " SET station_name = excluded.station_name, seconds = seconds + excluded.seconds")
+_GAP_SQL = "INSERT INTO station_gaps VALUES (?, ?, ?, ?, ?, ?)"
+_CHRISTMAS_SQL = "INSERT INTO christmas_log VALUES (?, ?, ?, ?, ?, ?, ?)"
 
 
 class StationStats:
     def __init__(self, db_path: str):
         self.db_path = db_path
         self._pending = {}  # (Stunde, station_id, listener) -> [Name, {Zähler}]
+        self._pending_gap_time = {}  # (Stunde, station_id) -> [Name, Sekunden]
         self._last_flush = 0.0
-        self._queue: queue.Queue = queue.Queue(maxsize=100)
+        self._queue: queue.Queue = queue.Queue(maxsize=100)  # (SQL, Zeilen)
         os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
         conn = self._connect()
         with conn:
@@ -66,6 +83,14 @@ class StationStats:
                 "ts REAL NOT NULL, station_id TEXT NOT NULL, station_name TEXT NOT NULL,"
                 " artist TEXT NOT NULL, title TEXT NOT NULL, action TEXT NOT NULL,"
                 " listener INTEGER NOT NULL)")
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS station_gaps ("
+                "ts REAL NOT NULL, station_id TEXT NOT NULL, station_name TEXT NOT NULL,"
+                " kind TEXT NOT NULL, seconds REAL NOT NULL, listener INTEGER NOT NULL)")
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS gap_time ("
+                "hour INTEGER NOT NULL, station_id TEXT NOT NULL, station_name TEXT NOT NULL,"
+                " seconds REAL NOT NULL, PRIMARY KEY (hour, station_id))")
         conn.close()
         threading.Thread(target=self._run, daemon=True, name="station-stats").start()
 
@@ -98,11 +123,26 @@ class StationStats:
     def christmas(self, station: dict, artist, title, action: str, listener: bool, now: float):
         """Ein Weihnachtslied: action "heard", "skipped" oder "marked". Selten,
         deshalb sofort in die Warteschlange statt in die Stundensummen."""
+        self._put(_CHRISTMAS_SQL, [(now, station["id"], station["name"], artist or "",
+                                    title or "", action, int(bool(listener)))])
+
+    def gap(self, station: dict, kind: str, begin: float, seconds: float, listener: bool):
+        """Eine beendete Lücke (kind aus gaps.KINDS), sofort wie christmas()."""
+        self._put(_GAP_SQL, [(begin, station["id"], station["name"], kind, round(seconds, 1),
+                              int(bool(listener)))])
+
+    def gap_time(self, station: dict, now: float, seconds: float):
+        """Auf Lücken geprüfte Zeit des laufenden Senders."""
+        entry = self._pending_gap_time.setdefault((int(now // 3600) * 3600, station["id"]),
+                                                  [station["name"], 0.0])
+        entry[0] = station["name"]
+        entry[1] += seconds
+
+    def _put(self, sql: str, rows: list):
         try:
-            self._queue.put_nowait((now, station["id"], station["name"], artist or "",
-                                    title or "", action, int(bool(listener))))
+            self._queue.put_nowait((sql, rows))
         except queue.Full:
-            log.warning("📊 Statistik kommt nicht nach, ein Weihnachtslied verworfen.")
+            log.warning("📊 Statistik kommt nicht nach, %d Einträge verworfen.", len(rows))
 
     def flush_if_due(self, now: float):
         if now - self._last_flush >= FLUSH_SECONDS:
@@ -110,13 +150,13 @@ class StationStats:
             self.flush()
 
     def flush(self):
-        if not self._pending:
-            return
-        pending, self._pending = self._pending, {}
-        try:
-            self._queue.put_nowait(pending)
-        except queue.Full:
-            log.warning("📊 Statistik kommt nicht nach, eine Minute verworfen.")
+        if self._pending:
+            pending, self._pending = self._pending, {}
+            self._put(_STATS_SQL, [(*key, name, *(counts[c] for c in _COUNTERS))
+                                   for key, (name, counts) in pending.items()])
+        if self._pending_gap_time:
+            pending, self._pending_gap_time = self._pending_gap_time, {}
+            self._put(_GAP_TIME_SQL, [(*key, *entry) for key, entry in pending.items()])
 
     def close(self):
         self.flush()
@@ -124,34 +164,19 @@ class StationStats:
 
     def _run(self):
         while True:
-            pending = self._queue.get()
+            sql, rows = self._queue.get()
             try:
-                self._write(pending)
+                self._write(sql, rows)
             except sqlite3.Error as e:
                 log.warning("📊 Statistik: Datenbankfehler: %s", e)
             finally:
                 self._queue.task_done()
 
-    def _write(self, pending):
-        if isinstance(pending, tuple):  # ein Weihnachtslied
-            conn = self._connect()
-            try:
-                with conn:
-                    conn.execute("INSERT INTO christmas_log VALUES (?, ?, ?, ?, ?, ?, ?)", pending)
-            finally:
-                conn.close()
-            return
-        columns = ", ".join(_COUNTERS)
-        marks = ", ".join("?" * (4 + len(_COUNTERS)))
-        updates = ", ".join(f"{c} = {c} + excluded.{c}" for c in _COUNTERS)
-        sql = (f"INSERT INTO station_stats (hour, station_id, listener, station_name, {columns})"
-               f" VALUES ({marks}) ON CONFLICT (hour, station_id, listener) DO UPDATE SET"
-               f" station_name = excluded.station_name, {updates}")
+    def _write(self, sql: str, rows: list):
         conn = self._connect()
         try:
             with conn:
-                conn.executemany(sql, [(*key, name, *(counts[c] for c in _COUNTERS))
-                                       for key, (name, counts) in pending.items()])
+                conn.executemany(sql, rows)
         finally:
             conn.close()
 
@@ -304,6 +329,51 @@ def _christmas(rows) -> dict:
             "songs": sorted(songs.values(), key=order("title"))[:TOP_SONGS]}
 
 
+def _gaps(rows, watched) -> dict:
+    """rows: (ts, station_id, name, kind, seconds), nach ts sortiert.
+    watched: (station_id, name, geprüfte Sekunden). In Anzahl, Dauer und längste
+    zählt nur Stille; Totluft und Abbrüche stehen getrennt daneben."""
+    stations = {}
+
+    def entry(station_id, name):
+        station = stations.setdefault(station_id, {
+            "id": station_id, "count": 0, "total": 0.0, "longest": 0.0, "last": None,
+            "dead_air": 0, "dropouts": 0, "watched": 0.0})
+        station["name"] = name
+        return station
+
+    for station_id, name, seconds in watched:
+        entry(station_id, name)["watched"] = seconds
+    for ts, station_id, name, kind, seconds in rows:
+        station = entry(station_id, name)
+        if kind == "dead_air":
+            station["dead_air"] += 1
+        elif kind == "dropout":
+            station["dropouts"] += 1
+        else:
+            station["count"] += 1
+            station["total"] += seconds
+            station["longest"] = max(station["longest"], seconds)
+            station["last"] = ts
+    for station in stations.values():
+        enough = station["watched"] >= MIN_RANK_SECONDS
+        station["per_hour"] = (round(station["count"] * 3600 / station["watched"], 2)
+                               if enough else None)
+        station["total"] = round(station["total"], 1)
+        station["watched"] = round(station["watched"])
+    return {
+        # Wer nie eine Lücke hatte, steht nur in "clean".
+        "stations": sorted((s for s in stations.values()
+                            if s["count"] or s["dead_air"] or s["dropouts"]),
+                           key=lambda s: (s["per_hour"] is None, -(s["per_hour"] or 0),
+                                          -s["count"], s["name"].casefold())),
+        "clean": sum(not (s["count"] or s["dead_air"] or s["dropouts"])
+                     for s in stations.values()),
+        "recent": [{"ts": ts, "name": name, "kind": kind, "seconds": seconds}
+                   for ts, _, name, kind, seconds in reversed(rows[-RECENT_GAPS:])],
+    }
+
+
 def build(db_path: str, days, now: float, tz: str = None) -> dict:
     """Alles für die Statistik-Seite, fertig zusammengefasst. days=None: alles."""
     since = 0 if days is None else now - days * 86400
@@ -311,6 +381,7 @@ def build(db_path: str, days, now: float, tz: str = None) -> dict:
         "days": days, "ranking": [], "best_station_id": None, "heatmap": [],
         "songs": [], "artists": [], "stations": [], "airings": 0,
         "christmas": {"total": 0, "skipped": 0, "stations": [], "songs": []},
+        "gaps": _gaps([], []), "gaps_since": None,
         "stats_since": None, "songs_since": None,
         "min_rank_seconds": MIN_RANK_SECONDS,
     }
@@ -327,6 +398,15 @@ def build(db_path: str, days, now: float, tz: str = None) -> dict:
             result["christmas"] = _christmas(conn.execute(
                 "SELECT station_id, station_name, artist, title, action FROM christmas_log"
                 " WHERE ts >= ? ORDER BY ts", (since,)).fetchall())
+        if "station_gaps" in tables and "gap_time" in tables:
+            result["gaps"] = _gaps(
+                conn.execute("SELECT ts, station_id, station_name, kind, seconds FROM station_gaps"
+                             " WHERE ts >= ? ORDER BY ts", (since,)).fetchall(),
+                # MAX(hour) legt fest, aus welcher Zeile SQLite den Namen nimmt.
+                [row[:3] for row in conn.execute(
+                    "SELECT station_id, station_name, SUM(seconds), MAX(hour) FROM gap_time"
+                    " WHERE hour >= ? GROUP BY station_id", (int(since // 3600) * 3600,))])
+            result["gaps_since"] = conn.execute("SELECT MIN(hour) FROM gap_time").fetchone()[0]
         if "title_log" in tables:
             songs = merge_songs(conn.execute(
                 "SELECT artist, title, order_sure, COUNT(*) FROM title_log WHERE started_at >= ?"
