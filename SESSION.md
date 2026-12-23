@@ -11672,3 +11672,24 @@ eine Attrappe getestet, um die laufende Wiedergabe nicht zu stören.
 **Noch nicht:** Ende des Dauerlaufs, Test auf iPad, Handy, Fernseher und
 AV-Receiver, Mitschnitt mit `tcpdump` auf der VPN-Schnittstelle, Neubau des
 Players (zeigt noch v1.29.0), GitHub-Push.
+
+## 2026-12-23 — Nachtrag v1.30.0: Dauerlauf beendet
+
+**Verifiziert:** 1810 s über den DLNA-Dienst ohne Abbruch, 43,5 MB, das sind
+1813,6 s Ton. Beim Dekodieren eine einzige Meldung (`invalid new backstep`), sie
+passt zum Einstieg mitten im laufenden Stream. Dienst ohne Neustart, danach
+23 MB RAM und 0,01 % CPU.
+
+## 2026-12-23 — Deploy v1.30.0 auf Dockfish
+
+**Auslöser:** Nutzer: "commit, push & deploy, erstmal nur auf Forgejo".
+
+**Umsetzung:** Sicherung der vier Datenbanken und beider JSON-Dateien nach
+`~/radiosabbelnich-backup-2026-12-23-v1.30.0`, Player-Image gebaut, um 07:33 Uhr
+neu gestartet. Icecast und der DLNA-Dienst liefen durch.
+
+**Verifiziert:** `integrity_check` der Sicherungen ok, Container meldet v1.30.0,
+`/`, `/config` und `/stats` antworten, kein Fehler im Log der ersten 75 s, nur
+eine Warnung zu einem stummen Vorpuffer (80s80s, pausiert). DLNA-Stream liefert.
+
+**Noch nicht:** GitHub-Push, Test auf iPad, Handy, Fernseher und AV-Receiver.
