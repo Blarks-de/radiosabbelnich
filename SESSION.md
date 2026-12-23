@@ -11623,3 +11623,52 @@ im Browser angesehen, Speichern und Ablehnen falscher Werte geprüft.
 Vorgepufferte Sender werden nicht geprüft.
 
 **Noch nicht:** GitHub-Push, Deploy, Lauf am echten Radio.
+
+## 2026-12-22 — Deploy v1.29.0 auf Dockfish
+
+**Auslöser:** Nutzer: "jetzt auf Dockfish deployen".
+
+**Umsetzung:** Vorher Commit `106becb` nach Forgejo gepusht (nicht GitHub).
+Sicherung der vier Datenbanken und beider JSON-Dateien nach
+`~/radiosabbelnich-backup-2026-12-22-v1.29.0`, Image gebaut, Dienst um 18:08 Uhr
+neu gestartet.
+
+**Verifiziert:** `integrity_check` der Sicherungen ok, Container meldet v1.29.0,
+kein Fehler im Log, `/stats` und `/config` antworten, 7605 Logbuch-Einträge
+unverändert. `gap_time` füllt sich (62 s nach der ersten Minute), noch keine
+Lücke.
+
+**Noch nicht:** GitHub-Push, erste echte Lücke im laufenden Betrieb.
+
+## 2026-12-23 — v1.30.0: Stream im Heimnetz automatisch finden (DLNA)
+
+**Auslöser:** Nutzer: Der Stream soll in der Wohnung ohne Adresse gefunden
+werden (iPad, Handy, Fernseher, weitere Geräte), nur im Heimnetz sichtbar.
+Stream-Adresse und Google-Lautsprecher müssen unverändert weiterlaufen.
+
+**Befund vorher:** VLC sucht per mDNS laut Quelltext nicht nach Webradio, ein
+Bonjour-Eintrag wäre dort unsichtbar. Icecast antwortet auf HEAD mit 400. Der
+Google-Lautsprecher holt den Stream direkt bei Icecast.
+
+**Umsetzung:** Neuer optionaler Container `discovery` (`python/dlna_server.py`,
+`Dockerfile.discovery`, Compose-Profil), nur Standardbibliothek. Meldet sich per
+SSDP als Medienserver mit einem Eintrag und reicht den Stream durch. Gestartet
+mit `--no-deps`; Begründungen in `ARCHITECTURE.md`.
+
+**Verifiziert:** 165 Tests im Container-Image grün (13 neue), Ruff und Build ok.
+VLC 3.0.24 unter Linux findet den Server, öffnet den Eintrag und erkennt MP3 mit
+192 kbit/s; auf einem Mac im LAN wurde 21 s mit VLC gehört. Icecast und Player
+liefen ohne Neustart weiter, der Google-Lautsprecher blieb verbunden. Multicast
+auf der VPN-Schnittstelle lehnt der Kernel ab, eine Anfrage mit VPN-Absender
+wies der Dienst ab. Dauerlauf: beim Commit rund 9 von 30 Minuten ohne Abbruch.
+
+**Stolperstein:** VLCs `upnp://`-Adresse ist die Control-URL mit ersetztem
+Schema (`upnp://host:8201/control/ContentDirectory?ObjectID=0`). Andere Formen
+melden "No response from browse() action", ohne den Server je anzufragen.
+
+**Bewusst NICHT gemacht:** Kein Bonjour-Eintrag. Neustart von Icecast nur gegen
+eine Attrappe getestet, um die laufende Wiedergabe nicht zu stören.
+
+**Noch nicht:** Ende des Dauerlaufs, Test auf iPad, Handy, Fernseher und
+AV-Receiver, Mitschnitt mit `tcpdump` auf der VPN-Schnittstelle, Neubau des
+Players (zeigt noch v1.29.0), GitHub-Push.

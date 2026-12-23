@@ -31,6 +31,7 @@
 - [Automatische Update-Prüfung (update_check.py)](#automatische-update-prüfung-update_checkpy)
 - [Docker: Host- vs. Container-Layout](#docker-host--vs-container-layout)
 - [TLS/HTTPS (optional, `TLS_CERT_FILE`/`TLS_KEY_FILE` in `.env`)](#tlshttps-optional-tls_cert_filetls_key_file-in-env)
+- [Auffindbarkeit im Heimnetz (dlna_server.py)](#auffindbarkeit-im-heimnetz-dlna_serverpy)
 - [Sicherheitsmodell](#sicherheitsmodell)
 - [Offene Punkte](#offene-punkte)
 
@@ -2211,6 +2212,47 @@ jeder Senderwechsel nachhinkt. Weder ein halbierter Icecast-Burst (32 statt
 (gemessen am 2026-12-19). Wer darunter will, braucht einen eigenen
 Wiedergabeweg (z.B. MediaSource).
 
+## Auffindbarkeit im Heimnetz (dlna_server.py)
+
+Optionaler dritter Container (`discovery`, Compose-Profil gleichen Namens), der
+keinen Code und keinen Zustand mit dem Hauptprogramm teilt. Er ist für Icecast
+nur ein weiterer Hörer, solange jemand über ihn abspielt.
+
+```mermaid
+flowchart LR
+    Geraet(("VLC, Fernseher,<br/>AV-Receiver"))
+    subgraph D["discovery (Netz des Hosts)"]
+        SSDP["SSDP, UDP 1900<br/>nur LAN-Schnittstelle"]
+        HTTP["HTTP, TCP 8201<br/>Beschreibung, Browse, /stream.mp3"]
+    end
+    Geraet -- "Suche (Multicast)" --> SSDP
+    Geraet -- "Eintrag lesen, abspielen" --> HTTP
+    HTTP -- "127.0.0.1:8000" --> Icecast[["Icecast"]]
+```
+
+- **DLNA statt mDNS/Bonjour:** VLC sucht per mDNS nur nach FTP, SMB, NFS, SFTP,
+  WebDAV, RTSP, NDI und Chromecast (`bonjour.m`, `avahi.c`, `microdns.c`). Ein
+  als HTTP angemeldeter MP3-Stream erschiene dort nie.
+- **Eigener Dienst statt fertigem Medienserver:** Die üblichen Server verwalten
+  Dateisammlungen; hier geht es um einen einzigen endlosen Stream.
+- **Durchreichen statt Verweis auf Icecast:** Icecast 2.4 beantwortet HEAD mit
+  400 und sendet keine DLNA-Header, beides fragen Fernseher oft vorher ab.
+- **`network_mode: host` ist nötig:** Multicast aus dem LAN erreicht Container
+  im Bridge-Netz nicht.
+- **Nur LAN, mehrfach abgesichert:** Beitritt zur Multicast-Gruppe nur auf der
+  Schnittstelle mit `DISCOVERY_IP`; `IP_MULTICAST_ALL=0`, weil Linux sonst auch
+  Pakete zustellt, deren Gruppe ein anderer Prozess auf einer anderen
+  Schnittstelle abonniert hat; Prüfung der Eingangsschnittstelle per
+  `IP_PKTINFO`; TTL 1. HTTP bindet nur an `DISCOVERY_IP` und weist Absender
+  außerhalb von `DISCOVERY_NET` ab, denn über eine Subnetz-Route kann auch
+  VPN-Verkehr auf der LAN-Adresse ankommen. Grenze: Setzt ein anderer Router
+  die Absenderadresse auf eine LAN-Adresse um, ist das nicht erkennbar.
+- **`musicTrack` statt `audioBroadcast`** als Objektklasse, weil ältere Geräte
+  unbekannte Unterklassen ausblenden.
+- Bricht Icecast ab, endet die Wiedergabe wie bei direktem Hören. Verschwindet
+  die LAN-Adresse, beendet sich der Dienst und Docker startet ihn neu, damit er
+  der Multicast-Gruppe frisch beitritt.
+
 ## Sicherheitsmodell
 
 Web-Interface und Config-Seite haben keinerlei Authentifizierung. Die
@@ -2225,6 +2267,9 @@ hat vollen Zugriff.
 - `sync_prebuffer()`/`pb.stop()` können den Hauptloop blockieren (bis
   ~9 s pro Quelle, siehe Prebuffering oben).
 - Das Web-Interface zeigt keinen Stream-Health-Status.
+- DLNA-Dienst: Die Wiedergabe auf Fernseher und AV-Receiver ist noch nicht
+  geprüft. In der Hörerliste stehen seine Hörer mit der Adresse der
+  Docker-Bridge, nur der User-Agent zeigt das echte Gerät.
 - Statistik: Beim harten Beenden des Containers geht höchstens die letzte
   Minute Zähler verloren. `station_stats` wird nie aufgeräumt. Bei Zeiträumen
   über eine Zeitumstellung stimmt die Heatmap, die UTC-Stundenzeilen werden

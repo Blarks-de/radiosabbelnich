@@ -53,6 +53,8 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # Der kleine DLNA-Dienst hat ein eigenes Image.
+      - run: docker build -f Dockerfile.discovery .
 
   android:
     name: Android-Build (Debug-APK)

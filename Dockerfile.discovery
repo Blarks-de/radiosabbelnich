@@ -1,0 +1,12 @@
+# Eigenes, kleines Image für python/dlna_server.py (nur Standardbibliothek):
+# das große Image des Hauptprogramms wird dafür nicht gebraucht, und ein
+# Neubau hier berührt den laufenden Player nicht.
+FROM python:3.12-slim
+
+WORKDIR /app
+COPY python/dlna_server.py .
+COPY pics/icon-192.png icon.png
+
+ENV PYTHONUNBUFFERED=1
+USER nobody
+ENTRYPOINT ["python3", "dlna_server.py"]

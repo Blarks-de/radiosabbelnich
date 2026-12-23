@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.29.0%20%C2%B7%202026-12-22%2018:06%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.0%20%C2%B7%202026-12-23%2006:33%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.30.0 (23.12.2026):** Auf Wunsch finden VLC, Fernseher und AV-Receiver das Radio im Heimnetz von selbst ([DLNA](#im-heimnetz-automatisch-finden-dlna)).
 
 **v1.29.0 (22.12.2026):** Lückenprüfung: die Statistik-Seite zeigt, welche Sender wie oft und wie lange still waren.
 
@@ -152,6 +154,7 @@ Jens aus Hamburg
   - [Manuelle Song-Kennzeichnung](#manuelle-song-kennzeichnung)
 - [Sprache des Web-Interfaces](#sprache-des-web-interfaces)
 - [Web-Interface](#web-interface)
+  - [Im Heimnetz automatisch finden (DLNA)](#im-heimnetz-automatisch-finden-dlna)
   - [Als App installieren (PWA)](#als-app-installieren-pwa)
 - [Android-App (eigenständige Zweitumsetzung)](#android-app-eigenständige-zweitumsetzung)
 - [Architektur](#architektur)
@@ -186,6 +189,7 @@ Jens aus Hamburg
   - [Manual song tagging](#manual-song-tagging)
 - [Web interface language](#web-interface-language)
 - [Web interface](#web-interface-1)
+  - [Automatic discovery on the home network (DLNA)](#automatic-discovery-on-the-home-network-dlna)
   - [Installing as an app (PWA)](#installing-as-an-app-pwa)
 - [Android app (separate second implementation)](#android-app-separate-second-implementation)
 - [Architecture](#architecture)
@@ -1269,6 +1273,33 @@ Millisekunden statt erst beim nächsten Poll-Tick.
 Der rohe Icecast-Stream bleibt parallel unter `http://<host>:8000/radiosabbelnich.mp3`
 erreichbar (z.B. für VLC).
 
+### Im Heimnetz automatisch finden (DLNA)
+
+Ein kleiner Zusatzdienst meldet das Radio als Medienserver "Radio SabbelNich"
+an. Geräte im selben Netz finden es dann ohne Adresse:
+
+- **VLC auf iPad/iPhone:** "Netzwerk", unter "Lokales Netzwerk" antippen. Beim
+  ersten Mal den Zugriff aufs lokale Netzwerk erlauben.
+- **VLC auf Android:** "Durchsuchen", "Lokales Netzwerk".
+- **VLC am Rechner:** Wiedergabeliste, "Lokales Netzwerk", "Universal Plug'n'Play".
+- **Fernseher:** in der Quellenauswahl. Ob ein endloser Radiostream dort auch
+  spielt, hängt vom Modell ab.
+- **AV-Receiver:** Eingang "Server" oder "Medienserver".
+
+Einschalten in `.env` (nur Linux, der Dienst braucht das Netz des Hosts):
+
+```bash
+COMPOSE_PROFILES=discovery
+DISCOVERY_IP=192.168.1.10   # feste LAN-Adresse dieses Rechners
+```
+
+Danach `docker compose up -d --build --no-deps discovery`, das laufende Radio
+wird dabei nicht unterbrochen. Belegt werden UDP 1900 und TCP 8201; mit
+Firewall beide für das Heimnetz freigeben. Gesucht und geantwortet wird nur auf
+der Schnittstelle mit `DISCOVERY_IP` und nur für Adressen aus dem Heimnetz,
+nicht über ein VPN. Ausschalten: `docker compose rm -sf discovery` und
+`COMPOSE_PROFILES` wieder entfernen.
+
 ### Als App installieren (PWA)
 
 Die Player-Seite ist als Progressive Web App installierbar — praktisch fürs
@@ -1390,7 +1421,9 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `data/logs/` | Rotierende Logdatei (siehe "Logging" unten) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Standard-Mountziele für `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/faster-whisper-Cache (überschreibbar in `.env`) |
 | `data/music_library/` | Standard-Mountziel für `MUSIC_LIBRARY_FOLDER` (überschreibbar in `.env`) |
-| `docker-compose.yml` | Icecast + RadioSabbelNich als zwei Services |
+| `docker-compose.yml` | Icecast + RadioSabbelNich als zwei Services, dazu optional `discovery` (DLNA) |
+| `Dockerfile.discovery` | Kleines Image für den DLNA-Dienst |
+| `python/dlna_server.py` | DLNA-Dienst: meldet den Stream im Heimnetz an und reicht ihn durch (eigener Container) |
 | `radiosabbelnich.sh` | Alles-in-einem-Wrapper: `check`/`start`/`stop`/`restart`/`update`/`status` (Default) |
 | `.github/workflows/checks.yml` | Automatische Prüfung (GitHub Actions) bei jedem Push/PR, siehe "Automatische Prüfung (CI)" |
 | `CHANGELOG.md` | Verdichtete Versionshistorie, neueste zuerst (Details in `SESSION.md`) |
@@ -1471,6 +1504,7 @@ Trefferzahl (schlankere Variante desselben Checks aus `check`).
 | `WEBUI_PORT` | Host-Port für das Web-Interface (Default 5000) |
 | `TLS_CERT_FILE`/`TLS_KEY_FILE` | Host-Pfade zu PEM-Dateien für HTTPS (optional, siehe unten) |
 | `ICECAST_SSL_PORT` | Host-Port für den Icecast-Stream per HTTPS (Default 8443) |
+| `COMPOSE_PROFILES`/`DISCOVERY_IP` | `discovery` und die LAN-Adresse des Rechners schalten die Auffindbarkeit im Heimnetz ein (optional, siehe "Im Heimnetz automatisch finden"; dazu `DISCOVERY_NET`, `DISCOVERY_PORT`, `DISCOVERY_NAME`) |
 | `VOSK_MODEL_FOLDER` | Host-Ordner mit einem entpackten deutschen Vosk-Modell für den STT-Sprachfilter (optional, siehe eigener Abschnitt) |
 | `VOSK_MODELS_FOLDER` | Beschreibbarer Sammel-Ordner für per WebUI heruntergeladene Vosk-Modelle (optional, Default `./data/vosk-models`, siehe "STT-Sprachfilter") |
 | `UI_LANGUAGE` | Startsprache des Web-Interfaces: `en` (Basissprache) oder der Code eines Sprachpakets unter `language/` wie `de` (optional, Default `en` — siehe "Sprache des Web-Interfaces") |
@@ -1551,7 +1585,7 @@ siehe Badge oben. Vier unabhängige Jobs:
 |---|---|
 | Python | `compileall` + Ruff, nur Regeln für echte Fehler (Syntax, undefinierte Namen), keine Stil-Regeln |
 | Shellcheck | `radiosabbelnich.sh` (ab Schweregrad "warning") |
-| Docker-Build | Image aus dem `Dockerfile` baut vollständig durch (mit Layer-Cache) |
+| Docker-Build | Images aus `Dockerfile` und `Dockerfile.discovery` bauen vollständig durch (mit Layer-Cache) |
 | Android-Build | `./gradlew assembleDebug` in `android-app/`, die Debug-APK hängt 14 Tage als Artefakt am Lauf |
 
 Das sind reine Build-/Lint-Checks — Verhaltens-Tests gibt es weiterhin
@@ -1808,7 +1842,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.29.0%20%C2%B7%202026-12-22%2018:06%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.0%20%C2%B7%202026-12-23%2006:33%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1821,6 +1855,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.30.0 (2026-12-23):** Optionally VLC, TVs and AV receivers find the radio on the home network by themselves ([DLNA](#automatic-discovery-on-the-home-network-dlna)).
 
 **v1.29.0 (2026-12-22):** Gap check: the statistics page shows which stations went silent, how often and for how long.
 
@@ -2934,6 +2970,32 @@ waiting for the next poll tick.
 The raw Icecast stream also remains reachable in parallel at
 `http://<host>:8000/radiosabbelnich.mp3` (e.g. for VLC).
 
+### Automatic discovery on the home network (DLNA)
+
+A small extra service announces the radio as a media server called "Radio
+SabbelNich". Devices on the same network then find it without an address:
+
+- **VLC on iPad/iPhone:** "Network", tap it under "Local Network". Allow access
+  to the local network the first time.
+- **VLC on Android:** "Browse", "Local Network".
+- **VLC on a computer:** playlist, "Local Network", "Universal Plug'n'Play".
+- **TV:** in the source list. Whether an endless radio stream actually plays
+  there depends on the model.
+- **AV receiver:** input "Server" or "Media Server".
+
+Enable it in `.env` (Linux only, the service needs the host's network):
+
+```bash
+COMPOSE_PROFILES=discovery
+DISCOVERY_IP=192.168.1.10   # fixed LAN address of this machine
+```
+
+Then run `docker compose up -d --build --no-deps discovery`; the running radio
+is not interrupted. It uses UDP 1900 and TCP 8201; with a firewall, open both
+for the home network. It only searches and answers on the interface holding
+`DISCOVERY_IP` and only for home network addresses, not over a VPN. To disable:
+`docker compose rm -sf discovery` and remove `COMPOSE_PROFILES`.
+
 ### Installing as an app (PWA)
 
 The player page can be installed as a Progressive Web App — handy for
@@ -3052,7 +3114,9 @@ beyond the debug signing (see above).
 | `data/logs/` | Rotating log file (see "Logging" below) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Default mount targets for `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/the faster-whisper cache (overridable in `.env`) |
 | `data/music_library/` | Default mount target for `MUSIC_LIBRARY_FOLDER` (overridable in `.env`) |
-| `docker-compose.yml` | Icecast + RadioSabbelNich as two services |
+| `docker-compose.yml` | Icecast + RadioSabbelNich as two services, plus optional `discovery` (DLNA) |
+| `Dockerfile.discovery` | Small image for the DLNA service |
+| `python/dlna_server.py` | DLNA service: announces the stream on the home network and passes it through (own container) |
 | `radiosabbelnich.sh` | All-in-one wrapper: `check`/`start`/`stop`/`restart`/`update`/`status` (default) |
 | `.github/workflows/checks.yml` | Automatic checks (GitHub Actions) on every push/PR, see "Automatic checks (CI)" |
 | `CHANGELOG.md` | Condensed version history, newest first (details in `SESSION.md`) |
@@ -3129,6 +3193,7 @@ leaner version of the same check from `check`).
 | `WEBUI_PORT` | Host port for the web interface (default 5000) |
 | `TLS_CERT_FILE`/`TLS_KEY_FILE` | Host paths to PEM files for HTTPS (optional, see below) |
 | `ICECAST_SSL_PORT` | Host port for the Icecast stream over HTTPS (default 8443) |
+| `COMPOSE_PROFILES`/`DISCOVERY_IP` | `discovery` and the machine's LAN address enable discovery on the home network (optional, see "Automatic discovery on the home network"; also `DISCOVERY_NET`, `DISCOVERY_PORT`, `DISCOVERY_NAME`) |
 | `VOSK_MODEL_FOLDER` | Host folder with an unpacked German Vosk model for the STT speech filter (optional, see its own section) |
 | `VOSK_MODELS_FOLDER` | Writable shared folder for Vosk models downloaded via the WebUI (optional, default `./data/vosk-models`, see "STT speech filter") |
 | `UI_LANGUAGE` | Starting language of the web interface: `en` (base language) or the code of a language pack under `language/` such as `de` (optional, default `en` — see "Web interface language") |
@@ -3205,7 +3270,7 @@ top. Four independent jobs:
 |---|---|
 | Python | `compileall` + Ruff, only rules for real errors (syntax, undefined names), no style rules |
 | Shellcheck | `radiosabbelnich.sh` (severity "warning" and up) |
-| Docker build | the image from the `Dockerfile` builds completely (with layer cache) |
+| Docker build | the images from `Dockerfile` and `Dockerfile.discovery` build completely (with layer cache) |
 | Android build | `./gradlew assembleDebug` in `android-app/`, the debug APK is attached to the run as an artifact for 14 days |
 
 These are pure build/lint checks — there are still no behavioral tests,

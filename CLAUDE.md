@@ -124,6 +124,7 @@ python -m compileall -q python check_song_calibration.py
 ruff check --select E9,F63,F7,F82 --target-version py312 python check_song_calibration.py
 shellcheck -S warning radiosabbelnich.sh
 docker compose build radiosabbelnich
+docker compose --profile discovery build discovery
 (cd android-app && ./gradlew assembleDebug)
 ```
 

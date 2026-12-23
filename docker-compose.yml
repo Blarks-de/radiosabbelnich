@@ -244,3 +244,27 @@ services:
       # der Download nicht bei jedem Container-Neustart wiederholt wird.
       # Nur relevant, wenn engine="whisper".
       - ./data/whisper_cache:/app/whisper_cache
+
+  # Macht den Stream im Heimnetz auffindbar (DLNA/SSDP, siehe
+  # python/dlna_server.py). Startet nur mit COMPOSE_PROFILES=discovery in
+  # .env, weil er die feste LAN-Adresse des Hosts braucht (DISCOVERY_IP).
+  discovery:
+    profiles: ["discovery"]
+    build:
+      context: .
+      dockerfile: Dockerfile.discovery
+    container_name: radiosabbelnich-discovery
+    restart: unless-stopped
+    # Nötig: Suchanfragen aus dem WLAN sind Multicast und kommen in einem
+    # Docker-Bridge-Netz nie an. Der Dienst bindet sich dafür selbst nur an
+    # DISCOVERY_IP und deren Schnittstelle. Funktioniert so nur unter Linux.
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      - DISCOVERY_IP=${DISCOVERY_IP:-}
+      - DISCOVERY_PORT=${DISCOVERY_PORT:-8201}
+      - DISCOVERY_NET=${DISCOVERY_NET:-}
+      - DISCOVERY_NAME=${DISCOVERY_NAME:-Radio SabbelNich}
+      - STREAM_URL=http://127.0.0.1:${ICECAST_PORT:-8000}/radiosabbelnich.mp3
