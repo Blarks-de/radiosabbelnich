@@ -11746,3 +11746,9 @@ meldet v1.30.2; Seiten, Manifest und Icons antworten mit 200. Icecast lief
 durch, der RX-V6A war nach 10 s wieder verbunden.
 
 **Noch nicht:** Icon auf einem echten Handy.
+
+## 2026-12-25 — Nachtrag v1.30.2: Icon auf dem Handy bestätigt
+
+**Verifiziert:** Der Nutzer bestätigt das neue Icon der Web-App auf seinem
+Handy. Damit ist der offene Punkt aus dem Eintrag davor erledigt. Die
+GitHub-Checks zu v1.30.2 sind grün.
