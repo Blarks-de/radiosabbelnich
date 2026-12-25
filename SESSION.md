@@ -11721,3 +11721,28 @@ hielt an.
 
 **Noch nicht:** Anzeige des neuen Bildes auf dem Fernseher (nach dem nächsten
 Start am Receiver), Neubau des Players (zeigt noch v1.30.0).
+
+## 2026-12-25 — v1.30.2: Logo als Icon der Web-App
+
+**Auslöser:** Nutzer: auch das Platzhalter-Icon der Web-App ersetzen. Zum
+Eintrag davor: Er bestätigt das richtige Bild auf dem Fernseher, das Cover im
+Receiver ist byte-gleich mit `pics/dlna-cover.jpg`.
+
+**Umsetzung:** `icon-192.png` und `icon-512.png` mit demselben Ausschnitt wie
+das DLNA-Cover, neu `icon-maskable-512.png` mit mehr Rand für runde
+Android-Icons. Adressen im Manifest mit `?v=2`, Service-Worker-Cache v4, damit
+alte Zwischenspeicher das neue Bild nicht verdecken. `dlna-icon.png` entfällt,
+es war byte-gleich mit dem neuen `icon-192.png`.
+
+**Verifiziert:** 165 Tests im neuen Image grün, Ruff und beide Builds ok. Der
+Webserver im neuen Image liefert alle Icon-Adressen aus Manifest, Seite und
+Service Worker mit 200. Zuschnitt für iOS und Android nur in einer Vorschau
+geprüft.
+
+**Deploy:** Datenbanken und JSON-Dateien nach
+`~/radiosabbelnich-backup-2026-12-25-v1.30.2` gesichert (`title_log.db` erst
+nach dem Neustart), `integrity_check` ok. Player um 19:42 Uhr neu gestartet, er
+meldet v1.30.2; Seiten, Manifest und Icons antworten mit 200. Icecast lief
+durch, der RX-V6A war nach 10 s wieder verbunden.
+
+**Noch nicht:** Icon auf einem echten Handy.

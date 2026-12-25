@@ -164,12 +164,13 @@ _LOGO_PATH_RE = re.compile(r"/logos/([0-9a-f]{40}\.png)")
 
 _MANIFEST_JSON_BYTES = _load_static("manifest.json")
 _SERVICE_WORKER_JS_BYTES = _load_static("sw.js")
-_ICON_192_BYTES = _load_static("icon-192.png")
-_ICON_512_BYTES = _load_static("icon-512.png")
+# "maskable" hat mehr Rand: Android schneidet App-Icons rund zu.
+_APP_ICON_BYTES = {f"/{name}": _load_static(name)
+                   for name in ("icon-192.png", "icon-512.png", "icon-maskable-512.png")}
 # Browser-Tab-Icon -- eine per Center-Crop quadratisch zugeschnittene
 # Miniatur von radiosabbelnich.webp (768x768, dann intern von den Browsern auf
-# 16/32/48px skaliert), NICHT dieselbe Grafik wie icon-192/512.png (das
-# schlichte "Broadcast"-Symbol-Platzhalter fürs Installieren als App).
+# 16/32/48px skaliert), NICHT dieselbe Grafik wie icon-192/512.png (anderer
+# Ausschnitt, ohne die Verbotsschilder am Rand).
 _FAVICON_ICO_BYTES = _load_static("favicon.ico")
 # Symbole der QR-Knöpfe (VLC-Stream, Handy-Fernsteuerung) und die Neon-Bilder
 # für Senderwechsel und Radio/Player-Umschalter.
@@ -1722,8 +1723,8 @@ _PAGE_HTML = """<!doctype html>
 <link rel="icon" href="/favicon.ico">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#1abc9c">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/icon-192.png?v=2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -7022,8 +7023,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
                     self.wfile.write(_FAVICON_ICO_BYTES)
-            elif self.path in ("/icon-192.png", "/icon-512.png"):
-                icon_bytes = _ICON_192_BYTES if self.path == "/icon-192.png" else _ICON_512_BYTES
+            elif self.path.split("?")[0] in _APP_ICON_BYTES:
+                # "?v=2" in Seite und Manifest umgeht alte Zwischenspeicher,
+                # installierte Apps erkennen ein neues Icon an der Adresse.
+                icon_bytes = _APP_ICON_BYTES[self.path.split("?")[0]]
                 if icon_bytes is None:
                     self.send_error(404)
                 else:

@@ -155,6 +155,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-25
 
+- v1.30.2: Web-App mit RadioSabbelNich-Logo als Icon statt des Platzhalters, dazu eine Variante für runde Android-Icons.
+
 - v1.30.1: DLNA-Dienst liefert das RadioSabbelNich-Logo als Cover und Server-Symbol statt des Platzhalter-Icons.
 
 ## 2026-12-23

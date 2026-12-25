@@ -107,6 +107,7 @@ COPY web/manifest.json .
 COPY web/sw.js .
 COPY pics/icon-192.png .
 COPY pics/icon-512.png .
+COPY pics/icon-maskable-512.png .
 COPY pics/favicon.ico .
 COPY pics/icon-vlc.webp .
 COPY pics/icon-remote.webp .

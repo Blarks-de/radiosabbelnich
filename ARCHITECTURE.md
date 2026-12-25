@@ -2251,8 +2251,8 @@ flowchart LR
   unbekannte Unterklassen ausblenden.
 - **Eigenes Cover als JPEG unter `/cover.jpg`:** quadratischer Ausschnitt des
   Banners, 480 px (DLNA-Profil `JPEG_SM`). JPEG, weil DLNA-Geräte PNG nicht
-  können müssen. Das PWA-Icon `icon-192.png` taugt dafür nicht, es ist ein
-  Platzhalter.
+  können müssen. Das Symbol des Medienservers ist das PWA-Icon
+  `icon-192.png`.
 - Bricht Icecast ab, endet die Wiedergabe wie bei direktem Hören. Verschwindet
   die LAN-Adresse, beendet sich der Dienst und Docker startet ihn neu, damit er
   der Multicast-Gruppe frisch beitritt.

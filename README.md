@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.1%20%C2%B7%202026-12-25%2019:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.2%20%C2%B7%202026-12-25%2019:40%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.30.2 (25.12.2026):** Die installierte Web-App hat das RadioSabbelNich-Logo als Icon.
 
 **v1.30.1 (25.12.2026):** DLNA-Geräte bekommen das RadioSabbelNich-Logo statt eines Platzhalters.
 
@@ -1334,7 +1336,8 @@ Ein Service Worker (`sw.js`) cached die statische Oberflächen-Hülle
 (`/api/*`, der Audio-Stream selbst) sind davon ausdrücklich ausgenommen,
 ohne Netzwerkverbindung zeigt die App also weiterhin ehrlich "Verbindung
 zum Server verloren" statt einen eingefrorenen alten Zustand. Icons unter
-`icon-192.png`/`icon-512.png` sind aktuell schlichte Platzhalter-Grafiken.
+`icon-192.png`/`icon-512.png` zeigen das Logo, `icon-maskable-512.png` hat
+mehr Rand für Android, das App-Icons rund zuschneidet.
 
 ## Android-App (eigenständige Zweitumsetzung)
 
@@ -1409,8 +1412,8 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `web/qrcode.js` | Vendorte QR-Code-Bibliothek (MIT, kazuhikoarase/qrcode-generator) fürs "📱 QR-Code"-Popup |
 | `web/manifest.json` | PWA-Manifest (Name, Icons, `display: standalone`) fürs "Zum Startbildschirm hinzufügen" |
 | `web/sw.js` | Service Worker: cached die statische Oberflächen-Hülle fürs Offline-Öffnen, kein Audio/API-Caching |
-| `pics/icon-192.png`, `pics/icon-512.png` | PWA-Icons fürs Installieren als App (aktuell Platzhalter) |
-| `pics/dlna-cover.jpg`, `pics/dlna-icon.png` | Logo für DLNA-Geräte: Cover beim Abspielen (480 px) und Symbol des Medienservers (192 px) |
+| `pics/icon-192.png`, `pics/icon-512.png`, `pics/icon-maskable-512.png` | Logo als PWA-Icon fürs Installieren als App; `icon-192.png` ist auch das Symbol des DLNA-Servers |
+| `pics/dlna-cover.jpg` | Logo als Cover beim Abspielen über DLNA (480 px) |
 | `pics/favicon.ico` | Browser-Tab-Icon, quadratische Miniatur von `radiosabbelnich.webp` |
 | `pics/icon-last.webp`, `icon-next.webp`, `icon-radio.webp`, `icon-player.webp` | Neon-Bilder im Bedienpanel (Senderwechsel nur bei deutscher Oberfläche) und im Umschalter der Player-Seite |
 | `pics/icon-vlc.webp`, `pics/icon-remote.webp` | Symbole der QR-Knöpfe "VLC Stream" und "Handy Fernsteuerung" auf der Startseite |
@@ -1845,7 +1848,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.1%20%C2%B7%202026-12-25%2019:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.2%20%C2%B7%202026-12-25%2019:40%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1858,6 +1861,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.30.2 (2026-12-25):** The installed web app uses the RadioSabbelNich logo as its icon.
 
 **v1.30.1 (2026-12-25):** DLNA devices get the RadioSabbelNich logo instead of a placeholder.
 
@@ -3033,7 +3038,8 @@ icons, QR library) for offline opening — actual live data (`/api/*`,
 the audio stream itself) is explicitly excluded, so without a network
 connection the app still honestly shows "connection to server lost"
 instead of a frozen stale state. The icons at `icon-192.png`/
-`icon-512.png` are currently plain placeholder graphics.
+`icon-512.png` show the logo; `icon-maskable-512.png` has more margin for
+Android, which crops app icons to a circle.
 
 ## Android app (separate second implementation)
 
@@ -3105,8 +3111,8 @@ beyond the debug signing (see above).
 | `web/qrcode.js` | Vendored QR code library (MIT, kazuhikoarase/qrcode-generator) for the "📱 QR code" popup |
 | `web/manifest.json` | PWA manifest (name, icons, `display: standalone`) for "Add to home screen" |
 | `web/sw.js` | Service worker: caches the static UI shell for offline opening, no audio/API caching |
-| `pics/icon-192.png`, `pics/icon-512.png` | PWA icons for installing as an app (currently placeholders) |
-| `pics/dlna-cover.jpg`, `pics/dlna-icon.png` | Logo for DLNA devices: cover during playback (480 px) and media server icon (192 px) |
+| `pics/icon-192.png`, `pics/icon-512.png`, `pics/icon-maskable-512.png` | Logo as PWA icon for installing as an app; `icon-192.png` is also the DLNA server icon |
+| `pics/dlna-cover.jpg` | Logo as cover during DLNA playback (480 px) |
 | `pics/favicon.ico` | Browser tab icon, a square thumbnail of `radiosabbelnich.webp` |
 | `pics/icon-last.webp`, `icon-next.webp`, `icon-radio.webp`, `icon-player.webp` | Neon images in the control panel (station buttons only with the German UI) and in the player page toggle |
 | `pics/icon-vlc.webp`, `pics/icon-remote.webp` | Icons of the "VLC Stream" and "Phone Remote" QR buttons on the start page |
