@@ -11693,3 +11693,31 @@ neu gestartet. Icecast und der DLNA-Dienst liefen durch.
 eine Warnung zu einem stummen Vorpuffer (80s80s, pausiert). DLNA-Stream liefert.
 
 **Noch nicht:** GitHub-Push, Test auf iPad, Handy, Fernseher und AV-Receiver.
+
+## 2026-12-25 — v1.30.1: Richtiges Logo für DLNA-Geräte
+
+**Auslöser:** Nutzer hört über den AV-Receiver, auf dem Fernseher erscheint ein
+"Standardlogo". Frage, ob dort das RadioSabbelNich-Logo stehen kann.
+
+**Befund:** Das Bild kam von uns. Der Receiver (Yamaha RX-V6A) hatte das Cover
+des DLNA-Dienstes übernommen, byte-gleich mit `pics/icon-192.png` (707 Bytes),
+dem Platzhalter der PWA.
+
+**Umsetzung:** `pics/dlna-cover.jpg` (480 px) und `pics/dlna-icon.png` (192 px)
+aus `radiosabbelnich.webp`: quadratischer Ausschnitt, angeschnittene
+Verbotsschilder am Rand geschwärzt. Cover unter neuer Adresse `/cover.jpg`,
+damit kein Gerät das alte Bild aus dem Zwischenspeicher zeigt.
+
+**Verifiziert:** 165 Tests im Container-Image grün, Ruff und Build ok. Das neue
+Image liefert im isolierten Docker-Netz Cover (70207 Bytes), Symbol und
+Beschreibung aus. Nebenbei belegt: Wiedergabe auf dem RX-V6A läuft (über 23
+Minuten am Stück).
+
+**Bewusst NICHT gemacht:** PWA-Icons `icon-192/512.png` bleiben Platzhalter.
+
+**Deploy:** DLNA-Dienst neu gestartet, `/cover.jpg` kommt im Heimnetz mit
+`image/jpeg` und 70207 Bytes an. Player und Icecast liefen durch, der Receiver
+hielt an.
+
+**Noch nicht:** Anzeige des neuen Bildes auf dem Fernseher (nach dem nächsten
+Start am Receiver), Neubau des Players (zeigt noch v1.30.0).

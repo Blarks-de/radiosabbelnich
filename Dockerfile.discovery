@@ -5,7 +5,8 @@ FROM python:3.12-slim
 
 WORKDIR /app
 COPY python/dlna_server.py .
-COPY pics/icon-192.png icon.png
+COPY pics/dlna-icon.png icon.png
+COPY pics/dlna-cover.jpg cover.jpg
 
 ENV PYTHONUNBUFFERED=1
 USER nobody

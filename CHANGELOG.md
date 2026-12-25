@@ -153,6 +153,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-25
+
+- v1.30.1: DLNA-Dienst liefert das RadioSabbelNich-Logo als Cover und Server-Symbol statt des Platzhalter-Icons.
+
 ## 2026-12-23
 
 - v1.30.0: Neuer optionaler Dienst `discovery`: VLC, Fernseher und AV-Receiver finden den Stream im Heimnetz per DLNA von selbst. Icecast und Player unverändert.

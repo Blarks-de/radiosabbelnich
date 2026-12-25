@@ -71,6 +71,8 @@ class SoapTests(unittest.TestCase):
         self.assertEqual(len(didl), 1)
         self.assertEqual(didl[0][0].text, "Radio & Co")
         self.assertIn("http://192.168.1.10:8201/stream.mp3", unescape(xml))
+        art = didl[0].find("{urn:schemas-upnp-org:metadata-1-0/upnp/}albumArtURI")
+        self.assertEqual(art.text, "http://192.168.1.10:8201/cover.jpg")
         self.assertEqual(self.result(browse(flag="BrowseMetadata"))[0][0].get("id"), "0")
         self.assertEqual(self.result(browse("1", "BrowseMetadata"))[0][0].get("id"), "1")
 
@@ -117,7 +119,7 @@ class HttpTests(unittest.TestCase):
         self.icecast = self.serve(ThreadingHTTPServer(("127.0.0.1", 0), FakeIcecast))
         cfg = dlna.Config("127.0.0.1", port=0, net="127.0.0.0/8",
                           stream_url=f"http://127.0.0.1:{self.icecast.server_port}/x.mp3")
-        self.server = self.serve(dlna.Server(cfg, b"PNG"))
+        self.server = self.serve(dlna.Server(cfg, b"PNG", b"JPEG"))
 
     def serve(self, server):
         threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
@@ -156,6 +158,8 @@ class HttpTests(unittest.TestCase):
 
     def test_other_paths(self):
         self.assertEqual(self.ask("GET", "/icon.png")[1], b"PNG")
+        response, body = self.ask("GET", "/cover.jpg")
+        self.assertEqual((response.getheader("Content-Type"), body), ("image/jpeg", b"JPEG"))
         self.assertEqual(self.ask("GET", "/../etc/passwd")[0].status, 404)
         response, body = self.ask("POST", "/control/ContentDirectory", browse())
         self.assertEqual(response.status, 200)

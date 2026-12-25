@@ -2249,6 +2249,10 @@ flowchart LR
   die Absenderadresse auf eine LAN-Adresse um, ist das nicht erkennbar.
 - **`musicTrack` statt `audioBroadcast`** als Objektklasse, weil ältere Geräte
   unbekannte Unterklassen ausblenden.
+- **Eigenes Cover als JPEG unter `/cover.jpg`:** quadratischer Ausschnitt des
+  Banners, 480 px (DLNA-Profil `JPEG_SM`). JPEG, weil DLNA-Geräte PNG nicht
+  können müssen. Das PWA-Icon `icon-192.png` taugt dafür nicht, es ist ein
+  Platzhalter.
 - Bricht Icecast ab, endet die Wiedergabe wie bei direktem Hören. Verschwindet
   die LAN-Adresse, beendet sich der Dienst und Docker startet ihn neu, damit er
   der Multicast-Gruppe frisch beitritt.
@@ -2267,8 +2271,8 @@ hat vollen Zugriff.
 - `sync_prebuffer()`/`pb.stop()` können den Hauptloop blockieren (bis
   ~9 s pro Quelle, siehe Prebuffering oben).
 - Das Web-Interface zeigt keinen Stream-Health-Status.
-- DLNA-Dienst: Die Wiedergabe auf Fernseher und AV-Receiver ist noch nicht
-  geprüft. In der Hörerliste stehen seine Hörer mit der Adresse der
+- DLNA-Dienst: Die Wiedergabe läuft auf einem Yamaha RX-V6A, direkt auf einem
+  Fernseher ist sie noch nicht geprüft. In der Hörerliste stehen seine Hörer mit der Adresse der
   Docker-Bridge, nur der User-Agent zeigt das echte Gerät.
 - Statistik: Beim harten Beenden des Containers geht höchstens die letzte
   Minute Zähler verloren. `station_stats` wird nie aufgeräumt. Bei Zeiträumen

@@ -314,7 +314,8 @@ class UpnpError(Exception):
 def _didl(content):
     return ('<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" '
             'xmlns:dc="http://purl.org/dc/elements/1.1/" '
-            'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">'
+            'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" '
+            'xmlns:dlna="urn:schemas-dlna-org:metadata-1-0/">'
             f"{content}</DIDL-Lite>")
 
 
@@ -327,7 +328,8 @@ def browse(cfg, arguments):
     item = ('<item id="1" parentID="0" restricted="1">'
             f"<dc:title>{escape(cfg.name)}</dc:title>"
             "<upnp:class>object.item.audioItem.musicTrack</upnp:class>"
-            f"<upnp:albumArtURI>{cfg.base}/icon.png</upnp:albumArtURI>"
+            # JPEG_SM: bis 640x480. JPEG, weil DLNA-Geräte PNG nicht können müssen.
+            f'<upnp:albumArtURI dlna:profileID="JPEG_SM">{cfg.base}/cover.jpg</upnp:albumArtURI>'
             f'<res protocolInfo="{PROTOCOL_INFO}" bitrate="24000" '
             f'sampleFrequency="44100" nrAudioChannels="2">{cfg.base}/stream.mp3</res></item>')
     object_id, flag = arguments.get("ObjectID", ""), arguments.get("BrowseFlag", "")
@@ -434,6 +436,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, service_description(path[1:-4]))
         elif path == "/icon.png" and self.server.icon:
             self._send(200, self.server.icon, "image/png")
+        elif path == "/cover.jpg" and self.server.cover:
+            self._send(200, self.server.cover, "image/jpeg")
         else:
             self._send(404)
 
@@ -524,8 +528,8 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, cfg, icon=b""):
-        self.cfg, self.icon = cfg, icon
+    def __init__(self, cfg, icon=b"", cover=b""):
+        self.cfg, self.icon, self.cover = cfg, icon, cover
         self.streams = threading.BoundedSemaphore(MAX_STREAMS)
         # Nur diese eine Adresse, nicht 0.0.0.0: der Container teilt das Netz
         # des Hosts und wäre sonst auch auf dem VPN erreichbar.
@@ -544,6 +548,16 @@ class Server(ThreadingHTTPServer):
             log.exception("Fehler bei Anfrage von %s", client_address[0])
 
 
+def load_image(name):
+    """Bild neben dieser Datei; fehlt es, läuft der Dienst ohne."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), "rb") as handle:
+            return handle.read()
+    except OSError as exc:
+        log.warning("Bild %s nicht lesbar: %s", name, exc)
+        return b""
+
+
 def main():
     logging.basicConfig(level=os.environ.get("DISCOVERY_LOG_LEVEL", "INFO"),
                         format="%(asctime)s %(levelname).1s %(message)s", datefmt="%H:%M:%S")
@@ -556,13 +570,7 @@ def main():
     except (KeyError, ValueError) as exc:
         sys.exit(f"Konfiguration unvollständig (DISCOVERY_IP/STREAM_URL in .env?): {exc}")
 
-    icon_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.png")
-    icon = b""
-    if os.path.isfile(icon_file):
-        with open(icon_file, "rb") as handle:
-            icon = handle.read()
-
-    server = Server(cfg, icon)
+    server = Server(cfg, load_image("icon.png"), load_image("cover.jpg"))
     ssdp = Ssdp(cfg)
     stop = threading.Event()
     for number in (signal.SIGTERM, signal.SIGINT):
