@@ -140,8 +140,10 @@ cfg_si_checkbox=Mostrar informações das estações
 cfg_si_green=Luz verde até (zaps por hora)
 cfg_si_red=Luz vermelha a partir de (zaps por hora)
 cfg_si_min_hours=Cinzento abaixo de (horas de dados em 30 dias)
-cfg_si_country_placeholder=País (2 letras, vazio = automático)
-cfg_si_state_label=Estado federado alemão (automático)
+cfg_si_country_label=País
+cfg_si_country_placeholder=2 letras, vazio = automático
+cfg_si_state_label=Estado federado alemão
+cfg_si_state_auto=automático
 cfg_si_logo_placeholder=URL do logótipo (vazio = automático)
 cfg_si_refresh_btn=Obter informações de novo
 cfg_si_refresh_started=A obter informações das estações.

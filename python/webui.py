@@ -3945,6 +3945,8 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 <header class="topbar">
   <div class="topbar-row">
     <img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
+  .edit-label { display: grid; gap: .1rem; min-width: 0; }
+  .edit-label > span { font-size: .8rem; opacity: .75; }
     <h1 data-i18n="cfg_heading">⚙ Sender verwalten</h1>
     <span class="version-tag">%%VERSION%%</span>
     <a class="back" href="/" data-i18n="cfg_back_link">← zurück zum Player</a>
@@ -5139,7 +5141,6 @@ function renderEditFields(s, parent) {
   // (siehe renderStationsList()-Docstring), dann bleibt nur "Standard".
   const langCodes = Object.keys((lastSttCfg && lastSttCfg.languages) || {}).sort();
   const langSelect = document.createElement('select');
-  langSelect.title = t('cfg_station_lang_label');
   langSelect.innerHTML = ['<option value="">' + esc(t('cfg_station_lang_default')) + '</option>']
     .concat(langCodes.map(code =>
       `<option value="${esc(code)}"${code === (s.language || '') ? ' selected' : ''}>${esc(code)}</option>`))
@@ -5162,7 +5163,8 @@ function renderEditFields(s, parent) {
   weightHint.textContent = t('cfg_weight_hint');
   weightInfo.append(weightSummary, weightHint);
 
-  fields.append(nameInput, urlInput, catSelect, langSelect, weightLabel, weightInfo);
+  fields.append(nameInput, urlInput, catSelect,
+                labelled('cfg_station_lang_label', langSelect), weightLabel, weightInfo);
 
   // Sender-Infos von Hand: haben Vorrang vor den geholten Werten.
   const manual = s.info_override || {country: '', state: '', logo_url: ''};
@@ -5172,8 +5174,7 @@ function renderEditFields(s, parent) {
   countryInput.value = manual.country;
   countryInput.placeholder = t('cfg_si_country_placeholder');
   const stateSelect = document.createElement('select');
-  stateSelect.title = t('cfg_si_state_label');
-  stateSelect.innerHTML = ['<option value="">' + esc(t('cfg_si_state_label')) + '</option>']
+  stateSelect.innerHTML = ['<option value="">' + esc(t('cfg_si_state_auto')) + '</option>']
     .concat(['bw', 'by', 'be', 'bb', 'hb', 'hh', 'he', 'mv', 'ni', 'nw', 'rp', 'sl', 'sn', 'st', 'sh', 'th']
       .map(c => `<option value="${c}"${c === manual.state ? ' selected' : ''}>${esc(t(`si_state_${c}`))}</option>`))
     .join('');
@@ -5196,7 +5197,8 @@ function renderEditFields(s, parent) {
       showMsg(t('common_error', {msg: e.message}), true);
     }
   };
-  fields.append(countryInput, stateSelect, logoInput, refreshBtn);
+  fields.append(labelled('cfg_si_country_label', countryInput),
+                labelled('cfg_si_state_label', stateSelect), logoInput, refreshBtn);
   parent.appendChild(fields);
 
   const saveBtn = document.createElement('button');
@@ -5233,6 +5235,17 @@ function renderEditFields(s, parent) {
   cancelBtn.textContent = t('common_cancel');
   cancelBtn.onclick = () => { editingId = null; renderStationsList(); };
   parent.append(saveBtn, ' ', cancelBtn);
+}
+
+// Sichtbare Beschriftung über dem Feld: "de" bei der Sprache wurde sonst für
+// das Land gehalten.
+function labelled(key, control) {
+  const label = document.createElement('label');
+  label.className = 'edit-label';
+  const text = document.createElement('span');
+  text.textContent = t(key);
+  label.append(text, control);
+  return label;
 }
 
 document.getElementById('add-form').addEventListener('submit', async (ev) => {

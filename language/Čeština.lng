@@ -139,8 +139,10 @@ cfg_si_checkbox=Zobrazit informace o stanicích
 cfg_si_green=Zelená kontrolka do (přepnutí za hodinu)
 cfg_si_red=Červená kontrolka od (přepnutí za hodinu)
 cfg_si_min_hours=Šedá pod (hodin dat za 30 dní)
-cfg_si_country_placeholder=Země (2 písmena, prázdné = automaticky)
-cfg_si_state_label=Německá spolková země (automaticky)
+cfg_si_country_label=Země
+cfg_si_country_placeholder=2 písmena, prázdné = automaticky
+cfg_si_state_label=Německá spolková země
+cfg_si_state_auto=automaticky
 cfg_si_logo_placeholder=Adresa loga (prázdné = automaticky)
 cfg_si_refresh_btn=Načíst informace znovu
 cfg_si_refresh_started=Načítají se informace o stanicích.

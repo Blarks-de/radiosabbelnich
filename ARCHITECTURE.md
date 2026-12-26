@@ -613,7 +613,8 @@ wird dagegen 30 Tage gemerkt.
 
 **Handwerte getrennt** (`station_override`): so kann kein Abruf sie
 überschreiben. Ein von Hand gesetztes Land verdrängt auch das gefundene
-Bundesland.
+Bundesland. Umgekehrt legt ein Bundesland ohne Land das Land auf DE fest, auch
+wenn der Abruf ein anderes fand; ein ausdrücklich anderes Land bleibt ein Fehler.
 
 **Logos kommen von Fremden**: nur öffentliche Adressen (auch nach
 Weiterleitungen), höchstens 1 MB, nur Rasterformate nach den ersten Bytes

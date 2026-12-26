@@ -95,8 +95,10 @@ cfg_si_checkbox=Sender-Infos anzeigen
 cfg_si_green=Ampel grün bis (Zapps pro Stunde)
 cfg_si_red=Ampel rot ab (Zapps pro Stunde)
 cfg_si_min_hours=Grau unter (Stunden Daten in 30 Tagen)
-cfg_si_country_placeholder=Land (2 Buchstaben, leer = automatisch)
-cfg_si_state_label=Bundesland (automatisch)
+cfg_si_country_label=Land
+cfg_si_country_placeholder=2 Buchstaben, leer = automatisch
+cfg_si_state_label=Bundesland
+cfg_si_state_auto=automatisch
 cfg_si_logo_placeholder=Logo-URL (leer = automatisch)
 cfg_si_refresh_btn=Infos neu holen
 cfg_si_refresh_started=Sender-Infos werden geholt.

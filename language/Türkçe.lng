@@ -140,8 +140,10 @@ cfg_si_checkbox=İstasyon bilgilerini göster
 cfg_si_green=Yeşil lamba üst sınırı (saatte geçiş)
 cfg_si_red=Kırmızı lamba alt sınırı (saatte geçiş)
 cfg_si_min_hours=Şu kadarın altında gri (30 günde veri saati)
-cfg_si_country_placeholder=Ülke (2 harf, boş = otomatik)
-cfg_si_state_label=Alman eyaleti (otomatik)
+cfg_si_country_label=Ülke
+cfg_si_country_placeholder=2 harf, boş = otomatik
+cfg_si_state_label=Alman eyaleti
+cfg_si_state_auto=otomatik
 cfg_si_logo_placeholder=Logo URL'si (boş = otomatik)
 cfg_si_refresh_btn=Bilgileri yeniden al
 cfg_si_refresh_started=İstasyon bilgileri alınıyor.

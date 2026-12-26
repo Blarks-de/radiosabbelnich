@@ -11752,3 +11752,23 @@ durch, der RX-V6A war nach 10 s wieder verbunden.
 **Verifiziert:** Der Nutzer bestätigt das neue Icon der Web-App auf seinem
 Handy. Damit ist der offene Punkt aus dem Eintrag davor erledigt. Die
 GitHub-Checks zu v1.30.2 sind grün.
+
+## 2026-12-26 — v1.30.3: Bundesland ohne Land, Beschriftungen im Formular
+
+**Auslöser:** Nutzer: Bei leerem Land (automatisch) und gewähltem Bundesland kam
+"Ein Bundesland gibt es nur mit Land DE". Außerdem hielt man "de" bei der
+Sprache für das Land.
+
+**Ursache:** `station_info.set_override()` behandelte ein leeres Land wie ein
+falsches.
+
+**Umsetzung:** Leeres Land mit Bundesland wird als DE gespeichert, im Server
+statt im Formular. Ein ausdrücklich anderes Land bleibt ein Fehler. Sichtbare
+Beschriftungen für STT-Sprache, Land und Bundesland, in allen Sprachdateien.
+
+**Verifiziert:** Neuer Unit-Test. Im Browser (Chromium, 360 px, isolierte
+Instanz): GB mit Bayern abgelehnt, leer mit Bayern gespeichert, danach steht DE
+im Feld; keine Überbreite, kein Skriptfehler.
+
+**Bewusst NICHT gemacht:** Speichern schickt weiter zwei Anfragen. Scheitert die
+zweite (Sender-Infos), ist die erste (Name, URL, Kategorie) schon gespeichert.

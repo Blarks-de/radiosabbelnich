@@ -142,8 +142,10 @@ cfg_si_checkbox=إظهار معلومات المحطات
 cfg_si_green=اللمبة الخضراء حتى (انتقالات في الساعة)
 cfg_si_red=اللمبة الحمراء من (انتقالات في الساعة)
 cfg_si_min_hours=رمادي إذا قلّت عن (ساعات بيانات خلال 30 يومًا)
-cfg_si_country_placeholder=البلد (حرفان، فارغ = تلقائي)
-cfg_si_state_label=الولاية الألمانية (تلقائي)
+cfg_si_country_label=البلد
+cfg_si_country_placeholder=حرفان، فارغ = تلقائي
+cfg_si_state_label=الولاية الألمانية
+cfg_si_state_auto=تلقائي
 cfg_si_logo_placeholder=رابط الشعار (فارغ = تلقائي)
 cfg_si_refresh_btn=جلب المعلومات من جديد
 cfg_si_refresh_started=يجري جلب معلومات المحطات.

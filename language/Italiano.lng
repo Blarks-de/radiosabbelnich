@@ -140,8 +140,10 @@ cfg_si_checkbox=Mostra informazioni sulle emittenti
 cfg_si_green=Spia verde fino a (zapping all’ora)
 cfg_si_red=Spia rossa da (zapping all’ora)
 cfg_si_min_hours=Grigia sotto (ore di dati in 30 giorni)
-cfg_si_country_placeholder=Paese (2 lettere, vuoto = automatico)
-cfg_si_state_label=Land tedesco (automatico)
+cfg_si_country_label=Paese
+cfg_si_country_placeholder=2 lettere, vuoto = automatico
+cfg_si_state_label=Land tedesco
+cfg_si_state_auto=automatico
 cfg_si_logo_placeholder=URL del logo (vuoto = automatico)
 cfg_si_refresh_btn=Recupera di nuovo le informazioni
 cfg_si_refresh_started=Recupero delle informazioni in corso.

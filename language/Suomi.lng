@@ -139,8 +139,10 @@ cfg_si_checkbox=Näytä asemien tiedot
 cfg_si_green=Vihreä valo enintään (vaihtoa tunnissa)
 cfg_si_red=Punainen valo alkaen (vaihtoa tunnissa)
 cfg_si_min_hours=Harmaa, jos alle (tuntia dataa 30 päivässä)
-cfg_si_country_placeholder=Maa (2 kirjainta, tyhjä = automaattinen)
-cfg_si_state_label=Saksan osavaltio (automaattinen)
+cfg_si_country_label=Maa
+cfg_si_country_placeholder=2 kirjainta, tyhjä = automaattinen
+cfg_si_state_label=Saksan osavaltio
+cfg_si_state_auto=automaattinen
 cfg_si_logo_placeholder=Logon osoite (tyhjä = automaattinen)
 cfg_si_refresh_btn=Hae tiedot uudelleen
 cfg_si_refresh_started=Haetaan asemien tietoja.

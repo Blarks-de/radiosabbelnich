@@ -139,8 +139,10 @@ cfg_si_checkbox=Показувати відомості про станції
 cfg_si_green=Зелена лампочка до (перемикань за годину)
 cfg_si_red=Червона лампочка від (перемикань за годину)
 cfg_si_min_hours=Сіра, якщо менше (годин даних за 30 днів)
-cfg_si_country_placeholder=Країна (2 літери, порожньо = автоматично)
-cfg_si_state_label=Федеральна земля Німеччини (автоматично)
+cfg_si_country_label=Країна
+cfg_si_country_placeholder=2 літери, порожньо = автоматично
+cfg_si_state_label=Федеральна земля Німеччини
+cfg_si_state_auto=автоматично
 cfg_si_logo_placeholder=URL логотипа (порожньо = автоматично)
 cfg_si_refresh_btn=Отримати відомості знову
 cfg_si_refresh_started=Отримуються відомості про станції.

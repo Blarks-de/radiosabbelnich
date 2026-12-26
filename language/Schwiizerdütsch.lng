@@ -139,8 +139,10 @@ cfg_si_checkbox=Sänder-Infos zeige
 cfg_si_green=Grüens Lämpli bis (Zapps pro Stund)
 cfg_si_red=Rots Lämpli ab (Zapps pro Stund)
 cfg_si_min_hours=Grau under (Stunde Date i 30 Täg)
-cfg_si_country_placeholder=Land (2 Buechstabe, leer = automatisch)
-cfg_si_state_label=Dütsches Bundesland (automatisch)
+cfg_si_country_label=Land
+cfg_si_country_placeholder=2 Buechstabe, leer = automatisch
+cfg_si_state_label=Dütsches Bundesland
+cfg_si_state_auto=automatisch
 cfg_si_logo_placeholder=Logo-URL (leer = automatisch)
 cfg_si_refresh_btn=Infos neu hole
 cfg_si_refresh_started=Sänder-Infos werdet gholt.

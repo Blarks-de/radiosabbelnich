@@ -140,8 +140,10 @@ cfg_si_checkbox=Pokaż informacje o stacjach
 cfg_si_green=Zielona lampka do (przełączeń na godzinę)
 cfg_si_red=Czerwona lampka od (przełączeń na godzinę)
 cfg_si_min_hours=Szara poniżej (godzin danych w 30 dniach)
-cfg_si_country_placeholder=Kraj (2 litery, puste = automatycznie)
-cfg_si_state_label=Kraj związkowy Niemiec (automatycznie)
+cfg_si_country_label=Kraj
+cfg_si_country_placeholder=2 litery, puste = automatycznie
+cfg_si_state_label=Kraj związkowy Niemiec
+cfg_si_state_auto=automatycznie
 cfg_si_logo_placeholder=Adres URL logo (puste = automatycznie)
 cfg_si_refresh_btn=Pobierz informacje ponownie
 cfg_si_refresh_started=Pobieranie informacji o stacjach.

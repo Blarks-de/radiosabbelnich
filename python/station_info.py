@@ -502,6 +502,8 @@ class StationInfo:
             raise ValueError("Land bitte als zwei Buchstaben angeben (z.B. DE, GB).")
         if state and state not in STATES:
             raise ValueError("Unbekanntes Bundesland.")
+        if state and not country:
+            country = "DE"  # leer heißt "automatisch"; das Bundesland legt es fest
         if state and country != "DE":
             raise ValueError("Ein Bundesland gibt es nur mit Land DE.")
         if logo_url and urllib.parse.urlsplit(logo_url).scheme not in ("http", "https"):

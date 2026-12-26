@@ -139,8 +139,10 @@ cfg_si_checkbox=Visa stationsinformation
 cfg_si_green=Grön lampa upp till (zappningar per timme)
 cfg_si_red=Röd lampa från (zappningar per timme)
 cfg_si_min_hours=Grå under (timmar med data på 30 dagar)
-cfg_si_country_placeholder=Land (2 bokstäver, tomt = automatiskt)
-cfg_si_state_label=Tysk delstat (automatiskt)
+cfg_si_country_label=Land
+cfg_si_country_placeholder=2 bokstäver, tomt = automatiskt
+cfg_si_state_label=Tysk delstat
+cfg_si_state_auto=automatiskt
 cfg_si_logo_placeholder=Logotypens URL (tomt = automatiskt)
 cfg_si_refresh_btn=Hämta informationen igen
 cfg_si_refresh_started=Hämtar stationsinformation.

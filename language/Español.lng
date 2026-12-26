@@ -140,8 +140,10 @@ cfg_si_checkbox=Mostrar información de emisoras
 cfg_si_green=Piloto verde hasta (zapeos por hora)
 cfg_si_red=Piloto rojo desde (zapeos por hora)
 cfg_si_min_hours=Gris por debajo de (horas de datos en 30 días)
-cfg_si_country_placeholder=País (2 letras, vacío = automático)
-cfg_si_state_label=Estado federado alemán (automático)
+cfg_si_country_label=País
+cfg_si_country_placeholder=2 letras, vacío = automático
+cfg_si_state_label=Estado federado alemán
+cfg_si_state_auto=automático
 cfg_si_logo_placeholder=URL del logotipo (vacío = automático)
 cfg_si_refresh_btn=Volver a obtener la información
 cfg_si_refresh_started=Obteniendo la información de las emisoras.

@@ -153,6 +153,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-26
+
+- v1.30.3: Ein Bundesland ohne eingetragenes Land wird mit Land DE gespeichert statt abgelehnt; Sprache, Land und Bundesland haben im Bearbeiten-Formular sichtbare Beschriftungen.
+
 ## 2026-12-25
 
 - v1.30.2: Web-App mit RadioSabbelNich-Logo als Icon statt des Platzhalters, dazu eine Variante für runde Android-Icons.

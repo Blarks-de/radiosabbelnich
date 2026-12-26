@@ -169,6 +169,12 @@ class StoreTests(unittest.TestCase):
         infos.set_override("bob", "", "", "")
         self.assertEqual(self.info(infos)["state"], "he")
 
+    def test_state_without_country_means_germany(self):
+        infos = self.make(FakeNet())
+        infos.set_override("bob", "", "by", "")
+        self.assertEqual((infos.override("bob")["country"], infos.override("bob")["state"]), ("DE", "by"))
+        self.assertEqual((self.info(infos)["country"], self.info(infos)["state"]), ("DE", "by"))
+
     def test_invalid_manual_values(self):
         infos = self.make(FakeNet())
         for args in (("DEU", "", ""), ("GB", "by", ""), ("DE", "xx", ""), ("", "", "file:///x")):

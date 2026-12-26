@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.2%20%C2%B7%202026-12-25%2019:40%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.3%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.30.3 (26.12.2026):** Bundesland ohne eingetragenes Land wird gespeichert (Land = DE). Sprache, Land und Bundesland haben beim Bearbeiten sichtbare Beschriftungen.
 
 **v1.30.2 (25.12.2026):** Die installierte Web-App hat das RadioSabbelNich-Logo als Icon.
 
@@ -1108,7 +1110,8 @@ Erreichbar unter `http://<host>:5000/`:
     bleiben die Felder leer. Beim Test mit 21 Sendern waren es 14 Treffer
     und 7 Logos.
   - Land, Bundesland und Logo-Adresse lassen sich pro Sender von Hand
-    eintragen. Das hat Vorrang und wird nie überschrieben.
+    eintragen. Das hat Vorrang und wird nie überschrieben. Ein Bundesland ohne
+    Land setzt das Land auf DE.
   - **Standortprüfung:** Im Zeitfenster des Nacht-Scans (nur wenn Nacht-Scan
     und Sender-Infos an sind) werden auch die deaktivierten Sender
     nachgesehen, etwa einer alle 10 Sekunden. Weicht Land oder Bundesland vom
@@ -1848,7 +1851,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.2%20%C2%B7%202026-12-25%2019:40%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.3%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1861,6 +1864,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.30.3 (2026-12-26):** A German state without a country is now saved (country = DE). Language, country and state have visible labels in the station editor.
 
 **v1.30.2 (2026-12-25):** The installed web app uses the RadioSabbelNich logo as its icon.
 
@@ -2840,7 +2845,8 @@ Reachable at `http://<host>:5000/`:
     fields stay empty. In a test with 21 stations there were 14 matches and
     7 logos.
   - Country, state and logo URL can be entered by hand per station. These win
-    and are never overwritten.
+    and are never overwritten. A German
+    state without a country sets the country to DE.
   - Only the server talks to the outside, and only while switched on:
     radio-browser.info, the stream addresses and the logo addresses. The
     browser loads everything from this server.

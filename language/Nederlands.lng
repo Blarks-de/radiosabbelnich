@@ -139,8 +139,10 @@ cfg_si_checkbox=Zenderinformatie tonen
 cfg_si_green=Groen lampje tot (zaps per uur)
 cfg_si_red=Rood lampje vanaf (zaps per uur)
 cfg_si_min_hours=Grijs onder (uren gegevens in 30 dagen)
-cfg_si_country_placeholder=Land (2 letters, leeg = automatisch)
-cfg_si_state_label=Duitse deelstaat (automatisch)
+cfg_si_country_label=Land
+cfg_si_country_placeholder=2 letters, leeg = automatisch
+cfg_si_state_label=Duitse deelstaat
+cfg_si_state_auto=automatisch
 cfg_si_logo_placeholder=Logo-URL (leeg = automatisch)
 cfg_si_refresh_btn=Informatie opnieuw ophalen
 cfg_si_refresh_started=Zenderinformatie wordt opgehaald.

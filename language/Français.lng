@@ -140,8 +140,10 @@ cfg_si_checkbox=Afficher les informations des stations
 cfg_si_green=Voyant vert jusqu’à (zappings par heure)
 cfg_si_red=Voyant rouge à partir de (zappings par heure)
 cfg_si_min_hours=Gris en dessous de (heures de données sur 30 jours)
-cfg_si_country_placeholder=Pays (2 lettres, vide = automatique)
-cfg_si_state_label=Land allemand (automatique)
+cfg_si_country_label=Pays
+cfg_si_country_placeholder=2 lettres, vide = automatique
+cfg_si_state_label=Land allemand
+cfg_si_state_auto=automatique
 cfg_si_logo_placeholder=URL du logo (vide = automatique)
 cfg_si_refresh_btn=Récupérer à nouveau les informations
 cfg_si_refresh_started=Récupération des informations en cours.

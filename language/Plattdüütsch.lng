@@ -139,8 +139,10 @@ cfg_si_checkbox=Wat över de Senners wiesen
 cfg_si_green=Gröne Lamp bet (Zapps in de Stünn)
 cfg_si_red=Rode Lamp af (Zapps in de Stünn)
 cfg_si_min_hours=Gries ünner (Stünnen Daten in 30 Daag)
-cfg_si_country_placeholder=Land (2 Bookstaven, leddig = vun sülvst)
-cfg_si_state_label=Bunnsland (vun sülvst)
+cfg_si_country_label=Land
+cfg_si_country_placeholder=2 Bookstaven, leddig = vun sülvst
+cfg_si_state_label=Bunnsland
+cfg_si_state_auto=vun sülvst
 cfg_si_logo_placeholder=Logo-URL (leddig = vun sülvst)
 cfg_si_refresh_btn=Allens nochmaal halen
 cfg_si_refresh_started=Haalt wat över de Senners.

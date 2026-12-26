@@ -139,8 +139,10 @@ cfg_si_checkbox=显示电台信息
 cfg_si_green=绿灯上限（每小时换台次数）
 cfg_si_red=红灯起点（每小时换台次数）
 cfg_si_min_hours=低于此值显示灰色（30 天内的数据小时数）
-cfg_si_country_placeholder=国家（2 个字母，留空 = 自动）
-cfg_si_state_label=德国联邦州（自动）
+cfg_si_country_label=国家
+cfg_si_country_placeholder=2 个字母，留空 = 自动
+cfg_si_state_label=德国联邦州
+cfg_si_state_auto=自动
 cfg_si_logo_placeholder=徽标地址（留空 = 自动）
 cfg_si_refresh_btn=重新获取信息
 cfg_si_refresh_started=正在获取电台信息。
