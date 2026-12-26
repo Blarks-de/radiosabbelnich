@@ -293,6 +293,8 @@ _BASE_STRINGS = {
     'idx_news_break_skip_switching': '📰 Picking a different clip …',
     'idx_filter_switching': 'Toggling chatter filter …',
     'idx_music_mode_active': '🎵 Player active — radio paused',
+    'idx_stopped': '⏸ Stopped',
+    'idx_resume_btn': '▶ Resume',
     'idx_music_mode_short': '🎵 Music',
 
     # ---- Radio/Musiksammlung-Modus-Umschalter ----

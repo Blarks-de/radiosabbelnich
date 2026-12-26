@@ -11772,3 +11772,37 @@ im Feld; keine Überbreite, kein Skriptfehler.
 
 **Bewusst NICHT gemacht:** Speichern schickt weiter zwei Anfragen. Scheitert die
 zweite (Sender-Infos), ist die erste (Name, URL, Kategorie) schon gespeichert.
+
+## 2026-12-26 — v1.31.0: Fernsteuer-API `/api/v1/`
+
+**Auslöser:** Nutzer: KI-Agenten sollen das Radio steuern können. Entscheidungen
+des Nutzers: "stop" sendet Stille, Zugriff aus LAN und VPN.
+
+**Befund vorher:** Port 5000 und die Icecast-Ports sind von außen geschlossen
+(Verbindungstest von einem externen Server), kein Reverse-Proxy zeigt darauf. Im
+eigenen Netz ist das Web-Interface ohne Anmeldung offen, das ändert die API
+nicht. Die Android-App nutzt die Endpunkte des Servers nicht.
+
+**Umsetzung:** `python/remote_api.py`, Stopp-Zweig im Hauptloop, "Angehalten" mit
+"Fortsetzen" auf der Startseite, Anleitung `docs/API.md`. Begründungen in
+`ARCHITECTURE.md`. Nebenbei: Beim Wechsel vom Musik- in den Radiomodus geht es
+direkt auf einen schon gewählten Sender.
+
+**Verifiziert:** 180 Tests im Container-Image grün (15 neue), Ruff und Build ok.
+Isolierte Instanz mit eigenem Icecast: Salve aus vier `next`, `stop` und `play`
+ergab genau vier Senderwechsel in richtiger Reihenfolge. 600 s angehalten mit
+verbundenem Hörer: 193 kbit/s, größte Lücke 0,26 s, danach kam wieder Ton. Live
+alle sieben Befehle, je 0,1 bis 3,4 s; Anfragen von einem anderen Rechner im LAN
+und über VPN kommen an und werden ohne Token mit 401 abgewiesen.
+
+**Stolpersteine:** Auf dem Host fehlt numpy inzwischen, die Tests laufen deshalb
+im Container-Image. Die Startseite zeigte zuerst "Läuft gerade" neben
+"Angehalten", jetzt steht dort nur der Sendername.
+
+**Deploy:** Datenbanken, JSON-Dateien und `.env` nach
+`~/radiosabbelnich-backup-2026-12-26-v1.31.0` gesichert, `integrity_check` ok.
+Player um 11:55 Uhr neu gestartet, Icecast lief durch, beide Hörer waren danach
+wieder verbunden.
+
+**Noch nicht:** Stopp während einer echten Nachrichten-Pause (nur als
+Hauptloop-Test mit Attrappen), Einsatz durch einen Agenten.

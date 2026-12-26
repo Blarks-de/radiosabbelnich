@@ -23,6 +23,8 @@
   - [Werbeblock-Vorbuffering (ad_skip_prebuffer.py, seit 2026-08-21)](#werbeblock-vorbuffering-ad_skip_prebufferpy-seit-2026-08-21)
   - [Sprache-Gate für den Pause-Start (seit 2026-08-21)](#sprache-gate-für-den-pause-start-seit-2026-08-21)
 - [Radio-/Musik-Modus (Top-Level-Fork)](#radio-musik-modus-top-level-fork)
+- [Anhalten und Fortsetzen](#anhalten-und-fortsetzen)
+- [Fernsteuer-API (remote_api.py)](#fernsteuer-api-remote_apipy)
 - [Musik-Library-Baukasten](#musik-library-baukasten)
 - [STT-Sprachfilter (stt_filter.py)](#stt-sprachfilter-stt_filterpy)
 - [Nächtlicher Sender-Scan (night_scan.py)](#nächtlicher-sender-scan-night_scanpy)
@@ -1449,6 +1451,62 @@ Unterordner-Ebenen, zyklische Playlist) schreibt Audio **direkt** über
 `write_audio()`, nicht über die Playout-Deque — es gibt im Musik-Modus
 nichts zu erkennen, ein Delay hätte keinen Zweck.
 
+## Anhalten und Fortsetzen
+
+**Stille statt Trennen.** Bliebe die Icecast-Quelle ohne Daten, würfe Icecast sie
+nach 10 s (`source-timeout`) hinaus und damit alle Hörer; viele Geräte verbinden
+sich danach nicht von selbst neu. Der Hauptloop schreibt deshalb Stille in
+Häppchen von `SILENCE_CHUNK_SECONDS` und taktet sich selbst: ffmpeg nimmt aus der
+Pipe, so schnell es kann.
+
+**Eigener Zweig oben im Loop**, noch vor dem Modus-Fork. Watchdog, Erkennung,
+Nachrichten-Pause und Vorpuffer laufen angehalten schlicht nicht, wie im
+Musik-Modus. Die Puffer werden in einem Hintergrund-Thread beendet, weil
+`pb.stop()` länger als die 10 s dauern kann.
+
+**Fortsetzen verbindet immer erst die aktuelle Quelle.** Ein gleichzeitig
+gewünschter Wechsel (`resume_wanted()`) läuft danach über den normalen Weg im
+Loop. Der setzt voraus, dass eine Quelle da ist, und ignoriert etwa einen Klick
+auf den laufenden Sender. Der Zustand wird nicht gespeichert. Änderungen an der
+Senderliste greifen wie im Musik-Modus erst danach.
+
+## Fernsteuer-API (remote_api.py)
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant R as RemoteApi (Webserver-Thread)
+    participant S as SwitcherState
+    participant H as Hauptloop
+    A->>R: POST /api/v1/next
+    R->>R: Token, Netz, Warteschlange
+    R->>S: request_*()
+    R->>S: wait_for_requests(Plätze)
+    H->>S: pop_*() und umschalten
+    H->>S: loop_tick() im nächsten Durchlauf
+    S-->>R: erledigt
+    R-->>A: neuer Status
+```
+
+**Kein eigener Schaltweg.** Die API setzt dieselben Requests wie die WebUI
+(`request_switch_relative()` ist der gemeinsame Teil von Weiter und Zurück).
+Damit gelten Tot-Markierung, Cooldown und das Beenden der Nachrichten-Pause
+ohne Sonderfälle.
+
+**Einer nach dem anderen.** Jeder Request hat in `SwitcherState` nur einen Platz,
+und das Ziel von "Weiter" hängt am laufenden Sender. Zwei schnelle `next`
+ergäben sonst zusammen einen Schritt. Die Warteschlange hält die Reihenfolge ein.
+
+**Fertig heißt: nächster Durchlauf.** Ein leerer Request-Platz zeigt nur, dass
+der Hauptloop ihn abgeholt hat, nicht dass umgeschaltet ist. `loop_tick()` prüft
+am Anfang des Durchlaufs: Was dann leer ist, hat ein früherer Durchlauf ganz
+erledigt.
+
+**Zugang.** Der Token steht nur in `.env`, weil `settings.json` im Git liegt.
+Die Netzprüfung sieht die echte Absenderadresse, Docker reicht sie durch.
+Hinter einem Reverse-Proxy sähe sie nur dessen private Adresse, deshalb werden
+Anfragen mit `X-Forwarded-For` und Verwandten abgewiesen.
+
 ## Musik-Library-Baukasten
 
 Vier Module mit klar getrennten Zuständigkeiten — kein Modul kennt die
@@ -2266,6 +2324,9 @@ Codeänderungen stehen als Direktive in `CLAUDE.md` ("Kein Auth, nur
 hinter VPN") — hier nur der architekturelle Fakt: es gibt keinen
 Auth-Layer vor `webui.py`, jeder mit Netzwerkzugriff auf Port 5000/8000
 hat vollen Zugriff.
+
+Ausnahme ist die Fernsteuer-API `/api/v1/` mit Token und Netzprüfung. Sie macht
+das übrige Web-Interface nicht sicherer: dessen Endpunkte bleiben offen.
 
 ## Offene Punkte
 

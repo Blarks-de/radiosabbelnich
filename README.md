@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.3%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.31.0%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.31.0 (26.12.2026):** Fernsteuer-API für Skripte und KI-Agenten ([Anleitung](docs/API.md)), standardmäßig aus. Das Radio lässt sich damit auch anhalten und fortsetzen.
 
 **v1.30.3 (26.12.2026):** Bundesland ohne eingetragenes Land wird gespeichert (Land = DE). Sprache, Land und Bundesland haben beim Bearbeiten sichtbare Beschriftungen.
 
@@ -161,6 +163,7 @@ Jens aus Hamburg
 - [Sprache des Web-Interfaces](#sprache-des-web-interfaces)
 - [Web-Interface](#web-interface)
   - [Im Heimnetz automatisch finden (DLNA)](#im-heimnetz-automatisch-finden-dlna)
+  - [Fernsteuern per API](#fernsteuern-per-api)
   - [Als App installieren (PWA)](#als-app-installieren-pwa)
 - [Android-App (eigenständige Zweitumsetzung)](#android-app-eigenständige-zweitumsetzung)
 - [Architektur](#architektur)
@@ -196,6 +199,7 @@ Jens aus Hamburg
 - [Web interface language](#web-interface-language)
 - [Web interface](#web-interface-1)
   - [Automatic discovery on the home network (DLNA)](#automatic-discovery-on-the-home-network-dlna)
+  - [Remote control API](#remote-control-api)
   - [Installing as an app (PWA)](#installing-as-an-app-pwa)
 - [Android app (separate second implementation)](#android-app-separate-second-implementation)
 - [Architecture](#architecture)
@@ -1307,6 +1311,22 @@ der Schnittstelle mit `DISCOVERY_IP` und nur für Adressen aus dem Heimnetz,
 nicht über ein VPN. Ausschalten: `docker compose rm -sf discovery` und
 `COMPOSE_PROFILES` wieder entfernen.
 
+### Fernsteuern per API
+
+Skripte und KI-Agenten können das Radio unter `/api/v1/` steuern: Sender
+wechseln, zappen, zwischen Radio und Musiksammlung umschalten, anhalten,
+fortsetzen, Status lesen. Befehle und curl-Beispiele: [docs/API.md](docs/API.md).
+
+Standardmäßig ist die API aus. Eingeschaltet wird sie mit einem Token in `.env`
+(`REMOTE_API_TOKEN`, mindestens 32 Zeichen), danach
+`docker compose up -d radiosabbelnich`. Angenommen werden nur Anfragen aus
+privaten Netzen. Der Token schützt nur `/api/v1/`, das Web-Interface selbst
+bleibt ohne Anmeldung.
+
+"Anhalten" heißt: Der Stream läuft mit Stille weiter, damit kein Gerät die
+Verbindung verliert. Die Startseite zeigt dann "Angehalten" mit einem Knopf
+"Fortsetzen". Auch ein Klick auf einen Sender setzt fort.
+
 ### Als App installieren (PWA)
 
 Die Player-Seite ist als Progressive Web App installierbar — praktisch fürs
@@ -1397,6 +1417,8 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/settings_store.py` | Laufzeit-Einstellungen (Puffer-Parameter, Import-URL, `settings.json`) |
 | `python/station_import.py` | M3U-Import: laden, parsen, parallel auf dauerhaften Audiofluss prüfen |
 | `python/webui.py` | Eingebettetes Web-Interface (Player-Seite + Config-Seite) |
+| `python/remote_api.py` | Fernsteuer-API `/api/v1/`: Token, erlaubte Netze, Befehle nacheinander |
+| `docs/API.md` | Anleitung zur Fernsteuer-API mit curl-Beispielen |
 | `python/logging_setup.py` | Zentrale Logging-Konfiguration (Konsole + rotierende Logdatei) |
 | `python/news_break.py` | Nachrichten-Pause: Zeitfenster-Logik + zufällige MP3-Auswahl |
 | `python/audio_tags.py` | Format-übergreifende Tag-Anzeige (Titel/Interpret/Album/Jahr) via mutagen, geteilt zwischen News-Break/Musik-Player-Live-Anzeige und dem Musik-Scan |
@@ -1518,6 +1540,7 @@ Trefferzahl (schlankere Variante desselben Checks aus `check`).
 | `VOSK_MODELS_FOLDER` | Beschreibbarer Sammel-Ordner für per WebUI heruntergeladene Vosk-Modelle (optional, Default `./data/vosk-models`, siehe "STT-Sprachfilter") |
 | `UI_LANGUAGE` | Startsprache des Web-Interfaces: `en` (Basissprache) oder der Code eines Sprachpakets unter `language/` wie `de` (optional, Default `en` — siehe "Sprache des Web-Interfaces") |
 | `ACOUSTID_API_KEY` | Persönlicher API-Key für AcoustID, aktiviert Song-Erkennung Phase 2 (optional, dauerhaft kostenlos unter [acoustid.org/new-application](https://acoustid.org/new-application) — siehe "Song-Erkennung") |
+| `REMOTE_API_TOKEN`/`REMOTE_API_ALLOWED_NETS` | Token (schaltet die Fernsteuer-API ein) und erlaubte Netze (optional, siehe "Fernsteuern per API") |
 
 ### HTTPS/TLS (optional)
 
@@ -1851,7 +1874,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.30.3%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.31.0%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1864,6 +1887,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.31.0 (2026-12-26):** Remote control API for scripts and AI agents ([guide, in German](docs/API.md)), off by default. It can also stop and resume the radio.
 
 **v1.30.3 (2026-12-26):** A German state without a country is now saved (country = DE). Language, country and state have visible labels in the station editor.
 
@@ -3012,6 +3037,22 @@ for the home network. It only searches and answers on the interface holding
 `DISCOVERY_IP` and only for home network addresses, not over a VPN. To disable:
 `docker compose rm -sf discovery` and remove `COMPOSE_PROFILES`.
 
+### Remote control API
+
+Scripts and AI agents can control the radio under `/api/v1/`: change station,
+zap, switch between radio and music library, stop, resume, read the status.
+Commands and curl examples: [docs/API.md](docs/API.md) (in German).
+
+The API is off by default. Enable it with a token in `.env`
+(`REMOTE_API_TOKEN`, at least 32 characters), then run
+`docker compose up -d radiosabbelnich`. Only requests from private networks are
+accepted. The token protects `/api/v1/` only; the web interface itself still has
+no login.
+
+"Stopped" means the stream continues with silence, so no device loses its
+connection. The start page then shows "Stopped" with a "Resume" button. Clicking
+a station also resumes playback.
+
 ### Installing as an app (PWA)
 
 The player page can be installed as a Progressive Web App — handy for
@@ -3099,6 +3140,8 @@ beyond the debug signing (see above).
 | `python/settings_store.py` | Runtime settings (buffer parameters, import URL, `settings.json`) |
 | `python/station_import.py` | M3U import: download, parse, check for continuous audio in parallel |
 | `python/webui.py` | Embedded web interface (player page + config page) |
+| `python/remote_api.py` | Remote control API `/api/v1/`: token, allowed networks, commands one at a time |
+| `docs/API.md` | Guide to the remote control API with curl examples (in German) |
 | `python/logging_setup.py` | Central logging config (console + rotating log file) |
 | `python/news_break.py` | News break: time-window logic + random MP3 selection |
 | `python/audio_tags.py` | Format-agnostic tag display (title/artist/album/year) via mutagen, shared between the news-break/music-player live display and the music scan |
@@ -3216,6 +3259,7 @@ leaner version of the same check from `check`).
 | `VOSK_MODELS_FOLDER` | Writable shared folder for Vosk models downloaded via the WebUI (optional, default `./data/vosk-models`, see "STT speech filter") |
 | `UI_LANGUAGE` | Starting language of the web interface: `en` (base language) or the code of a language pack under `language/` such as `de` (optional, default `en` — see "Web interface language") |
 | `ACOUSTID_API_KEY` | Personal API key for AcoustID, enables song recognition phase 2 (optional, permanently free at [acoustid.org/new-application](https://acoustid.org/new-application) — see "Song recognition") |
+| `REMOTE_API_TOKEN`/`REMOTE_API_ALLOWED_NETS` | Token (enables the remote control API) and allowed networks (optional, see "Remote control API") |
 
 ### HTTPS/TLS (optional)
 

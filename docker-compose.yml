@@ -157,6 +157,10 @@ services:
       # leer/nicht gesetzt lässt Phase 2 inaktiv, kein Absturz, siehe
       # env.example.
       - ACOUSTID_API_KEY=${ACOUSTID_API_KEY}
+      # Fernsteuer-API unter /api/v1/ (remote_api.py, docs/API.md): ohne Token
+      # aus. Der Token gehört nur in .env, settings.json liegt im Git.
+      - REMOTE_API_TOKEN=${REMOTE_API_TOKEN:-}
+      - REMOTE_API_ALLOWED_NETS=${REMOTE_API_ALLOWED_NETS:-}
     ports:
       - "${WEBUI_PORT:-5000}:5000"
     volumes:

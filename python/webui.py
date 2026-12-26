@@ -41,6 +41,7 @@ import i18n
 import music_library
 import music_query
 import music_scan
+import remote_api
 import rotation
 import night_scan
 import now_playing as station_titles
@@ -242,6 +243,11 @@ class SwitcherState:
         self._music_play_tracks = None  # None=Ordner-Modus, sonst bereits aufgelöste Query-Trackliste
         self._music_stop_requested = False
         self._music_skip_requested = None  # +1/-1 oder None
+        # Angehalten heißt: der Hauptloop sendet Stille (siehe request_playback()).
+        self._playback_request = None  # "stop"/"play"
+        self._stopped = False
+        self._real_station = None
+        self._request_waiters = []  # [(Request-Plätze, Event)], siehe loop_tick()
         self._stt_filter_cfg = dict(settings_store.DEFAULTS["stt_filter"])
         self._song_recognition_cfg = dict(settings_store.DEFAULTS["song_recognition"])
         self._artist_protection_cfg = dict(settings_store.DEFAULTS["artist_protection"])
@@ -568,6 +574,91 @@ class SwitcherState:
             req = self._manual_request
             self._manual_request = None
             return req
+
+    def request_switch_relative(self, direction: int):
+        """Weiter (+1) oder zurück (-1), für WebUI und Fernsteuer-API. Gibt die
+        Ziel-ID zurück, None ohne aktive Sender."""
+        active = self.active_stations
+        if not active:
+            return None
+        previous, following = self.neighbor_ids()
+        if direction < 0:
+            self.history.back(self.current_id, {s["id"] for s in active})
+        target = following if direction > 0 else previous
+        self.request_switch(target)
+        return target
+
+    # ---- Anhalten/Fortsetzen und Warten auf den Hauptloop ----
+
+    def request_playback(self, action: str):
+        """action: "stop" (Stille senden) oder "play" (fortsetzen)."""
+        with self._lock:
+            self._playback_request = action
+
+    def pop_playback_request(self):
+        with self._lock:
+            req, self._playback_request = self._playback_request, None
+            return req
+
+    def stop_requested(self) -> bool:
+        with self._lock:
+            return self._playback_request == "stop"
+
+    def resume_wanted(self) -> bool:
+        """Im angehaltenen Zustand: hat jemand etwas gewählt, das Ton bedeutet?"""
+        with self._lock:
+            return bool(self._manual_request or self._skip_requested
+                        or self._mode_change_requested or self._music_play_requested
+                        or self._music_skip_requested)
+
+    def set_stopped(self, stopped: bool):
+        with self._lock:
+            self._stopped = stopped
+            if stopped:
+                self._audio_levels = []
+                self._speech_probability = 0.0
+            self._version += 1
+            self._version_cond.notify_all()
+
+    @property
+    def stopped(self) -> bool:
+        with self._lock:
+            return self._stopped
+
+    def real_station(self):
+        """Der Sender hinter current_station(), auch in der Nachrichten-Pause."""
+        with self._lock:
+            return self._real_station
+
+    def set_real_station(self, station):
+        with self._lock:
+            self._real_station = station
+
+    def loop_tick(self):
+        """Vom Hauptloop am Anfang jedes Durchlaufs. Ist ein Request-Platz hier
+        leer, wurde er in einem früheren Durchlauf abgeholt, und der ist samt
+        Umschaltung fertig. Am leeren Platz allein sähe man das nicht."""
+        with self._lock:
+            waiting = []
+            for slots, event in self._request_waiters:
+                if any(getattr(self, slot) for slot in slots):
+                    waiting.append((slots, event))
+                else:
+                    event.set()
+            self._request_waiters = waiting
+
+    def wait_for_requests(self, slots: tuple, timeout: float) -> bool:
+        """Wartet, bis der Hauptloop die schon gesetzten Requests erledigt hat."""
+        event = threading.Event()
+        entry = (slots, event)
+        with self._lock:
+            self._request_waiters.append(entry)
+        if event.wait(timeout):
+            return True
+        with self._lock:
+            if entry in self._request_waiters:
+                self._request_waiters.remove(entry)
+        return event.is_set()
 
     def request_reload(self):
         """Von der Config-Seite nach jeder Änderung aufgerufen — der
@@ -1576,7 +1667,11 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
     radio_text = None  # reine Anzeige -- nie für Schutzliste/Logbuch/Lernen
     radio_box = False
     release_info = None  # Album/Jahr zum Song, kommt ggf. erst beim nächsten Abruf
-    if state.news_break_active:
+    song = None
+    stopped = state.stopped
+    if stopped:
+        now_playing = now_playing_tags = None  # der letzte Titel läuft nicht mehr
+    elif state.news_break_active:
         # now_playing (Dateiname-Fallback) tritt seit der Tag-Anzeige
         # (2026-08-15) hinter now_playing_tags zurück -- kein Grund mehr,
         # hier ICY-Metadaten vom pausierten Sender abzufragen ODER den
@@ -1593,7 +1688,6 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         now_playing_tags = music["tags"]
     else:
         radio_box = state.mode != "music"
-        song = None
         if current:
             reads_titles, radio_text, song = state.stream_title(current["id"])
             if not reads_titles:
@@ -1680,6 +1774,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "prev_id": prev_id,
         "next_id": next_id,
         "current_name": current["name"] if current else None,
+        "stopped": stopped,
+        "now_playing_song": {"artist": song.artist, "title": song.title or song.text} if song else None,
         "now_playing": now_playing,  # erkannter Song, im Radio-Modus nur vom Sender
         "now_playing_tags": now_playing_tags,
         "christmas_markable": state.christmas_markable,
@@ -1742,6 +1838,12 @@ _PAGE_HTML = """<!doctype html>
   }
   #current {
     font-size: 1.1rem; padding: .75rem 1rem 0 1rem;
+  }
+  #stopped-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .5rem 1rem 0; }
+  #stopped-row[hidden] { display: none; }
+  #stopped-row button {
+    min-height: 2.75rem; padding: .4rem .9rem; border-radius: .4rem; border: 1px solid #1abc9c;
+    background: none; color: inherit; font: inherit; cursor: pointer;
   }
   #buffered-box {
     margin-top: .7rem; border-radius: .5rem; background: #eee; padding: .5rem 0 .2rem;
@@ -2021,6 +2123,10 @@ _PAGE_HTML = """<!doctype html>
 <h1 class="sr-only">RadioSabbelNich</h1>
 <div id="now-playing-box">
   <div id="current" data-i18n="common_loading">Lade …</div>
+  <div id="stopped-row" hidden>
+    <span data-i18n="idx_stopped">⏸ Angehalten</span>
+    <button id="btn-resume" data-i18n="idx_resume_btn">▶ Fortsetzen</button>
+  </div>
   <div id="now-playing"></div>
   <div id="now-playing-song"></div>
   <!-- Zwei-Zeilen-Tag-Anzeige (News-Break/Musik-Player, seit 2026-08-15,
@@ -2321,8 +2427,10 @@ function applyStatus(data) {
 
   showCurrent(musicMode
     ? t('idx_music_mode_active')
+    : data.stopped && data.current_name ? data.current_name  // "Angehalten" steht darunter
     : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active')),
     musicMode ? null : data.stations.find((s) => s.id === data.current_id));
+  document.getElementById('stopped-row').hidden = !data.stopped;
   // Radio-Modus: Zeile 1 📻 roher Text des Senders, Zeile 2 🎵 erkannter Song.
   // Titel aus Fingerprint-Cache/AcoustID/manueller
   // Eingabe werden dort bewusst (noch) nicht gezeigt, bis der Cache
@@ -2436,7 +2544,7 @@ function applyStatus(data) {
   // auch während News-Break und bei deaktiviertem Sabbelfilter mit (siehe
   // Kommentar an der Aufrufstelle in radiosabbelnich.py).
   const vuWrap = document.getElementById('vu-meter-wrap');
-  if (musicMode && !(data.music && data.music.active)) {
+  if (data.stopped || (musicMode && !(data.music && data.music.active))) {
     vuWrap.classList.add('paused');
     vuQueue = [];
     document.getElementById('vu-meter-fill').style.width = '0%';
@@ -2457,7 +2565,10 @@ function applyStatus(data) {
   const bsWrap = document.getElementById('bs-meter-wrap');
   const bsFill = document.getElementById('bs-meter-fill');
   const bsPct = document.getElementById('bs-meter-pct');
-  if (musicMode) {
+  if (data.stopped) {
+    bsPct.textContent = '–';
+    bsWrap.classList.add('paused');
+  } else if (musicMode) {
     bsPct.textContent = t('idx_music_mode_short');
     bsWrap.classList.add('paused');
   } else if (data.news_break_active) {
@@ -3061,6 +3172,14 @@ document.getElementById('manual-edit-save').addEventListener('click', async () =
     }
   } catch (e) {
     showErr(t('common_error', {msg: e.message}));
+  }
+});
+
+document.getElementById('btn-resume').addEventListener('click', async () => {
+  try {
+    await fetch('/api/playback/resume', {method: 'POST'});  // Anzeige folgt per Long-Poll
+  } catch (e) {
+    setActionMsg(t('common_error', {msg: e.message}));
   }
 });
 
@@ -3826,6 +3945,8 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   tr.station-detail td { border-top: 0; font-size: .8rem; color: #888; word-break: break-all; }
   .detail-format, .name-lang, .name-weight { display: none; }
   .edit-fields { display: grid; gap: .3rem; margin-bottom: .4rem; }
+  .edit-label { display: grid; gap: .1rem; min-width: 0; }
+  .edit-label > span { font-size: .8rem; opacity: .75; }
   .empty { color: #888; font-size: .85rem; font-style: italic; margin: .6rem 0 0; }
   #import-progress, #import-progress-list { font-size: .85rem; }
   #import-progress:empty, #import-progress-list:empty { display: none; }
@@ -3945,8 +4066,6 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 <header class="topbar">
   <div class="topbar-row">
     <img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
-  .edit-label { display: grid; gap: .1rem; min-width: 0; }
-  .edit-label > span { font-size: .8rem; opacity: .75; }
     <h1 data-i18n="cfg_heading">⚙ Sender verwalten</h1>
     <span class="version-tag">%%VERSION%%</span>
     <a class="back" href="/" data-i18n="cfg_back_link">← zurück zum Player</a>
@@ -5118,6 +5237,17 @@ function renderWeightStepper(s, td, nameCell) {
   td.append(step('−', -1, 'cfg_weight_less'), value, step('+', 1, 'cfg_weight_more'));
 }
 
+// Sichtbare Beschriftung über dem Feld: "de" bei der Sprache wurde sonst für
+// das Land gehalten.
+function labelled(key, control) {
+  const label = document.createElement('label');
+  label.className = 'edit-label';
+  const text = document.createElement('span');
+  text.textContent = t(key);
+  label.append(text, control);
+  return label;
+}
+
 function renderEditFields(s, parent) {
   const fields = document.createElement('div');
   fields.className = 'edit-fields';
@@ -5235,17 +5365,6 @@ function renderEditFields(s, parent) {
   cancelBtn.textContent = t('common_cancel');
   cancelBtn.onclick = () => { editingId = null; renderStationsList(); };
   parent.append(saveBtn, ' ', cancelBtn);
-}
-
-// Sichtbare Beschriftung über dem Feld: "de" bei der Sprache wurde sonst für
-// das Land gehalten.
-function labelled(key, control) {
-  const label = document.createElement('label');
-  label.className = 'edit-label';
-  const text = document.createElement('span');
-  text.textContent = t(key);
-  label.append(text, control);
-  return label;
 }
 
 document.getElementById('add-form').addEventListener('submit', async (ev) => {
@@ -6912,6 +7031,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
     # statt bei jedem Request neu bei 0.0 anzufangen (siehe resource_monitor.py).
     res_mon = resource_monitor.ResourceMonitor(fingerprint_db_path, log_file_path)
 
+    remote = remote_api.RemoteApi.from_env(
+        state, lambda: _build_status(state, icecast_cfg, host_paths))
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
             # Nicht mehr komplett verwerfen: auf DEBUG, damit die Requests in
@@ -7049,6 +7171,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.send_header("Cache-Control", "public, max-age=86400")
                     self.end_headers()
                     self.wfile.write(icon_bytes)
+            elif self.path.startswith(remote_api.PREFIX):
+                self._handle_remote_api()
             elif self.path == "/api/status":
                 self._send_json(_build_status(state, icecast_cfg, host_paths))
             elif self.path.startswith("/api/status/wait"):
@@ -7127,7 +7251,13 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self.send_error(404)
 
         def do_POST(self):
-            if self.path == "/api/switch":
+            if self.path.startswith(remote_api.PREFIX):
+                self._handle_remote_api()
+            elif self.path == "/api/playback/resume":
+                log.info("🎛  Web-Interface: Fortsetzen gedrückt.")
+                state.request_playback("play")
+                self._send_json({"ok": True})
+            elif self.path == "/api/switch":
                 self._handle_switch()
             elif self.path == "/api/switch/next":
                 self._handle_switch_relative(1)
@@ -7199,6 +7329,11 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send_json({"ok": True})
             else:
                 self.send_error(404)
+
+        def _handle_remote_api(self):
+            status, body = remote.handle(self.command, self.path, self.headers,
+                                         self.client_address[0], self.rfile)
+            self._send_json(body, status=status)
 
         def _handle_category_action(self):
             # Pfadschema: /api/config/categories/<category>/disable-all
@@ -7906,15 +8041,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             # dass das Frontend die Rotation kennen muss -- läuft über
             # denselben request_switch()-Pfad wie jeder andere manuelle
             # Wechsel, ermittelt hier nur vorab die Ziel-ID.
-            active = state.active_stations
-            if not active:
+            target = state.request_switch_relative(direction)
+            if target is None:
                 self._send_json({"ok": False, "error": "keine aktiven Sender"}, status=400)
                 return
-            previous, following = state.neighbor_ids()
-            target = following if direction > 0 else previous
-            if direction < 0:
-                state.history.back(state.current_id, {s["id"] for s in active})
-            state.request_switch(target)
             self._send_json({"ok": True, "id": target})
 
         def _handle_add_station(self):

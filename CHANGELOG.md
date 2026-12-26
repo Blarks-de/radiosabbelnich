@@ -155,6 +155,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-26
 
+- v1.31.0: Fernsteuer-API unter `/api/v1/` (Sender wechseln, zappen, Radio/Musiksammlung, anhalten, fortsetzen, Status) mit Token, standardmäßig aus; Anleitung in `docs/API.md`. Die Startseite zeigt "Angehalten" mit Knopf "Fortsetzen".
+
 - v1.30.3: Ein Bundesland ohne eingetragenes Land wird mit Land DE gespeichert statt abgelehnt; Sprache, Land und Bundesland haben im Bearbeiten-Formular sichtbare Beschriftungen.
 
 ## 2026-12-25

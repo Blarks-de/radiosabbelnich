@@ -124,6 +124,9 @@ STATION_DEAD_COOLDOWN = 300.0
 # Luft durchgehend um die -75dBFS (siehe SESSION.md-Eintrag vom 2026-08-20).
 SILENCE_DBFS_THRESHOLD = -50.0
 SILENCE_DURATION_LIMIT = 30.0  # Sekunden
+# Häppchen der Stille im angehaltenen Zustand; bestimmt auch, wie schnell
+# "Fortsetzen" bemerkt wird.
+SILENCE_CHUNK_SECONDS = 0.25
 
 # VU-Meter im Web-Interface: pro 1s-Analysefenster werden VU_SLICES_PER_WINDOW
 # Pegelwerte statt nur einem geliefert (siehe sub_window_dbfs()) -- das
@@ -1469,6 +1472,9 @@ def main():
             candidate = by_id.get(station_id)
             if candidate is None:
                 continue
+            if state.stop_requested():
+                log.info("   ... Anhalten angefordert, breche Auto-Suche ab.")
+                return
             pending = state.pop_manual_request()
             if pending is not None:
                 # nicht einfach verwerfen: Request zurücklegen, der
@@ -1586,9 +1592,93 @@ def main():
             dead_until.clear()
         do_switch(reason)
 
+    def pause_playback():
+        """Anhalten: alle Verbindungen weg, ab jetzt sendet der Loop Stille.
+        Die Icecast-Quelle bleibt absichtlich verbunden, sonst endete der
+        Stream für alle Hörer."""
+        nonlocal kept
+        note_news_break_interrupted()
+        source.stop()
+        # Im Hintergrund: pb.stop() kann Sekunden dauern, und nach 10 s ohne
+        # Daten würfe Icecast die Quelle samt Hörern hinaus.
+        old = list(prebuffer.values())
+        prebuffer.clear()
+        threading.Thread(target=lambda: [pb.stop() for pb in old], daemon=True,
+                         name="pb-cleanup").start()
+        kept = None
+        reset_playout()
+        icy_watcher.watch(None)
+        title_log.pause(time.time())
+        gap_detector.finish()
+        state.set_buffered([], set())
+        state.set_current(current["id"])  # statt der Pausen-Anzeige
+        if music_index >= 0:
+            state.set_music_status(False)
+        state.set_stopped(True)
+        log.info("⏸  Wiedergabe angehalten (sende Stille).")
+
+    def resume_playback():
+        """Fortsetzen: aktuelle Quelle frisch verbinden. Steht zugleich ein
+        Sender-, Titel- oder Moduswechsel an, erledigt den danach der normale
+        Weg im Loop -- er setzt nur voraus, dass eine Quelle da ist."""
+        nonlocal stream_failures, silence_streak, last_switch_time
+        nonlocal speech_streak, speech_buffer, fp_checked_this_run
+        log.info("▶ Wiedergabe wird fortgesetzt.")
+        if current_mode == "music":
+            if music_index >= 0:
+                start_music_track(music_index)
+            else:
+                start_folder_playback()
+        else:
+            source.start(current["url"])
+            detector.reset()
+            if song_recognizer:
+                song_recognizer.reset()
+            stream_failures = 0
+            silence_streak = 0
+            last_switch_time = time.time()
+            speech_streak = 0
+            speech_buffer = []
+            fp_checked_this_run = False
+        state.set_stopped(False)
+
+    stopped = False
+    silence = np.zeros(int(SAMPLE_RATE * SILENCE_CHUNK_SECONDS) * 2, dtype=np.int16)
+    silence_due = 0.0
+
     try:
         while True:
+            state.set_real_station(current)
+            state.loop_tick()
             station_stats.flush_if_due(time.time())
+            playback = state.pop_playback_request()
+            if playback == "stop" and not stopped:
+                pause_playback()
+                stopped = True
+                silence_due = time.monotonic()
+            elif playback == "play" and not stopped and current_mode == "music" and music_index < 0:
+                start_folder_playback()
+            if stopped:
+                # Kein Watchdog, keine Erkennung, keine Nachrichten-Pause --
+                # wie im Musik-Modus läuft der Rest des Loops schlicht nicht.
+                state.pop_music_stop_request()
+                state.pop_news_break_skip_request()
+                state.pop_christmas_mark_request()
+                if state.pop_filter_toggle_request():
+                    state.set_filter_enabled(not state.filter_enabled)
+                if playback == "play" or state.resume_wanted():
+                    stopped = False
+                    resume_playback()
+                else:
+                    # Selbst takten: ffmpeg nimmt aus der Pipe, so schnell es kann.
+                    write_audio(silence)
+                    silence_due += SILENCE_CHUNK_SECONDS
+                    delay = silence_due - time.monotonic()
+                    if delay > 0:
+                        time.sleep(delay)
+                    else:
+                        silence_due = time.monotonic()
+                    continue
             # Modus-Fork (siehe CLAUDE.md): request/pop wie beim manuellen
             # Senderwechsel, weil der eigentliche Übergang `source` anfasst
             # -- das darf nur der Hauptloop. Erst NACH dem echten Übergang
@@ -1624,6 +1714,9 @@ def main():
                     active_now = state.active_stations
                     resume = current if current["id"] in {s["id"] for s in active_now} else (
                         active_now[0] if active_now else None)
+                    # Schon ein Sender gewählt? Dann gleich dorthin.
+                    wanted_id = state.pop_manual_request()
+                    resume = next((s for s in active_now if s["id"] == wanted_id), resume)
                     if resume is not None:
                         current = resume
                         reset_playout()

@@ -183,6 +183,11 @@ class MainLoopTests(unittest.TestCase):
         db = self.db = os.path.join(tmp.name, "title_log.db")
         clock = [self.START]
 
+        def run_script():
+            if threading.current_thread() is threading.main_thread():
+                for due in [sec for sec in script if sec <= clock[0] - test.START]:
+                    script.pop(due)(states[0])
+
         class Clock:
             def time(self):
                 return clock[0]
@@ -191,6 +196,7 @@ class MainLoopTests(unittest.TestCase):
 
             def sleep(self, seconds):
                 clock[0] += seconds
+                run_script()  # angehalten liest der Loop keine Fenster
 
             def strftime(self, fmt):
                 return "x"
@@ -220,8 +226,7 @@ class MainLoopTests(unittest.TestCase):
                         return empty, empty
                     mono = np.full(100, 1000, dtype=np.int16)
                     return mono, np.repeat(mono, 2)
-                for due in [sec for sec in script if sec <= clock[0] - test.START]:
-                    script.pop(due)(states[0])
+                run_script()
                 clock[0] += seconds
                 at = clock[0] - test.START
                 if at > duration:
@@ -316,6 +321,35 @@ class MainLoopTests(unittest.TestCase):
         songs = {"http://a": self.XMAS, "http://b": self.XMAS}
         self.run_loop(60, lambda url, sec: False, songs=songs, settings_extra=self.XMAS_ON)
         self.assertEqual(len(self.opened), 1 + 5)
+
+    def test_stop_sends_silence_and_play_reconnects(self):
+        states = []
+        self.run_loop(60, lambda url, sec: False, script={
+            10: lambda state: state.request_playback("stop"),
+            20: lambda state: states.append((state.stopped, list(state.buffered()))),
+            40: lambda state: state.request_playback("play"),
+            45: lambda state: states.append(state.stopped)})
+        self.assertEqual((states, self.opened), ([(True, []), False], ["http://a", "http://a"]))
+        # Icecast wirft die Quelle nach 10 s ohne Daten hinaus.
+        gaps = [b - a for a, b in zip(self.written, self.written[1:])]
+        self.assertLess(max(gaps), 5)
+
+    def test_stop_keeps_watchdog_and_news_break_quiet(self):
+        states = []
+        self.run_loop(120, lambda url, sec: False, news=(5, 60), script={
+            10: lambda state: state.request_playback("stop"),
+            50: lambda state: states.append((state.stopped, state.news_break_active, state.current_id)),
+            70: lambda state: state.request_playback("play")})
+        self.assertEqual(states, [(True, False, "a")])
+        self.assertEqual(self.opened, ["http://a", "/x/pause.mp3", "http://a"])
+
+    def test_choosing_a_station_ends_the_stop(self):
+        states = []
+        self.run_loop(60, lambda url, sec: False, script={
+            10: lambda state: state.request_playback("stop"),
+            30: lambda state: state.request_switch("b"),
+            40: lambda state: states.append((state.stopped, state.current_id))})
+        self.assertEqual(states, [(False, "b")])
 
     def test_christmas_button_remembers_the_title_and_switches(self):
         songs = {"http://a": ("Chris Rea", "Josephine"), "http://b": ("Queen", "Radio Ga Ga")}

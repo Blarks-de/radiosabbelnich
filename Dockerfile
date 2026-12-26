@@ -81,6 +81,7 @@ COPY python/ad_skip_prebuffer.py .
 COPY python/webui.py .
 COPY python/stations_store.py .
 COPY python/rotation.py .
+COPY python/remote_api.py .
 COPY python/settings_store.py .
 COPY python/station_import.py .
 COPY python/logging_setup.py .
