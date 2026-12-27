@@ -153,6 +153,12 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-27
+
+- v1.32.0: Lese-API unter `/api/read/v1/` (Status, Ereignisse, Sender, Stunden- und Tagessummen, Titel, Hörerzahl, Schema) mit eigenem Token, standardmäßig aus; Anleitung in `docs/API.md`. Umschaltungen, Senderausfälle, Reconnects, Icecast-Abbrüche, Hänger und Neustarts werden einzeln aufgezeichnet.
+
+- v1.32.0: Aussetzer beim Hörer werden erfasst: Geräteart, Trennung wegen Rückstand (aus den Icecast-Protokollen) und stockende Wiedergabe auf der Startseite samt WLAN/Mobilfunk.
+
 ## 2026-12-26
 
 - v1.31.0: Fernsteuer-API unter `/api/v1/` (Sender wechseln, zappen, Radio/Musiksammlung, anhalten, fortsetzen, Status) mit Token, standardmäßig aus; Anleitung in `docs/API.md`. Die Startseite zeigt "Angehalten" mit Knopf "Fortsetzen".

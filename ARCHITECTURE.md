@@ -25,6 +25,8 @@
 - [Radio-/Musik-Modus (Top-Level-Fork)](#radio-musik-modus-top-level-fork)
 - [Anhalten und Fortsetzen](#anhalten-und-fortsetzen)
 - [Fernsteuer-API (remote_api.py)](#fernsteuer-api-remote_apipy)
+- [Ereignisprotokoll und Lese-API (events.py, read_api.py)](#ereignisprotokoll-und-lese-api-eventspy-read_apipy)
+  - [Aussetzer beim Hörer (listener_watch.py)](#aussetzer-beim-hörer-listener_watchpy)
 - [Musik-Library-Baukasten](#musik-library-baukasten)
 - [STT-Sprachfilter (stt_filter.py)](#stt-sprachfilter-stt_filterpy)
 - [Nächtlicher Sender-Scan (night_scan.py)](#nächtlicher-sender-scan-night_scanpy)
@@ -1507,6 +1509,71 @@ Die Netzprüfung sieht die echte Absenderadresse, Docker reicht sie durch.
 Hinter einem Reverse-Proxy sähe sie nur dessen private Adresse, deshalb werden
 Anfragen mit `X-Forwarded-For` und Verwandten abgewiesen.
 
+## Ereignisprotokoll und Lese-API (events.py, read_api.py)
+
+```mermaid
+flowchart LR
+  H[Hauptloop] -->|add / tick / heard| Q[Warteschlange]
+  L[Listener-Gate] -->|Hörerzahl| Q
+  Q -->|ein Schreib-Thread| DB[(title_log.db<br/>events, listener_samples,<br/>station_heard, event_meta)]
+  S[(station_stats, gap_time,<br/>station_gaps, title_log)] --> R
+  DB --> R[ReadApi, nur lesend] --> A[/api/read/v1/]
+```
+
+**Eigener Pfad und eigener Token.** Der Token der Fernsteuer-API darf schalten,
+ein Statistik-Sammler soll das nicht können. Sind beide gleich, bleibt die
+Lese-API aus. Zugangsregeln wie dort.
+
+**IDs ohne Lücke für den Leser.** `AUTOINCREMENT`, damit SQLite nach einem
+Löschen keine ID neu vergibt, und genau ein Schreib-Thread: Bei mehreren könnte
+eine kleinere ID nach einer größeren sichtbar werden, "alles nach x" überspränge
+sie. Lücken aus `station_gaps` wurden beim Anlegen einmal übernommen, in
+derselben Transaktion wie die `db_id`.
+
+**Titel erscheinen verzögert.** `title_log.last_seen` wird nachgeführt, solange
+der Titel läuft. Der erste noch offene Eintrag hält alle späteren zurück, sonst
+liefe der Leser an seinem Endstand vorbei.
+
+**Eingriffe ins Umschalten gibt es nicht.** `do_switch()` ruft die frühere
+Funktion (jetzt `find_station()`) auf und vergleicht den Sender davor und danach.
+
+**ffmpeg-Fehlertext.** stderr der Quelle geht an einen kleinen Lese-Thread statt
+nach /dev/null. Er muss laufend leeren, eine volle Pipe hielte ffmpeg an.
+Behalten werden drei Zeilen, Adressen werden entfernt.
+
+**Hänger** misst `tick()` als Abstand zweier Loop-Durchläufe über 2 s. Läufe mit
+Umschalten zählen nicht, deren Dauer steht am Ereignis `switch`. Solange der
+Loop hängt, kann er nichts eintragen; dafür zeigt `/status` `running: false`,
+sobald 30 s nichts mehr an den Encoder ging.
+
+**Schema gegen Antworten:** `SCHEMA` ist Beschreibung und Prüfliste zugleich, ein
+Test vergleicht jedes Feld mit echten Antworten.
+
+### Aussetzer beim Hörer (listener_watch.py)
+
+```mermaid
+flowchart LR
+  I[Icecast] -->|Hörerliste, 1× pro Minute| G[Listener-Gate] --> E[Ereignisprotokoll]
+  I -->|access.log + error.log<br/>Volume icecast-logs, nur lesend| T[IcecastLog] --> E
+  B[Startseite] -->|POST /api/playback-report| P[PlaybackReports] --> E
+```
+
+**Drei Quellen, weil keine allein reicht.** Icecast kennt Gerät und Trennung,
+sieht aber kein kurzes Stocken. Ob WLAN oder Mobilfunk, weiß nur der Browser,
+über ein VPN ist die Adresse dieselbe.
+
+**Protokolle statt Abfrage:** Den Grund einer Trennung ("fallen too far behind")
+nennt nur `error.log`, Dauer und Datenmenge nur `access.log`. Beide Zeilen werden
+über die Adresse zusammengeführt, deshalb erscheint ein Abgang bis zu 6 s
+verzögert. Die Adresse bleibt im Speicher und wird nicht gespeichert.
+
+**Warteschlange im Browser:** Ein Funkloch lässt sich nicht währenddessen melden.
+Die Seite hält Meldungen im `localStorage` und schickt sie nach. Jede hat eine
+Kennung, damit eine verlorene Antwort nicht doppelt zählt.
+
+**Eintrag aus anderen Threads** geht an `add()` vorbei: `_recorded` gehört dem
+Hauptloop, eine Änderung mitten in dessen Auswertung bräche ihn ab.
+
 ## Musik-Library-Baukasten
 
 Vier Module mit klar getrennten Zuständigkeiten — kein Modul kennt die
@@ -2325,14 +2392,22 @@ hinter VPN") — hier nur der architekturelle Fakt: es gibt keinen
 Auth-Layer vor `webui.py`, jeder mit Netzwerkzugriff auf Port 5000/8000
 hat vollen Zugriff.
 
-Ausnahme ist die Fernsteuer-API `/api/v1/` mit Token und Netzprüfung. Sie macht
-das übrige Web-Interface nicht sicherer: dessen Endpunkte bleiben offen.
+Ausnahme sind die Fernsteuer-API `/api/v1/` und die Lese-API `/api/read/v1/` mit
+Token und Netzprüfung. Sie machen das übrige Web-Interface nicht
+sicherer: dessen Endpunkte bleiben offen.
 
 ## Offene Punkte
 
 - `sync_prebuffer()`/`pb.stop()` können den Hauptloop blockieren (bis
   ~9 s pro Quelle, siehe Prebuffering oben).
-- Das Web-Interface zeigt keinen Stream-Health-Status.
+- Das Web-Interface zeigt keinen Stream-Health-Status (die Lese-API schon).
+- Verschwindet Icecast, ohne die Verbindung zu schließen (Rechner oder Container
+  weg statt neu gestartet), blockiert `IcecastOutput.write()` den ganzen
+  Hauptloop, bis Icecast wieder da ist oder TCP aufgibt. In der Testinstanz 53 s.
+- Trennt Icecast einen Browser, startet die Startseite die Wiedergabe nicht von
+  selbst neu.
+- `events` und `listener_samples` werden nie aufgeräumt (eine Hörerzeile pro
+  Minute). Ohne Song-Erkennung (`--no-song-recognition`) gibt es keine Hörerzahlen.
 - DLNA-Dienst: Die Wiedergabe läuft auf einem Yamaha RX-V6A, direkt auf einem
   Fernseher ist sie noch nicht geprüft. In der Hörerliste stehen seine Hörer mit der Adresse der
   Docker-Bridge, nur der User-Agent zeigt das echte Gerät.

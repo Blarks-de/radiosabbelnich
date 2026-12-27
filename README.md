@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.31.0%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.32.0%20%C2%B7%202026-12-27%2011:48%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.32.0 (27.12.2026):** Lese-API für Statistik und Ereignisse ([Anleitung](docs/API.md#statistik-und-ereignisse-abholen-lese-api-v1)), mit eigenem Token und standardmäßig aus. Umschaltungen, Ausfälle, Neustarts und Hänger werden dafür einzeln aufgezeichnet, ebenso Aussetzer beim Hörer samt Geräteart und WLAN/Mobilfunk.
 
 **v1.31.0 (26.12.2026):** Fernsteuer-API für Skripte und KI-Agenten ([Anleitung](docs/API.md)), standardmäßig aus. Das Radio lässt sich damit auch anhalten und fortsetzen.
 
@@ -164,6 +166,7 @@ Jens aus Hamburg
 - [Web-Interface](#web-interface)
   - [Im Heimnetz automatisch finden (DLNA)](#im-heimnetz-automatisch-finden-dlna)
   - [Fernsteuern per API](#fernsteuern-per-api)
+  - [Statistik und Ereignisse per API abholen](#statistik-und-ereignisse-per-api-abholen)
   - [Als App installieren (PWA)](#als-app-installieren-pwa)
 - [Android-App (eigenständige Zweitumsetzung)](#android-app-eigenständige-zweitumsetzung)
 - [Architektur](#architektur)
@@ -200,6 +203,7 @@ Jens aus Hamburg
 - [Web interface](#web-interface-1)
   - [Automatic discovery on the home network (DLNA)](#automatic-discovery-on-the-home-network-dlna)
   - [Remote control API](#remote-control-api)
+  - [Fetching statistics and events via API](#fetching-statistics-and-events-via-api)
   - [Installing as an app (PWA)](#installing-as-an-app-pwa)
 - [Android app (separate second implementation)](#android-app-separate-second-implementation)
 - [Architecture](#architecture)
@@ -1327,6 +1331,22 @@ bleibt ohne Anmeldung.
 Verbindung verliert. Die Startseite zeigt dann "Angehalten" mit einem Knopf
 "Fortsetzen". Auch ein Klick auf einen Sender setzt fort.
 
+### Statistik und Ereignisse per API abholen
+
+Unter `/api/read/v1/` holen Skripte und KI-Agenten Status, Ereignisse (Ausfälle,
+Stille, Umschaltungen, Abbrüche, Neustarts), Sender, Stunden- und Tagessummen,
+Titel und Hörerzahlen als JSON ab. Schalten geht damit nicht. Endpunkte und
+Beispiele: [docs/API.md](docs/API.md#statistik-und-ereignisse-abholen-lese-api-v1).
+
+Eingeschaltet wird sie mit `READ_API_TOKEN` in `.env` (mindestens 32 Zeichen,
+nicht derselbe wie `REMOTE_API_TOKEN`), danach
+`docker compose up -d radiosabbelnich`. Hörer erscheinen nur als Anzahl und
+Geräteart. Die Ereignisse werden auch bei ausgeschalteter API aufgezeichnet.
+
+Stockt die Wiedergabe auf der Startseite, meldet der Browser das ans Radio, mit
+Dauer und bei Chrome auf Android auch, ob WLAN oder Mobilfunk aktiv war. So lässt
+sich ein Funkloch von einem Fehler des Radios unterscheiden.
+
 ### Als App installieren (PWA)
 
 Die Player-Seite ist als Progressive Web App installierbar — praktisch fürs
@@ -1418,7 +1438,10 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/station_import.py` | M3U-Import: laden, parsen, parallel auf dauerhaften Audiofluss prüfen |
 | `python/webui.py` | Eingebettetes Web-Interface (Player-Seite + Config-Seite) |
 | `python/remote_api.py` | Fernsteuer-API `/api/v1/`: Token, erlaubte Netze, Befehle nacheinander |
-| `docs/API.md` | Anleitung zur Fernsteuer-API mit curl-Beispielen |
+| `python/read_api.py` | Lese-API `/api/read/v1/`: Status, Ereignisse, Statistik, Schema |
+| `python/events.py` | Ereignisprotokoll: Umschaltungen, Ausfälle, Abbrüche, Hänger, Neustarts, Hörerzahl |
+| `python/listener_watch.py` | Aussetzer beim Hörer: Geräteart, Trennungen aus den Icecast-Protokollen, Meldungen der Startseite |
+| `docs/API.md` | Anleitung zu Fernsteuer- und Lese-API mit curl-Beispielen |
 | `python/logging_setup.py` | Zentrale Logging-Konfiguration (Konsole + rotierende Logdatei) |
 | `python/news_break.py` | Nachrichten-Pause: Zeitfenster-Logik + zufällige MP3-Auswahl |
 | `python/audio_tags.py` | Format-übergreifende Tag-Anzeige (Titel/Interpret/Album/Jahr) via mutagen, geteilt zwischen News-Break/Musik-Player-Live-Anzeige und dem Musik-Scan |
@@ -1541,6 +1564,7 @@ Trefferzahl (schlankere Variante desselben Checks aus `check`).
 | `UI_LANGUAGE` | Startsprache des Web-Interfaces: `en` (Basissprache) oder der Code eines Sprachpakets unter `language/` wie `de` (optional, Default `en` — siehe "Sprache des Web-Interfaces") |
 | `ACOUSTID_API_KEY` | Persönlicher API-Key für AcoustID, aktiviert Song-Erkennung Phase 2 (optional, dauerhaft kostenlos unter [acoustid.org/new-application](https://acoustid.org/new-application) — siehe "Song-Erkennung") |
 | `REMOTE_API_TOKEN`/`REMOTE_API_ALLOWED_NETS` | Token (schaltet die Fernsteuer-API ein) und erlaubte Netze (optional, siehe "Fernsteuern per API") |
+| `READ_API_TOKEN`/`READ_API_ALLOWED_NETS` | Token (schaltet die Lese-API ein) und erlaubte Netze (optional, siehe "Statistik und Ereignisse per API abholen") |
 
 ### HTTPS/TLS (optional)
 
@@ -1874,7 +1898,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.31.0%20%C2%B7%202026-12-26%2012:05%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.32.0%20%C2%B7%202026-12-27%2011:48%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1887,6 +1911,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.32.0 (2026-12-27):** Read-only API for statistics and events ([guide, in German](docs/API.md#statistik-und-ereignisse-abholen-lese-api-v1)), with its own token and off by default. Station switches, outages, restarts and stalls are now recorded individually, as are interruptions on the listener side, with device type and Wi-Fi/mobile data.
 
 **v1.31.0 (2026-12-26):** Remote control API for scripts and AI agents ([guide, in German](docs/API.md)), off by default. It can also stop and resume the radio.
 
@@ -3053,6 +3079,23 @@ no login.
 connection. The start page then shows "Stopped" with a "Resume" button. Clicking
 a station also resumes playback.
 
+### Fetching statistics and events via API
+
+Under `/api/read/v1/`, scripts and AI agents can fetch the status, events
+(outages, silence, switches, dropouts, restarts), stations, hourly and daily
+totals, titles and listener counts as JSON. It cannot control anything.
+Endpoints and examples:
+[docs/API.md](docs/API.md#statistik-und-ereignisse-abholen-lese-api-v1) (in German).
+
+Enable it with `READ_API_TOKEN` in `.env` (at least 32 characters, different from
+`REMOTE_API_TOKEN`), then run `docker compose up -d radiosabbelnich`. Listeners
+only appear as a number and device type. Events are recorded even while the API
+is off.
+
+If playback stalls on the start page, the browser reports it to the radio with
+its duration and, in Chrome on Android, whether Wi-Fi or mobile data was in use.
+That helps tell a dead spot from a fault in the radio.
+
 ### Installing as an app (PWA)
 
 The player page can be installed as a Progressive Web App — handy for
@@ -3141,7 +3184,10 @@ beyond the debug signing (see above).
 | `python/station_import.py` | M3U import: download, parse, check for continuous audio in parallel |
 | `python/webui.py` | Embedded web interface (player page + config page) |
 | `python/remote_api.py` | Remote control API `/api/v1/`: token, allowed networks, commands one at a time |
-| `docs/API.md` | Guide to the remote control API with curl examples (in German) |
+| `python/read_api.py` | Read-only API `/api/read/v1/`: status, events, statistics, schema |
+| `python/events.py` | Event log: switches, outages, dropouts, stalls, restarts, listener count |
+| `python/listener_watch.py` | Listener-side interruptions: device type, disconnects from the Icecast logs, reports from the start page |
+| `docs/API.md` | Guide to the remote control and read-only APIs with curl examples (in German) |
 | `python/logging_setup.py` | Central logging config (console + rotating log file) |
 | `python/news_break.py` | News break: time-window logic + random MP3 selection |
 | `python/audio_tags.py` | Format-agnostic tag display (title/artist/album/year) via mutagen, shared between the news-break/music-player live display and the music scan |
@@ -3260,6 +3306,7 @@ leaner version of the same check from `check`).
 | `UI_LANGUAGE` | Starting language of the web interface: `en` (base language) or the code of a language pack under `language/` such as `de` (optional, default `en` — see "Web interface language") |
 | `ACOUSTID_API_KEY` | Personal API key for AcoustID, enables song recognition phase 2 (optional, permanently free at [acoustid.org/new-application](https://acoustid.org/new-application) — see "Song recognition") |
 | `REMOTE_API_TOKEN`/`REMOTE_API_ALLOWED_NETS` | Token (enables the remote control API) and allowed networks (optional, see "Remote control API") |
+| `READ_API_TOKEN`/`READ_API_ALLOWED_NETS` | Token (enables the read-only API) and allowed networks (optional, see "Fetching statistics and events via API") |
 
 ### HTTPS/TLS (optional)
 

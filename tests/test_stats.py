@@ -307,6 +307,26 @@ class MainLoopTests(unittest.TestCase):
             "SELECT station_id, SUM(seconds), SUM(speech_seconds), SUM(zaps_speech),"
             " SUM(probes), SUM(probes_speech) FROM station_stats GROUP BY station_id")}
 
+    def recorded(self, *kinds):
+        conn = sqlite3.connect(self.db)
+        try:
+            return [row for row in conn.execute("SELECT type, station_id, reason FROM events ORDER BY id")
+                    if row[0] in kinds]
+        finally:
+            conn.close()
+
+    def test_events_name_the_reason_of_a_switch(self):
+        self.run_loop(40, lambda url, sec: url.endswith("a") and sec < 20,
+                      script={30: lambda state: state.request_switch("a")})
+        self.assertEqual(self.recorded("start", "switch"),
+                         [("start", "a", None), ("switch", "b", "speech"), ("switch", "a", "manual")])
+
+    def test_events_show_a_dead_station_from_reconnect_to_switch(self):
+        self.run_loop(40, lambda url, sec: False, missing=lambda sec: 10 <= sec < 16)
+        self.assertEqual(self.recorded("reconnect", "station_blocked", "switch")[:4],
+                         [("reconnect", "a", "no_audio")] * 2
+                         + [("station_blocked", "a", "no_audio"), ("switch", "b", "no_audio")])
+
     XMAS_ON = ', "christmas": {"mode": "always"}'
     XMAS = ("Wham!", "Last Christmas")
 

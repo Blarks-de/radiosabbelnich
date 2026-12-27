@@ -11806,3 +11806,45 @@ wieder verbunden.
 
 **Noch nicht:** Stopp während einer echten Nachrichten-Pause (nur als
 Hauptloop-Test mit Attrappen), Einsatz durch einen Agenten.
+
+## 2026-12-27 — v1.32.0: Lese-API und Ereignisprotokoll
+
+**Auslöser:** Nutzer: Ein Agent soll alle Statistiken abholen und in eine eigene
+Datenbank schreiben, die Steuerung bleibt unverändert. Den Plan samt neuer
+Ereignistabelle, Zusatzerfassung (Reconnects, ffmpeg-Fehlertext, Dauer des
+Umschaltens, Hänger, Hörerzahl) und `/titles` hat er freigegeben.
+
+**Befund vorher:** Umschaltungen gab es nur als Stundensumme, Senderausfälle,
+Neustarts und Icecast-Abbrüche nur im rotierenden Log.
+
+**Umsetzung:** `python/events.py`, `python/read_api.py`, Meldestellen im
+Hauptloop. Begründungen in `ARCHITECTURE.md`. `/listeners` kam als eigener
+Endpunkt dazu, weil die Hörerzahl pro Minute sonst nur als Mittelwert abrufbar wäre.
+
+**Nachtrag des Nutzers:** Aussetzer fallen ihm unterwegs am Handy auf, die
+Statistik soll das zeigen. Die Icecast-Protokolle stützen das: Am 24.12. um 11:07
+UTC trennte Icecast sein Handy wegen Rückstand (186 statt 192 kbit/s), am 22.12.
+endeten fünf Handy-Verbindungen in zehn Minuten, beides während er unterwegs war
+und ohne Störung im Radio-Log. Daraus entstand `python/listener_watch.py`.
+
+**Verifiziert:** 210 Tests im Container-Image grün (30 neue), Ruff und Build ok.
+Isolierte Instanz mit eigenem Icecast und Kopie der Datenbank: 52 alte Lücken als
+ID 1 bis 52 übernommen, ein abbrechender und ein toter Sender (404), ein
+Handwechsel und ein Icecast-Ausfall standen vollständig in `/events`. Summe der
+Spielzeit über 31 Tage gleich der Datenbank (1.348.639 s, 1.300 Zapps). In den
+Antworten fanden sich weder Zugangsdaten aus URLs noch Passwörter oder Hörer-IPs.
+`/stats` über 31 Tage: 413 KB in 24 ms.
+
+Hörerseite mit der echten Compose-Datei unter eigenem Projektnamen: Ein Client,
+der nicht liest, wurde nach 19 s von Icecast getrennt und als `too_slow` mit
+Geräteart erfasst. Chromium mit angehaltenem Icecast meldete 14,9 s Stocken samt
+Wechsel von Mobilfunk zu WLAN; ohne Netz blieb die Meldung liegen und kam danach
+an. Die Verbindungsart war dabei simuliert, Desktop-Chromium kennt sie nicht.
+
+**Dabei gefunden:** Verschwindet Icecast, ohne die Verbindung zu schließen, hängt
+der Hauptloop in `IcecastOutput.write()` (in der Testinstanz 53 s, bis Icecast
+wieder da war). Das Verhalten ist alt und bewusst NICHT geändert, steht jetzt
+aber als Hänger in `/events` und unter den offenen Punkten.
+
+**Noch nicht:** Deploy (Icecast startet dabei wegen des neuen Volumes neu), Abruf
+durch den Agenten, Meldung von einem echten Handy im Mobilfunk.

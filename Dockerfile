@@ -82,6 +82,9 @@ COPY python/webui.py .
 COPY python/stations_store.py .
 COPY python/rotation.py .
 COPY python/remote_api.py .
+COPY python/events.py .
+COPY python/read_api.py .
+COPY python/listener_watch.py .
 COPY python/settings_store.py .
 COPY python/station_import.py .
 COPY python/logging_setup.py .

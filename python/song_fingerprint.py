@@ -55,6 +55,8 @@ from typing import Callable, Optional
 
 import numpy as np
 
+import listener_watch
+
 log = logging.getLogger("song_fingerprint")
 
 FPCALC_BIN = "fpcalc"
@@ -179,12 +181,14 @@ class ListenerGate:
 
     def __init__(self, admin_url: Optional[str], user: Optional[str],
                  password: Optional[str], mount: Optional[str],
-                 on_change: Optional[Callable[[bool], None]] = None):
+                 on_change: Optional[Callable[[bool], None]] = None,
+                 on_count: Optional[Callable[[int, dict], None]] = None):
         self._admin_url = admin_url
         self._user = user
         self._password = password
         self._mount = mount
         self._on_change = on_change
+        self._on_count = on_count  # jede erfolgreiche Zählung (events.py)
         configured = bool(admin_url and user and password and mount)
         self._lock = threading.Lock()
         self._has_listeners = True  # fail-open, bis der erste echte Check durch ist
@@ -205,9 +209,12 @@ class ListenerGate:
             time.sleep(LISTENER_CHECK_INTERVAL_SECONDS)
 
     def _check_once(self):
-        count = self._fetch_listener_count()
-        if count is None:
+        listeners = self._fetch_listeners()
+        if listeners is None:
             return  # Fehler -- letzter bekannter/fail-open-Wert bleibt stehen
+        count = len(listeners)
+        if self._on_count:
+            self._on_count(count, listener_watch.count_groups(listeners))
         now_has_listeners = count > 0
         with self._lock:
             was = self._has_listeners
@@ -223,7 +230,8 @@ class ListenerGate:
             except Exception as e:
                 log.warning("⚠ Listener-Gate: on_change-Callback fehlgeschlagen: %s", e)
 
-    def _fetch_listener_count(self) -> Optional[int]:
+    def _fetch_listeners(self) -> Optional[list]:
+        """[(IP, Gerätekennung)] oder None bei Fehlern."""
         url = f"{self._admin_url.rstrip('/')}/admin/listclients?mount={self._mount}"
         req = urllib.request.Request(url)
         creds = base64.b64encode(f"{self._user}:{self._password}".encode()).decode()
@@ -232,7 +240,8 @@ class ListenerGate:
             with urllib.request.urlopen(req, timeout=LISTENER_CHECK_TIMEOUT) as resp:
                 data = resp.read()
             root = ET.fromstring(data)
-            return sum(1 for _ in root.iter("listener"))
+            return [(entry.findtext("IP") or "", entry.findtext("UserAgent") or "")
+                    for entry in root.iter("listener")]
         except Exception as e:
             log.warning("⚠ Listener-Gate: Icecast-Admin-Abfrage fehlgeschlagen (%s) -- "
                         "Song-Erkennung läuft unverändert weiter (fail-open).", e)

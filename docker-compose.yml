@@ -50,6 +50,9 @@ services:
       # unten, nur ohne Verzeichnis).
       - ${TLS_CERT_FILE:-/dev/null}:/run/tls-cert.pem:ro
       - ${TLS_KEY_FILE:-/dev/null}:/run/tls-key.pem:ro
+      # Eigenes Volume, damit der Radio-Container die Protokolle mitlesen kann
+      # (listener_watch.py: wann und warum ein Hörer getrennt wurde).
+      - icecast-logs:/var/log/icecast2
     # Das Basis-Image generiert icecast.xml über ein "icegen"-Tool, das
     # <location>/<admin> (Server-Info-Felder, nicht die Admin-Login-Daten)
     # gar nicht kennt -> die Tags fehlen im generierten XML komplett, Icecast
@@ -161,6 +164,10 @@ services:
       # aus. Der Token gehört nur in .env, settings.json liegt im Git.
       - REMOTE_API_TOKEN=${REMOTE_API_TOKEN:-}
       - REMOTE_API_ALLOWED_NETS=${REMOTE_API_ALLOWED_NETS:-}
+      # Lese-API unter /api/read/v1/ (read_api.py): eigener Token, darf nicht schalten.
+      - READ_API_TOKEN=${READ_API_TOKEN:-}
+      - READ_API_ALLOWED_NETS=${READ_API_ALLOWED_NETS:-}
+      - ICECAST_LOG_FOLDER=/app/icecast_logs
     ports:
       - "${WEBUI_PORT:-5000}:5000"
     volumes:
@@ -197,6 +204,7 @@ services:
       # Titel-Logbuch (logbook.py): bewusst das VERZEICHNIS, damit auch das
       # SQLite-Journal auf dem Host liegt und einen Neubau übersteht.
       - ./data/titel:/app/titel
+      - icecast-logs:/app/icecast_logs:ro
       # Rotierende Logdatei (immer DEBUG, siehe logging_setup.py) — hier
       # gemountet, damit man sie ohne `docker exec` direkt vom Host lesen
       # kann, auch nachdem der Container neugestartet ist.
@@ -272,3 +280,6 @@ services:
       - DISCOVERY_NET=${DISCOVERY_NET:-}
       - DISCOVERY_NAME=${DISCOVERY_NAME:-Radio SabbelNich}
       - STREAM_URL=http://127.0.0.1:${ICECAST_PORT:-8000}/radiosabbelnich.mp3
+
+volumes:
+  icecast-logs:

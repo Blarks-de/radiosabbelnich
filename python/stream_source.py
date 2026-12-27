@@ -22,6 +22,7 @@ drin — kein Zugriff auf SwitcherState/Hauptloop-Zustand, kein
 Ausgabe-/Wiedergabe-Handling (das macht der Output, siehe
 radiosabbelnich.py)."""
 
+import collections
 import logging
 import os
 import select
@@ -60,6 +61,8 @@ class StreamSource:
         self.reads_titles = False
         self._url = None
         self._needs_direct = False
+        self._errors = collections.deque(maxlen=3)
+        self._error_thread = None
 
     def start(self, url: str, realtime: bool = False, direct: bool = False):
         """`realtime=True` fügt ffmpegs `-re` ein (Input in "nativer"
@@ -99,13 +102,31 @@ class StreamSource:
             cmd,
             stdin=subprocess.PIPE if in_stream_titles else None,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
             pass_fds=(stereo_write_fd,),
         )
         os.close(stereo_write_fd)
         self._stereo_read_fd = stereo_read_fd
+        self._errors = collections.deque(maxlen=3)
+        self._error_thread = threading.Thread(target=self._read_errors, daemon=True,
+                                              args=(self.proc.stderr, self._errors), name="ffmpeg-err")
+        self._error_thread.start()
         if in_stream_titles:
             self._start_feed(url, self.proc.stdin)
+
+    @staticmethod
+    def _read_errors(pipe, errors):
+        """Leert ffmpegs stderr laufend (eine volle Pipe würde ffmpeg und damit
+        den Ton anhalten) und behält nur die letzten Zeilen."""
+        with pipe:
+            for line in iter(lambda: pipe.readline(1000), b""):
+                errors.append(line.decode("utf-8", "replace").strip())
+
+    def error_text(self) -> str | None:
+        """Letzte ffmpeg-Meldungen der aktuellen oder eben beendeten Verbindung."""
+        if self._error_thread and (self.proc is None or self.proc.poll() is not None):
+            self._error_thread.join(timeout=0.2)  # letzte Zeilen noch einlesen
+        return " | ".join(filter(None, list(self._errors))) or None
 
     def _start_feed(self, url: str, pipe):
         stop = self._feed_stop = threading.Event()

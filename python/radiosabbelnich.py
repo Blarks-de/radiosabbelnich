@@ -56,8 +56,10 @@ import wave
 import numpy as np
 
 import audio_tags
+import events
 import fingerprint
 import gaps
+import listener_watch
 import logging_setup
 import music_library
 import music_scan
@@ -456,6 +458,8 @@ class IcecastOutput:
         self.bitrate = bitrate
         self.proc = None
         self._last_reconnect_attempt = 0.0
+        self.on_disconnect = None  # (neu gestartet?: bool), siehe events.py
+        self.last_write = None     # monotonic der letzten angenommenen Ausgabe
         self._start_proc()
 
     def _start_proc(self):
@@ -476,6 +480,7 @@ class IcecastOutput:
     def write(self, pcm: np.ndarray):
         try:
             self.proc.stdin.write(pcm.tobytes())
+            self.last_write = time.monotonic()
         except (BrokenPipeError, OSError):
             now = time.time()
             if now - self._last_reconnect_attempt < self.RECONNECT_COOLDOWN:
@@ -489,9 +494,13 @@ class IcecastOutput:
                 pass
             try:
                 self._start_proc()
+                restarted = True
                 log.info("📡 Icecast-Verbindung wiederhergestellt.")
             except Exception as e:
+                restarted = False
                 log.error("⚠ Icecast-Reconnect fehlgeschlagen: %s", e)
+            if self.on_disconnect:
+                self.on_disconnect(restarted)
 
     def close(self):
         if self.proc:
@@ -512,7 +521,7 @@ def alive_stations(active: list, dead_until: dict) -> list:
 
 
 def sync_prebuffer(prebuffer: dict, wanted: list, sample_rate: int,
-                    buffer_seconds: float = PREBUFFER_SECONDS) -> list:
+                    buffer_seconds: float = PREBUFFER_SECONDS, errors: dict = None) -> list:
     """Startet/stoppt Hintergrund-Puffer, damit `prebuffer` genau die Sender
     in `wanted` enthält (siehe prebuffer_targets()) — nicht mehr, nicht
     weniger.
@@ -523,7 +532,9 @@ def sync_prebuffer(prebuffer: dict, wanted: list, sample_rate: int,
     frischen ffmpeg-Prozess pro Schleifendurchlauf, also im Sekundentakt
     (live beobachtet). Der Hauptloop setzt sie stattdessen für
     STATION_DEAD_COOLDOWN auf die Sperrliste — danach kriegen sie
-    automatisch wieder eine Chance."""
+    automatisch wieder eine Chance.
+
+    `errors` (optional) nimmt die ffmpeg-Fehlertexte der gestorbenen auf."""
     wanted_set = {s["id"] for s in wanted}
 
     died = []
@@ -531,8 +542,11 @@ def sync_prebuffer(prebuffer: dict, wanted: list, sample_rate: int,
         if sid not in wanted_set:
             prebuffer.pop(sid).stop()
         elif prebuffer[sid].dead:
-            prebuffer.pop(sid).stop()
+            pb = prebuffer.pop(sid)
+            pb.stop()
             died.append(sid)
+            if errors is not None:
+                errors[sid] = events.error_of(pb.source)
 
     for station in wanted:
         sid = station["id"]
@@ -727,6 +741,18 @@ def main():
         return stt_filter.combine_label(label, verdict, state.stt_filter_cfg, stt_lang)
 
     state = webui.SwitcherState()
+    # Ereignisprotokoll (events.py) für die Lese-API, vor allem, was etwas meldet.
+    event_log = events.EventLog(args.title_log_db)
+    state.events = event_log
+    state.output = output
+    output.on_disconnect = lambda restarted: event_log.add(
+        "icecast_disconnect", time.time(), restarted=restarted)
+    log_folder = os.environ.get("ICECAST_LOG_FOLDER", "")
+    if os.path.isdir(log_folder) and args.icecast_mount:
+        listener_watch.IcecastLog(log_folder, args.icecast_mount, event_log.listener_left).start()
+        log.info("🎧 Hörer-Abbrüche: aktiv (Icecast-Protokolle in %s).", log_folder)
+    else:
+        log.info("🎧 Hörer-Abbrüche: inaktiv (Icecast-Protokolle nicht eingebunden).")
     active = state.active_stations
     if not active:
         log.error("Keine aktivierten Sender in stations.json — bitte über die "
@@ -765,6 +791,7 @@ def main():
             args.icecast_admin_url, args.icecast_admin_user,
             args.icecast_admin_password, args.icecast_mount,
             on_change=lambda has_listeners: (None if has_listeners else song_recognizer.reset()),
+            on_count=event_log.listeners,
         )
         # webui.py liest get_current_song()/has_listeners() für
         # now_playing_tags im Radio-Zweig (siehe /api/status) -- gleiches
@@ -848,6 +875,7 @@ def main():
     source.start(current["url"])
     state.set_current(current["id"])
     log.info("▶ Spiele: %s", current["name"])
+    event_log.start(current, webui.version_number(), time.time())
 
     # Sender, die der Watchdog gerade als tot markiert hat: id -> Zeitpunkt,
     # ab dem sie wieder mitspielen dürfen (siehe alive_stations()).
@@ -1105,7 +1133,12 @@ def main():
     # Zahlen für die Statistik-Seite (stats.py). Erfasst wird immer, der
     # Schalter statistics.enabled blendet nur die Anzeige ein.
     station_stats = stats.StationStats(args.title_log_db)
-    gap_detector = gaps.GapDetector(station_stats.gap)
+
+    def record_gap(*gap):
+        station_stats.gap(*gap)
+        event_log.gap(*gap)
+
+    gap_detector = gaps.GapDetector(record_gap)
 
     def night_origin_stations():
         """Standortprüfung: im Fenster des Nacht-Scans alle Sender."""
@@ -1256,7 +1289,8 @@ def main():
             if bg is not None:
                 bg.stop()
             return
-        current = resume
+        paused, current = current, resume
+        event_log.switch(paused, current, "station_disabled", None, False, has_listener(), time.time())
 
         # bg.dead erst NACH promote()/_join() verlässlich -- ein Hintergrund-
         # Thread, der gerade in read_window() hängt, wird erst BEIM Join als
@@ -1433,7 +1467,23 @@ def main():
             state.set_music_status(False)
             log.info("🎵 Musiksammlung: Wiedergabe gestoppt.")
 
-    def do_switch(reason: str, zap: str = None, count: bool = None):
+    def block_event(station: dict, why: str, detail: str = None):
+        event_log.add("station_blocked", time.time(), station, why, listener=has_listener(),
+                      blocked_seconds=STATION_DEAD_COOLDOWN, detail=detail)
+
+    def do_switch(reason: str, zap: str = None, count: bool = None, why: str = None):
+        """find_station() samt Eintrag im Ereignisprotokoll. `why` ist der Grund
+        aus events.REASONS, wenn er sich nicht aus `zap` ergibt."""
+        old, began = current, time.monotonic()
+        aborted = find_station(reason, zap, count)
+        why = why or {"manual": "zap_button"}.get(zap, zap)
+        seconds = time.monotonic() - began
+        if current["id"] != old["id"]:
+            event_log.switch(old, current, why, seconds, playout_primed, has_listener(), time.time())
+        elif not aborted:  # abgebrochen heißt: der nächste Durchlauf erledigt den Nutzerwunsch
+            event_log.add("switch_failed", time.time(), current, why, seconds, has_listener())
+
+    def find_station(reason: str, zap: str = None, count: bool = None):
         """Springt im Fahrplan (rotation.py) weiter, bis Musik läuft
         (oder alle durch sind). Wird sowohl von der Heuristik als auch bei
         einem Fingerprint-Treffer aufgerufen.
@@ -1454,7 +1504,9 @@ def main():
 
         `zap` ist die Art für die Statistik (stats.ZAP_KINDS), None bei
         Watchdog-Wechseln. `count` überstimmt stats_counting(), wenn der
-        Aufrufer den Zustand von VOR seiner Aktion kennt."""
+        Aufrufer den Zustand von VOR seiner Aktion kennt.
+
+        Gibt True zurück, wenn ein Nutzerwunsch die Suche abgebrochen hat."""
         nonlocal current, last_switch_time, source, stream_failures, silence_streak
         if count is None:
             count = stats_counting()
@@ -1474,7 +1526,7 @@ def main():
                 continue
             if state.stop_requested():
                 log.info("   ... Anhalten angefordert, breche Auto-Suche ab.")
-                return
+                return True
             pending = state.pop_manual_request()
             if pending is not None:
                 # nicht einfach verwerfen: Request zurücklegen, der
@@ -1482,7 +1534,7 @@ def main():
                 # current/state/Streak-Reset) beim nächsten Durchlauf
                 state.request_switch(pending)
                 log.info("   ... manueller Switch angefordert, breche Auto-Suche ab.")
-                return
+                return True
             if dead_until.get(candidate["id"], 0.0) > time.time():
                 log.debug("   ... '%s' ist als tot markiert, überspringe.", candidate["name"])
                 continue
@@ -1499,6 +1551,7 @@ def main():
                     dead_until[candidate["id"]] = time.time() + STATION_DEAD_COOLDOWN
                     log.warning("   ... '%s' liefert im Puffer nichts mehr — für %.0f Min. "
                                 "aus der Rotation.", candidate["name"], STATION_DEAD_COOLDOWN / 60)
+                    block_event(candidate, "buffer_dead", events.error_of(candidate_source))
                     continue
                 tail = windows[-1][0] if windows else np.array([], dtype=np.int16)
                 if not tail.size:
@@ -1572,16 +1625,18 @@ def main():
                 dead_until[current["id"]] = time.time() + STATION_DEAD_COOLDOWN
                 log.warning("   ... '%s' liefert kein Audio — für %.0f Min. aus der Rotation.",
                             current["name"], STATION_DEAD_COOLDOWN / 60)
+                block_event(current, "no_audio", events.error_of(source))
                 continue
             log.info("   ... auch Sprache, probiere nächsten Sender.")
 
-    def mark_dead_and_switch(reason: str):
+    def mark_dead_and_switch(reason: str, why: str):
         """Sperrt den aktuellen Sender für STATION_DEAD_COOLDOWN und
         schaltet weiter -- gemeinsame Klammer für den Leere-Reads- und den
         Totluft-Watchdog (siehe Hauptloop unten), damit das "alle Sender
         tot -> Sperren aufheben"-Verhalten nur an einer Stelle gepflegt
         werden muss."""
         dead_until[current["id"]] = time.time() + STATION_DEAD_COOLDOWN
+        block_event(current, why, events.error_of(source) if why == "no_audio" else None)
         if not alive_stations(state.active_stations, dead_until):
             # Alle aktivierten Sender sind als tot markiert (z.B. weil das
             # Netz komplett weg war). Sperren aufheben und allen nochmal
@@ -1590,7 +1645,7 @@ def main():
             log.error("⛔ Alle aktivierten Sender sind als tot markiert — "
                       "hebe die Sperren auf und probiere von vorn.")
             dead_until.clear()
-        do_switch(reason)
+        do_switch(reason, why=why)
 
     def pause_playback():
         """Anhalten: alle Verbindungen weg, ab jetzt sendet der Loop Stille.
@@ -1650,6 +1705,7 @@ def main():
         while True:
             state.set_real_station(current)
             state.loop_tick()
+            event_log.tick(current, current_mode, has_listener(), time.time(), time.monotonic())
             station_stats.flush_if_due(time.time())
             playback = state.pop_playback_request()
             if playback == "stop" and not stopped:
@@ -1718,6 +1774,8 @@ def main():
                     wanted_id = state.pop_manual_request()
                     resume = next((s for s in active_now if s["id"] == wanted_id), resume)
                     if resume is not None:
+                        event_log.switch(current, resume, "manual" if resume["id"] == wanted_id
+                                         else "station_disabled", None, False, has_listener(), time.time())
                         current = resume
                         reset_playout()
                         source.start(current["url"])
@@ -1805,7 +1863,8 @@ def main():
             if kept and kept[1] != current["id"]:
                 kept = None  # nach dem nächsten Wechsel verfällt der Platz
             targets = prebuffer_targets(state, current["id"], dead_until, kept and kept[0])
-            died = sync_prebuffer(prebuffer, targets, SAMPLE_RATE, state.prebuffer_seconds)
+            errors = {}
+            died = sync_prebuffer(prebuffer, targets, SAMPLE_RATE, state.prebuffer_seconds, errors)
             for sid in died:
                 # Schon im Hintergrund gestorben, bevor überhaupt jemand
                 # dorthin schalten wollte -> gar nicht erst als Kandidat
@@ -1814,6 +1873,7 @@ def main():
                 name = next((s["name"] for s in active_now if s["id"] == sid), sid)
                 log.warning("⚠ Hintergrund-Puffer von '%s' liefert nichts — für %.0f Min. "
                             "aus der Rotation.", name, STATION_DEAD_COOLDOWN / 60)
+                block_event({"id": sid, "name": name}, "buffer_dead", errors.get(sid))
             publish_buffered([s for s in targets if s["id"] not in died])
 
             if state.pop_reload_request():
@@ -1890,9 +1950,11 @@ def main():
                     # aktiv ist, sobald die Pause tatsächlich endet.
                     log.info("⚙ Senderliste neu geladen (Nachrichten-Pause läuft weiter).")
                 elif current["id"] not in active_ids:
-                    current = active[0]
+                    old, current, began = current, active[0], time.monotonic()
                     used_buffer = switch_to_station(current)
                     state.set_current(current["id"])
+                    event_log.switch(old, current, "station_disabled", time.monotonic() - began,
+                                     used_buffer == "prebuffered", has_listener(), time.time())
                     log.info("⚙ Senderliste geändert, aktueller Sender nicht mehr aktiv "
                              "— schalte auf: %s%s", current["name"],
                              " (aus Puffer)" if used_buffer.startswith("prebuffered") else "")
@@ -1925,6 +1987,7 @@ def main():
                         if pb.dead:
                             prebuffer.pop(manual_id).stop()
                             dead_until[manual_id] = time.time() + STATION_DEAD_COOLDOWN
+                            block_event(station, "buffer_dead", events.error_of(pb.source))
                     # auch der Fall, dass sync_prebuffer() ihn eben erst aussortiert hat
                     if dead_until.get(manual_id, 0.0) > time.time():
                         log.warning("⚠ '%s' liefert im Puffer nichts mehr — bleibe bei %s.",
@@ -1938,7 +2001,7 @@ def main():
                         and any(s["id"] == current["id"] for s in state.active_stations)):
                     keep = current
                 note_news_break_interrupted()
-                current = station
+                old, current, began = current, station, time.monotonic()
                 # Ausdrücklicher Nutzerwunsch: eine alte Tot-Markierung darf
                 # dem nicht im Weg stehen (der Sender kann längst wieder da sein).
                 dead_until.pop(current["id"], None)
@@ -1948,6 +2011,8 @@ def main():
                 publish_buffered(prebuffer_targets(state, current["id"], dead_until,
                                                    kept and kept[0]))
                 state.set_current(current["id"])
+                event_log.switch(old, current, "manual", time.monotonic() - began,
+                                 used_buffer == "prebuffered", has_listener(), time.time())
                 log.info("🎛  Manuell umgeschaltet auf: %s%s", current["name"],
                          " (aus Puffer)" if used_buffer.startswith("prebuffered") else "")
                 last_switch_time = time.time()
@@ -1985,7 +2050,7 @@ def main():
                     speech_streak = 0
                     speech_buffer = []
                     fp_checked_this_run = False
-                    do_switch("Weihnachtslied gemeldet", None, count)
+                    do_switch("Weihnachtslied gemeldet", None, count, why="christmas_button")
                     continue
 
             if state.pop_news_break_skip_request():
@@ -2146,6 +2211,8 @@ def main():
                     log.warning("⚠ Stream '%s' liefert nichts mehr (%d/%d), "
                                 "versuche neu zu verbinden ...",
                                 current["name"], stream_failures, STREAM_FAILURE_LIMIT)
+                    event_log.add("reconnect", time.time(), current, "no_audio", listener=has_listener(),
+                                  attempt=stream_failures, detail=events.error_of(source))
                     source.start(current["url"])
                     # Physisch neue Verbindung (ffmpeg neu gestartet) nach der
                     # Lücke -- derselbe Grund wie bei einem echten Senderwechsel,
@@ -2164,12 +2231,13 @@ def main():
                 speech_streak = 0
                 speech_buffer = []
                 fp_checked_this_run = False
-                mark_dead_and_switch("Sender liefert kein Audio")
+                mark_dead_and_switch("Sender liefert kein Audio", "no_audio")
                 continue
 
             stream_failures = 0
 
             if not news_break_active:
+                event_log.heard(current, time.time())
                 state.set_stream_song(current["id"], source.reads_titles, source.song, source.radio_text)
 
             icy_watcher.watch(current if (state.artist_protection_cfg["enabled"]
@@ -2239,7 +2307,7 @@ def main():
                     fp_checked_this_run = False
                     if gap_cfg["enabled"]:
                         gap_detector.dead_air(SILENCE_DURATION_LIMIT)
-                    mark_dead_and_switch("Sender sendet Stille")
+                    mark_dead_and_switch("Sender sendet Stille", "silence")
                     continue
 
             if news_break_active:
@@ -2414,7 +2482,7 @@ def main():
                                 and christmas_brake.allow(time.time()))
                         if skip:
                             log_christmas("skipped", recognized, stream)
-                            do_switch("Weihnachtslied übersprungen", None)
+                            do_switch("Weihnachtslied übersprungen", None, why="christmas")
                             continue
                         log_christmas("heard", recognized, stream)
 
@@ -2440,6 +2508,8 @@ def main():
         # Ohne das stirbt der Prozess mit einem Traceback auf stderr, der in
         # der Logdatei fehlt — genau dann, wenn man ihn braucht.
         log.exception("💥 Unerwarteter Fehler im Hauptloop — beende.")
+        # Nur die Art: der Fehlertext kann Adressen enthalten und steht im Log.
+        event_log.add("crash", time.time(), current, error=sys.exc_info()[0].__name__)
         raise
     finally:
         source.stop()
@@ -2448,6 +2518,7 @@ def main():
         stop_ad_skip_bg()
         gap_detector.finish()
         station_stats.close()
+        event_log.close()
         output.close()
         if fp_db:
             fp_db.close()

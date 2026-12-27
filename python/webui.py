@@ -41,6 +41,8 @@ import i18n
 import music_library
 import music_query
 import music_scan
+import listener_watch
+import read_api
 import remote_api
 import rotation
 import night_scan
@@ -252,6 +254,8 @@ class SwitcherState:
         self._song_recognition_cfg = dict(settings_store.DEFAULTS["song_recognition"])
         self._artist_protection_cfg = dict(settings_store.DEFAULTS["artist_protection"])
         self._title_log_cfg = dict(settings_store.DEFAULTS["title_log"])
+        self.events = None  # events.EventLog, vom Hauptloop gesetzt
+        self.output = None  # IcecastOutput/LocalOutput, nur für den Status der Lese-API
         self.title_log = None  # logbook.TitleLog, vom Hauptloop gesetzt
         self._statistics_cfg = dict(settings_store.DEFAULTS["statistics"])
         self._gap_check_cfg = dict(settings_store.DEFAULTS["gap_check"])
@@ -2964,6 +2968,7 @@ function updateStartStop() {
 ['play', 'pause', 'emptied'].forEach((ev) => audioEl.addEventListener(ev, updateStartStop));
 document.getElementById('btn-start-stop').addEventListener('click', () => {
   if (!audioEl.paused) {
+    endStall('given_up');
     audioEl.pause();
     audioEl.removeAttribute('src');
     audioEl.load();
@@ -2976,6 +2981,70 @@ document.getElementById('btn-start-stop').addEventListener('click', () => {
     updateStartStop();
   });
 });
+
+// Stockt die Wiedergabe, erfährt das der Server (Ereignis playback_stall in der
+// Lese-API). WLAN oder Mobilfunk weiß nur der Browser, und davon nur Chrome auf
+// Android. Ohne Netz bleibt die Meldung im localStorage, bis es wieder geht.
+const REPORT_KEY = 'playbackReports';
+let stall = null;          // {at, connection, ...} solange es stockt
+let heardAudio = false;    // das erste Puffern nach dem Start ist kein Aussetzer
+let sendingReports = false;
+function loadReports() {
+  try { return JSON.parse(localStorage.getItem(REPORT_KEY)) || []; } catch (e) { return []; }
+}
+function storeReports(list) {
+  try { localStorage.setItem(REPORT_KEY, JSON.stringify(list.slice(-50))); } catch (e) { /* privater Modus */ }
+}
+function connectionType() {
+  return (navigator.connection && navigator.connection.type) || 'unknown';
+}
+function beginStall() {
+  if (!heardAudio || stall) return;
+  const c = navigator.connection || {};
+  stall = {id: Date.now() + '-' + Math.random().toString(36).slice(2), at: Date.now(),
+           connection: connectionType(), downlink_mbit: c.downlink, rtt_ms: c.rtt, online: navigator.onLine};
+}
+function endStall(outcome) {
+  const s = stall;
+  stall = null;
+  if (!s) return;
+  s.seconds = (Date.now() - s.at) / 1000;
+  if (s.seconds < 0.3 && outcome === 'recovered') return;  // nicht hörbar
+  s.outcome = outcome;
+  s.connection_after = connectionType();
+  storeReports([...loadReports(), s]);
+  sendReports();
+}
+async function sendReports() {
+  const batch = loadReports().slice(0, 20);
+  if (sendingReports || !batch.length) return;
+  sendingReports = true;
+  try {
+    const res = await fetch('/api/playback-report', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({reports: batch.map(({at, ...r}) =>
+        ({...r, ago_seconds: Math.max(0, (Date.now() - at) / 1000)}))}),
+    });
+    if (res.ok || res.status === 400) {  // 400: käme auch beim nächsten Mal nicht an
+      const done = new Set(batch.map((r) => r.id));
+      storeReports(loadReports().filter((r) => !done.has(r.id)));
+    }
+  } catch (e) { /* kein Netz: der Zeitgeber versucht es wieder */ }
+  sendingReports = false;
+}
+audioEl.addEventListener('waiting', beginStall);
+audioEl.addEventListener('playing', () => { heardAudio = true; endStall('recovered'); });
+audioEl.addEventListener('pause', () => { if (!audioEl.ended) stall = null; });  // etwa ein Anruf
+audioEl.addEventListener('emptied', () => { heardAudio = false; stall = null; });
+['ended', 'error'].forEach((ev) => audioEl.addEventListener(ev, () => {
+  beginStall();
+  endStall(ev);
+  heardAudio = false;
+}));
+window.addEventListener('online', sendReports);
+setInterval(sendReports, 30000);
+sendReports();
+
 document.getElementById('btn-mute').addEventListener('click', () => {
   audioEl.muted = !audioEl.muted;
   document.getElementById('btn-mute').setAttribute('aria-pressed', String(audioEl.muted));
@@ -7033,6 +7102,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
 
     remote = remote_api.RemoteApi.from_env(
         state, lambda: _build_status(state, icecast_cfg, host_paths))
+    playback_reports = listener_watch.PlaybackReports(
+        lambda *report: state.events and state.events.playback_stall(*report))
+    reader = read_api.ReadApi.from_env(
+        state, lambda: _build_status(state, icecast_cfg, host_paths))
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
@@ -7173,6 +7246,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.wfile.write(icon_bytes)
             elif self.path.startswith(remote_api.PREFIX):
                 self._handle_remote_api()
+            elif self.path.startswith(read_api.PREFIX):
+                self._handle_read_api()
             elif self.path == "/api/status":
                 self._send_json(_build_status(state, icecast_cfg, host_paths))
             elif self.path.startswith("/api/status/wait"):
@@ -7253,6 +7328,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
         def do_POST(self):
             if self.path.startswith(remote_api.PREFIX):
                 self._handle_remote_api()
+            elif self.path.startswith(read_api.PREFIX):
+                self._handle_read_api()
+            elif self.path == "/api/playback-report":
+                self._handle_playback_report()
             elif self.path == "/api/playback/resume":
                 log.info("🎛  Web-Interface: Fortsetzen gedrückt.")
                 state.request_playback("play")
@@ -7333,6 +7412,21 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
         def _handle_remote_api(self):
             status, body = remote.handle(self.command, self.path, self.headers,
                                          self.client_address[0], self.rfile)
+            self._send_json(body, status=status)
+
+        def _handle_playback_report(self):
+            try:
+                if not 0 < int(self.headers.get("Content-Length") or 0) <= 16384:
+                    raise ValueError("Meldung fehlt oder ist zu groß.")
+                accepted = playback_reports.add(self._read_json_body(), self.client_address[0],
+                                                self.headers.get("User-Agent") or "", time.time())
+            except ValueError as e:
+                self._send_json({"ok": False, "error": str(e)}, status=400)
+                return
+            self._send_json({"ok": accepted}, status=200 if accepted else 429)
+
+        def _handle_read_api(self):
+            status, body = reader.handle(self.command, self.path, self.headers, self.client_address[0])
             self._send_json(body, status=status)
 
         def _handle_category_action(self):
