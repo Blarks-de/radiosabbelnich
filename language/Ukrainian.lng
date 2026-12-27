@@ -128,6 +128,7 @@ idx_listeners_unavailable=Відомості про слухачів недос�
 idx_listeners_none=Зараз ніхто не слухає.
 idx_song_pending=ще не розпізнано
 idx_song_released=Випущено {year} року
+idx_tags_added=Додано теги до «{file}»: {tags}
 idx_stats_link=Статистика
 cfg_stats_heading=📊 Статистика
 cfg_stats_hint=Показує на головній сторінці кнопку 📊 з рейтингом балакучості та найпопулярнішими піснями. Підрахунок іде завжди, навіть коли сторінку вимкнено.

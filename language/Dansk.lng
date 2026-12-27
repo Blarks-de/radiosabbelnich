@@ -129,6 +129,7 @@ idx_listeners_unavailable=Lytteroplysninger er ikke tilgængelige.
 idx_listeners_none=Ingen lyttere er forbundet lige nu.
 idx_song_pending=ikke genkendt endnu
 idx_song_released=Udgivet {year}
+idx_tags_added=Tags tilføjet i “{file}”: {tags}
 idx_stats_link=Statistik
 cfg_stats_heading=📊 Statistik
 cfg_stats_hint=Viser 📊-knappen på forsiden med snakke-rangliste og topsange. Der tælles altid, også når siden er slået fra.

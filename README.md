@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.36.0%20%C2%B7%202026-12-27%2013:43%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.37.0%20%C2%B7%202026-12-27%2013:51%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.37.0 (27.12.2026):** In Pausen-MP3s nachgetragene Tags stehen 15 Minuten lang auf der Startseite.
 
 **v1.36.0 (27.12.2026):** Auf Wunsch werden fehlende Tags in die MP3s der Nachrichten-Pause geschrieben (Vorgabe aus, braucht `NEWS_MP3_MODE=rw` in `.env`).
 
@@ -425,7 +427,8 @@ der Config-Seite (`/config`) oder direkt per API:
   umbenannt. Geschrieben wird nur, was MusicBrainz beantwortet hat, und nicht
   bei Live-, Unplugged- oder Akustikfassungen. Der Ordner ist ab Werk nur
   lesend eingebunden: `NEWS_MP3_MODE=rw` in `.env` eintragen, dann
-  `docker compose up -d radiosabbelnich`.
+  `docker compose up -d radiosabbelnich`. Was ergänzt wurde, steht 15 Minuten
+  lang auf der Startseite (höchstens die letzten drei Dateien) und im Log.
 
 Alternativ direkt per API setzen (z.B. für Skripte):
 ```bash
@@ -1924,7 +1927,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.36.0%20%C2%B7%202026-12-27%2013:43%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.37.0%20%C2%B7%202026-12-27%2013:51%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1937,6 +1940,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.37.0 (2026-12-27):** Tags added to news break MP3s are shown on the start page for 15 minutes.
 
 **v1.36.0 (2026-12-27):** Missing tags can be written to the news break MP3s (off by default, needs `NEWS_MP3_MODE=rw` in `.env`).
 
@@ -2261,6 +2266,8 @@ of the config page (`/config`), or directly via the API:
   MusicBrainz reply are written, and never for live, unplugged or acoustic
   versions. The folder is mounted read-only by default: set
   `NEWS_MP3_MODE=rw` in `.env`, then run `docker compose up -d radiosabbelnich`.
+  What was added is shown on the start page for 15 minutes (at most the last
+  three files) and in the log.
 
 Alternatively, set it directly via the API (e.g. for scripts):
 ```bash

@@ -129,6 +129,7 @@ idx_listeners_unavailable=Dinleyici bilgisi alınamıyor.
 idx_listeners_none=Şu anda bağlı dinleyici yok.
 idx_song_pending=henüz tanınmadı
 idx_song_released=Çıkış: {year}
+idx_tags_added=“{file}” dosyasına etiket eklendi: {tags}
 idx_stats_link=İstatistikler
 cfg_stats_heading=📊 İstatistikler
 cfg_stats_hint=Ana sayfada gevezelik sıralaması ve en çok çalınan şarkıları gösteren 📊 düğmesini gösterir. Sayfa kapalıyken de sayım sürer.

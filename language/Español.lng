@@ -129,6 +129,7 @@ idx_listeners_unavailable=No hay información de oyentes.
 idx_listeners_none=No hay oyentes conectados.
 idx_song_pending=aún sin reconocer
 idx_song_released=Publicada en {year}
+idx_tags_added=Etiquetas añadidas a «{file}»: {tags}
 idx_stats_link=Estadísticas
 cfg_stats_heading=📊 Estadísticas
 cfg_stats_hint=Muestra en la página de inicio el botón 📊 con la clasificación de charlatanería y las canciones más sonadas. El recuento funciona siempre, aunque la página esté desactivada.

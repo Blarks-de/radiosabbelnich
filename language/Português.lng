@@ -129,6 +129,7 @@ idx_listeners_unavailable=Informação sobre ouvintes indisponível.
 idx_listeners_none=Nenhum ouvinte ligado.
 idx_song_pending=ainda não reconhecida
 idx_song_released=Lançada em {year}
+idx_tags_added=Etiquetas acrescentadas a «{file}»: {tags}
 idx_stats_link=Estatísticas
 cfg_stats_heading=📊 Estatísticas
 cfg_stats_hint=Mostra na página inicial o botão 📊 com a classificação de tagarelice e as músicas mais tocadas. A contagem funciona sempre, mesmo com a página desligada.

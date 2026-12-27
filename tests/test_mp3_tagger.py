@@ -87,6 +87,19 @@ class WriteTests(unittest.TestCase):
             self.assertEqual(next(playing, "leer"), "leer")
             self.assertEqual(write.called, bool(answer))
 
+    def test_notice_for_the_start_page_expires(self):
+        self.addCleanup(mp3_tagger._notices.clear)
+        with mock.patch.object(song_info, "final_answer", return_value=ANSWER), \
+                mock.patch.object(mp3_tagger.time, "sleep"):
+            playing = iter([True, False, False])
+            mp3_tagger._run(self.path, {}, lambda: next(playing))
+            mp3_tagger._run(self.path, {}, lambda: next(playing))  # nichts mehr zu tun
+        self.assertEqual(mp3_tagger.recent_notices(), [
+            {"file": "Blackstreet - No Diggity.mp3",
+             "tags": ["Blackstreet", "No Diggity", "Another Level", "1996"]}])
+        with mock.patch.object(mp3_tagger, "NOTICE_SECONDS", -1):
+            self.assertEqual(mp3_tagger.recent_notices(), [])
+
     def test_final_answer_waits_for_musicbrainz_and_knows_the_order(self):
         tags = {"artist": None, "title": "No Diggity - Blackstreet", "album": None, "year": None}
         key, found = ("No Diggity", "Blackstreet", True), {"album": "Another Level", "year": 1996}

@@ -129,6 +129,7 @@ idx_listeners_unavailable=Informazioni sugli ascoltatori non disponibili.
 idx_listeners_none=Nessun ascoltatore collegato.
 idx_song_pending=non ancora riconosciuto
 idx_song_released=Uscito nel {year}
+idx_tags_added=Tag aggiunti a “{file}”: {tags}
 idx_stats_link=Statistiche
 cfg_stats_heading=📊 Statistiche
 cfg_stats_hint=Mostra nella pagina iniziale il pulsante 📊 con la classifica delle chiacchiere e i brani più trasmessi. Il conteggio è sempre attivo, anche con la pagina disattivata.

@@ -211,6 +211,8 @@ doppelt ankommt oder fehlt. Zeiten sind ISO 8601 in UTC.
 
 ### Änderungen
 
+- v1.37.0: Die Startseite zeigt 15 Minuten lang, welche Tags in welche Pausen-MP3 geschrieben wurden.
+
 - v1.36.0: Neue Option der Nachrichten-Pause: fehlende Tags (Interpret, Titel, Album, Jahr) nach dem Abspielen in die MP3 schreiben. Vorgabe aus, vorhandene Angaben und Dateinamen bleiben. Braucht `NEWS_MP3_MODE=rw` in `.env`.
 
 - v1.35.0: Fehlen einer MP3 in der Nachrichten-Pause Album oder Jahr, sucht der Dienst sie wie bei Radiosongs online. Vollständige Tags bleiben unverändert.

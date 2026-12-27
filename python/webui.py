@@ -1787,6 +1787,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "radio_box": radio_box,
         "radio_text": radio_text,
         "release_info": release_info,
+        "tags_added": mp3_tagger.recent_notices(),
         "stations": station_list,
         "listeners": listeners,
         "stream_port": icecast_cfg.get("public_port"),
@@ -1869,10 +1870,11 @@ _PAGE_HTML = """<!doctype html>
     display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem;
     margin-top: .5rem; font-size: .8rem;
   }
-  #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle {
+  #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle, #tags-added {
     font-size: .9rem; padding: .15rem 1rem 0 1rem; color: #555; min-height: 1.1em;
   }
-  #now-playing:empty, #now-playing-song:empty, #now-playing-title:empty, #now-playing-subtitle:empty { display: none; }
+  #now-playing:empty, #now-playing-song:empty, #now-playing-title:empty, #now-playing-subtitle:empty, #tags-added:empty { display: none; }
+  #tags-added { white-space: pre-line; overflow-wrap: anywhere; font-size: .85rem; }
   #address-row { display: flex; gap: .6rem; margin-top: .6rem; }
   #address-row button {
     flex: 1; padding: .65rem; font-size: 1.65rem; border-radius: .5rem;
@@ -1886,7 +1888,7 @@ _PAGE_HTML = """<!doctype html>
   @media (prefers-color-scheme: dark) {
     #now-playing-box, #buffered-box { background: #2a2a2a; }
     .buffered-title { color: #aaa; }
-    #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle { color: #aaa; }
+    #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle, #tags-added { color: #aaa; }
   }
   .config-frame {
     position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000;
@@ -2140,6 +2142,8 @@ _PAGE_HTML = """<!doctype html>
        ausgeblendet, siehe CSS oben. -->
   <div id="now-playing-title"></div>
   <div id="now-playing-subtitle"></div>
+  <!-- In Pausen-MP3s nachgetragene Tags, 15 Minuten lang (mp3_tagger.py). -->
+  <div id="tags-added"></div>
 </div>
 <!-- Neuer Tab, damit der eingebettete Player beim Anklicken weiterläuft. -->
 <div class="control-panel">
@@ -2495,6 +2499,8 @@ function applyStatus(data) {
     npSubtitleText = parts.join(' · ');
   }
   document.getElementById('now-playing-subtitle').textContent = npSubtitleText;
+  document.getElementById('tags-added').textContent = (data.tags_added || [])
+    .map((n) => '🏷 ' + t('idx_tags_added', {file: n.file, tags: n.tags.join(', ')})).join('\\n');
 
   // "Deutsch!"-Button (siehe README.md, "Deutschsprachige Musik
   // ausblenden"): sichtbar, sobald der Hauptloop dem aktuellen Song
@@ -2896,6 +2902,7 @@ function applyOptimistic(station) {
   document.getElementById('now-playing-song').textContent = '';
   document.getElementById('now-playing-title').textContent = '';
   document.getElementById('now-playing-subtitle').textContent = '';
+  document.getElementById('tags-added').textContent = '';
   if (lastStatus) lastStatus.current_id = station.id;
   document.querySelectorAll('#stations li button').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.id === station.id);
@@ -7104,7 +7111,7 @@ _I18N_CSS = """
   [dir="rtl"] :is(ul#stations, #buffered-list) span { unicode-bidi: plaintext; }
   [dir="rtl"] :where(td, th, li, input, textarea), [dir="rtl"] td:first-child,
   [dir="rtl"] ul#stations li button, [dir="rtl"] #buffered-list button,
-  [dir="rtl"] :is(#now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle) { text-align: right; }
+  [dir="rtl"] :is(#now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle, #tags-added) { text-align: right; }
   [dir="rtl"] :is(code, #qr-modal-url) { direction: ltr; unicode-bidi: isolate; }
   /* Abspieltasten folgen wie bei jedem Gerät der Zeitachse, nicht der Leserichtung. */
   [dir="rtl"] :is(.play-stop-row, .zap-nav) { direction: ltr; }

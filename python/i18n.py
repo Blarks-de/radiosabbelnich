@@ -191,6 +191,7 @@ _BASE_STRINGS = {
     'idx_listeners_none': 'No listeners currently connected.',
     'idx_song_pending': 'not recognized yet',
     'idx_song_released': 'Released {year}',
+    'idx_tags_added': 'Tags added to “{file}”: {tags}',
     'idx_stats_link': 'Statistics',
     'cfg_stats_heading': '📊 Statistics',
     'cfg_stats_hint': 'Shows the 📊 button on the start page with the chatter ranking and top songs. Counting always runs, even while the page is switched off.',

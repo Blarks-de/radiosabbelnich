@@ -131,6 +131,7 @@ idx_listeners_unavailable=بيانات المستمعين غير متاحة.
 idx_listeners_none=لا يوجد مستمعون متصلون الآن.
 idx_song_pending=لم يُتعرَّف عليها بعد
 idx_song_released=صدرت عام {year}
+idx_tags_added=أُضيفت وسوم إلى «{file}»: {tags}
 idx_stats_link=الإحصاءات
 cfg_stats_heading=📊 الإحصاءات
 cfg_stats_hint=يعرض في الصفحة الرئيسية زر 📊 مع ترتيب الثرثرة وأكثر الأغاني تشغيلًا. العدّ مستمر دائمًا حتى لو أُوقفت الصفحة.

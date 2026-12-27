@@ -128,6 +128,7 @@ idx_listeners_unavailable=無法取得聽眾資訊。
 idx_listeners_none=目前沒有聽眾連線。
 idx_song_pending=尚未辨識
 idx_song_released={year} 年發行
+idx_tags_added=已為「{file}」補上標籤：{tags}
 idx_stats_link=統計
 cfg_stats_heading=📊 統計
 cfg_stats_hint=在首頁顯示 📊 按鈕，內含話匣子排行榜與熱門歌曲。即使頁面關閉也持續計數。

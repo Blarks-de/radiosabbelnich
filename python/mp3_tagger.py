@@ -35,6 +35,10 @@ FIELDS = ("artist", "title", "album", "date")
 # lässt sich eine geöffnete Datei nicht ersetzen.
 RELEASE_SECONDS = 5.0
 MAX_WAIT_SECONDS = 1800.0
+# So lange zeigt die Startseite eine Ergänzung: das Schreiben passiert erst,
+# wenn schon das nächste Stück läuft, eine Pause spielt oft mehrere MP3s.
+NOTICE_SECONDS = 900.0
+_notices: list = []  # (Zeitpunkt, {"file", "tags"}), neueste zuletzt
 
 
 def can_write(folder: str | None) -> bool:
@@ -129,6 +133,12 @@ def write_missing(path: str, answer: dict) -> dict:
     return new
 
 
+def recent_notices() -> list:
+    """Letzte Ergänzungen für die Startseite, neueste zuerst, höchstens drei."""
+    now = time.time()
+    return [notice for at, notice in reversed(_notices[:]) if now - at < NOTICE_SECONDS]
+
+
 def start(path: str, tags: dict, is_playing) -> None:
     """Sucht während der Wiedergabe und schreibt danach. `is_playing()` sagt, ob
     genau diese Datei noch läuft; danach gehört die Suche dem nächsten Song."""
@@ -156,5 +166,7 @@ def _run(path: str, tags: dict, is_playing) -> None:
         if new:
             log.info("🏷 Tags ergänzt in '%s': %s", os.path.basename(path),
                      ", ".join(f"{k}={v}" for k, v in new.items()))
+            _notices[:] = _notices[-2:] + [
+                (time.time(), {"file": os.path.basename(path), "tags": [new[f] for f in FIELDS if f in new]})]
     except (MutagenError, OSError, ValueError) as e:
         log.warning("🏷 Tags in '%s' nicht ergänzt, Datei unverändert: %s", os.path.basename(path), e)

@@ -128,6 +128,7 @@ idx_listeners_unavailable=Údaje o posluchačích nejsou dostupné.
 idx_listeners_none=Momentálně není nikdo připojen.
 idx_song_pending=zatím nerozpoznáno
 idx_song_released=Vydáno {year}
+idx_tags_added=Doplněny tagy v „{file}“: {tags}
 idx_stats_link=Statistiky
 cfg_stats_heading=📊 Statistiky
 cfg_stats_hint=Zobrazí na úvodní stránce tlačítko 📊 se žebříčkem žvanění a nejhranějšími písněmi. Počítá se vždy, i když je stránka vypnutá.

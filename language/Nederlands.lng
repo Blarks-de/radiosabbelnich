@@ -128,6 +128,7 @@ idx_listeners_unavailable=Luisteraarsgegevens niet beschikbaar.
 idx_listeners_none=Er is nu niemand verbonden.
 idx_song_pending=nog niet herkend
 idx_song_released=Uitgebracht in {year}
+idx_tags_added=Tags aangevuld in “{file}”: {tags}
 idx_stats_link=Statistieken
 cfg_stats_heading=📊 Statistieken
 cfg_stats_hint=Toont op de startpagina de knop 📊 met de kletsranglijst en topnummers. Het tellen loopt altijd, ook als de pagina uit staat.

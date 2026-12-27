@@ -129,6 +129,7 @@ idx_listeners_unavailable=Informations sur les auditeurs indisponibles.
 idx_listeners_none=Aucun auditeur connecté.
 idx_song_pending=pas encore reconnue
 idx_song_released=Sortie en {year}
+idx_tags_added=Tags ajoutés à « {file} » : {tags}
 idx_stats_link=Statistiques
 cfg_stats_heading=📊 Statistiques
 cfg_stats_hint=Affiche sur la page d’accueil le bouton 📊 avec le classement du bavardage et les chansons les plus jouées. Le comptage tourne toujours, même quand la page est désactivée.

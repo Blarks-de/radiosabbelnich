@@ -129,6 +129,7 @@ idx_listeners_unavailable=Informacje o słuchaczach niedostępne.
 idx_listeners_none=Nikt teraz nie słucha.
 idx_song_pending=jeszcze nierozpoznana
 idx_song_released=Wydano w {year}
+idx_tags_added=Uzupełniono tagi w „{file}”: {tags}
 idx_stats_link=Statystyki
 cfg_stats_heading=📊 Statystyki
 cfg_stats_hint=Pokazuje na stronie głównej przycisk 📊 z rankingiem gadulstwa i najczęstszymi piosenkami. Zliczanie działa zawsze, także przy wyłączonej stronie.

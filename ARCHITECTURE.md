@@ -465,7 +465,8 @@ Geschrieben wird erst nach dem Stück, denn ffmpeg liest sonst noch, und über S
 lässt sich eine offene Datei nicht ersetzen. Nie direkt ins Original: Kopie im
 selben Ordner, Vergleich der Tondaten, dann `os.replace()`. ID3v2.3 bleibt v2.3
 (mutagen schriebe sonst v2.4, das ältere Geräte nicht lesen). Der Mount ist
-`:ro`, außer `NEWS_MP3_MODE=rw` steht in `.env`.
+`:ro`, außer `NEWS_MP3_MODE=rw` steht in `.env`. Die letzten drei Ergänzungen
+gehen 15 Minuten lang als `tags_added` an die Startseite, nur im Speicher.
 
 ## Interpreten-Schutzliste (protection.py)
 

@@ -128,6 +128,7 @@ idx_listeners_unavailable=Kuuntelijatietoja ei ole saatavilla.
 idx_listeners_none=Kukaan ei juuri nyt kuuntele.
 idx_song_pending=ei vielä tunnistettu
 idx_song_released=Julkaistu {year}
+idx_tags_added=Tageja lisätty tiedostoon ”{file}”: {tags}
 idx_stats_link=Tilastot
 cfg_stats_heading=📊 Tilastot
 cfg_stats_hint=Näyttää etusivulla 📊-painikkeen, josta löytyvät höpötystilasto ja soitetuimmat kappaleet. Laskenta käy aina, myös kun sivu on pois päältä.

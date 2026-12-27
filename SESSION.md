@@ -11994,3 +11994,24 @@ beschreibbar, Radio nach 2 s wieder erreichbar, Icecast lief durch.
 
 **Noch nicht:** erste echte Pausen-MP3 im Betrieb, Bedienung der Config-Seite im
 Browser.
+
+## 2026-12-27: Nachgetragene Tags auf der Startseite (v1.37.0)
+
+**Auslöser:** Nutzerwunsch: die Meldung "Tags ergänzt" auch auf der Webseite.
+
+**Umsetzung:** `mp3_tagger.recent_notices()` liefert die letzten drei
+Ergänzungen 15 Minuten lang als `tags_added` in `/api/status`, die Startseite
+zeigt sie in der Karte "Läuft gerade". Nur im Speicher, nach einem Neustart leer.
+
+**Sackgasse:** `join('\n')` im Seiten-Template wurde zum echten Zeilenumbruch und
+legte das ganze Seitenskript lahm. Die Python-Tests merken so etwas nicht, erst
+der Aufruf in Chromium.
+
+**Verifiziert:** Testinstanz in Chromium bei 420 px: zwei Meldungen untereinander,
+HTML im Dateinamen bleibt Text, keine Skriptfehler. Config-Seite (offen aus
+v1.36.0): Warnung bei nur lesbarem Ordner sichtbar, Schalter wird gespeichert.
+229 Tests grün.
+
+**Deploy:** 13:54 Uhr.
+
+**Noch nicht:** erste echte Meldung im Betrieb.

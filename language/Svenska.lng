@@ -128,6 +128,7 @@ idx_listeners_unavailable=Ingen information om lyssnare.
 idx_listeners_none=Inga lyssnare är anslutna just nu.
 idx_song_pending=inte igenkänd än
 idx_song_released=Utgiven {year}
+idx_tags_added=Taggar tillagda i ”{file}”: {tags}
 idx_stats_link=Statistik
 cfg_stats_heading=📊 Statistik
 cfg_stats_hint=Visar knappen 📊 på startsidan med pratrankning och topplåtar. Räkningen går alltid, även när sidan är avstängd.

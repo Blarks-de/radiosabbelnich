@@ -128,6 +128,7 @@ idx_listeners_unavailable=Kei Aagabe über d Zuehörer.
 idx_listeners_none=Im Momänt loset niemer zue.
 idx_song_pending=no nöd erkännt
 idx_song_released=Erschine {year}
+idx_tags_added=Tags ergänzt i «{file}»: {tags}
 idx_stats_link=Statistik
 cfg_stats_heading=📊 Statistik
 cfg_stats_hint=Zeigt uf de Startsite de Chnopf 📊 mit de Schnurri-Ranglischte und de meischtgspilte Lieder. Zellt wird immer, au wänn d Site abgschalte isch.
