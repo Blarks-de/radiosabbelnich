@@ -211,6 +211,8 @@ doppelt ankommt oder fehlt. Zeiten sind ISO 8601 in UTC.
 
 ### Änderungen
 
+- v1.40.0: `scripts/weltreise_csv.py` sucht über radio-browser.info Sender aus 16 fernen Ländern, testet jeden Stream zweimal und schreibt eine Datei für den CSV-Import. Religiöse Sender und Fernsehkanäle bleiben draußen.
+
 - v1.39.0: Senderliste per CSV-Datei importieren, mit Vorschau. Neue Sender kommen deaktiviert dazu, vorhandene bekommen Herkunft und Zusatzangaben.
 
 - v1.38.0: Update auf Knopfdruck: nach einmaligem `./radiosabbelnich.sh install-updater` installiert ein Knopf auf der Webseite neue Versionen, zeigt den Fortschritt und kehrt bei einem Fehlstart zur alten Version zurück. Neu ist auch "Jetzt nach Updates suchen" auf der Config-Seite.

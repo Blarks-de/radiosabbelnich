@@ -12067,3 +12067,30 @@ abgelehnt, keine Skriptfehler. 267 Tests im Container grün.
 Vorschau am echten Server: gleiche Zahlen wie in der Testinstanz.
 
 **Noch nicht:** der Import in die echte Senderliste, den startet der Nutzer.
+
+## 2026-12-27: Weltreise-Sender über radio-browser.info (v1.40.0)
+
+**Auslöser:** Nutzerwunsch: je Land bis zu zehn Sender aus 16 fernen Ländern, halb
+beliebt, halb möglichst exotisch. Religiöse Sender sollen raus (hoher Wortanteil).
+
+**Umsetzung:** `scripts/weltreise_csv.py` schreibt eine CSV-Datei, übernommen wird
+über den Import aus v1.39.0. Der Import von `sender-gesamt.csv` ist erledigt (11 neu,
+342 ergänzt), zum Auffüllen blieben danach nur 5 vorhandene Sender.
+
+**Sackgassen:** Höchstens zwei Sender je Homepage sperrte Hoster wie `zeno.fm`,
+Senegal blieb bei fünf. "native" traf "alternative". Tags wie "korean music" stehen
+fast nur an K-Pop. Reserve-Sender der ersten Hälfte gingen der zweiten verloren.
+In China waren 351 Einträge Fernsehkanäle mit Videospur.
+
+**Von Hand ausgelassen** (`--ohne`): WAPO Radio und Radio Vida (vermutlich
+christlich), freefm.lk (singhalesisch, als Koreanisch eingetragen), J-Pop Christmas,
+je eine Dublette von Hereti FM und Radio Chveneburi; Absolut Radio wegen einer
+Homepage, die nur der Streamserver ist.
+
+**Verifiziert:** Voller Lauf rund 6,5 min, China, Peru und Georgien danach mit
+Korrekturen wiederholt. 149 Sender (Äthiopien 9, Mongolei 8, Papua-Neuguinea 2,
+sonst je 10), jeder Stream zweimal geprüft. Import-Vorschau am echten Server: 149
+neu, 5 vorhanden, 0 fehlerhaft. Unit-Tests im Container und auf dem Host grün.
+
+**Noch nicht:** der Import selbst. Das Verhalten des Sabbel-Filters bei Sprachen
+ohne Modell ist aus dem Code gelesen, nicht an diesen Sendern gemessen.

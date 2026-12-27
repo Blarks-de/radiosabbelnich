@@ -1242,6 +1242,19 @@ Abruf.
 fremde Webseite nicht ohne CORS-Vorabfrage senden, und die beantwortet hier
 niemand.
 
+**Weltreise-Sender als Skript** (`scripts/weltreise_csv.py`): Es schreibt nur
+eine CSV-Datei. Vorschau, Abgleich und "nichts löschen" kommen damit vom Import,
+ein zweiter Schreibweg in die Senderliste entfällt. Ein Land ist eine einzige
+Abfrage, sortiert wird danach lokal.
+
+- Stream-Test zweimal mit 20 s Abstand: ein Sender bestand den ersten Lauf und
+  fiel im nächsten durch.
+- Adressen mit Sitzungs-Token (`zt=`, `token=`) laufen nach Minuten ab und werden
+  verworfen, auch wenn der Test sie gerade noch besteht.
+- Höchstens zwei Sender je Anbieter, seltener Sprache und Musikrichtung. Hoster
+  wie `zeno.fm` zählen nicht als Anbieter, sonst fehlte der halbe Senegal.
+- Stichwörter zählen nur als ganze Wörter ("native" steckt in "alternative").
+
 ## Nachrichten-Pause (news_break.py)
 
 Reine Domänenlogik (Zeitfenster-Berechnung, MP3-Auswahl), getrennt vom

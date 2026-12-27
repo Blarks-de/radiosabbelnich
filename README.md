@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.39.0%20%C2%B7%202026-12-27%2016:19%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.40.0%20%C2%B7%202026-12-27%2016:56%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.40.0 (27.12.2026):** `scripts/weltreise_csv.py` sucht Sender aus 16 fernen Ländern, testet sie und schreibt eine Datei für den CSV-Import.
 
 **v1.39.0 (27.12.2026):** Senderlisten lassen sich als CSV-Datei importieren ("＋ Sender hinzufügen" → "CSV-Datei"), mit Vorschau vor dem Übernehmen. Vorhandene Sender bekommen dabei Land, Bundesland und Zusatzangaben.
 
@@ -1309,6 +1311,21 @@ Millisekunden statt erst beim nächsten Poll-Tick.
     nicht. Gleicher Name mit anderer Adresse und anderem Land wird nur gemeldet.
   - Alle Spalten bleiben gespeichert und stehen unter ✎ als "Angaben aus dem
     CSV-Import".
+- **🌍 Weltreise-Sender** (Kommandozeile, auf dem Host, braucht Python und ffmpeg):
+  `python3 scripts/weltreise_csv.py weltreise.csv` sucht über radio-browser.info
+  je Land bis zu fünf beliebte und fünf möglichst landestypische Sender und
+  schreibt sie in eine Datei für den CSV-Import. Länder: Kenia, Tansania, Senegal,
+  Äthiopien, China, Taiwan, Japan, Südkorea, Mongolei, Indien, Brasilien, Peru,
+  Island, Georgien, Neuseeland, Papua-Neuguinea (`--laender KE,TZ` für eine
+  Auswahl). Dauert einige Minuten.
+  - Jeder Stream muss zweimal durchgehend Audio liefern. Religiöse Sender bleiben
+    draußen, soweit Name, Tags oder Homepage sie erkennen lassen; einzelne lassen
+    sich mit `--ohne "NAME"` auslassen.
+  - Bei vorhandenen Sendern werden nur leere Angaben ergänzt.
+  - Sabbel-Filter mit Vosk: Gibt es für die Sprache eines Senders kein Modell,
+    entscheidet allein die Stimmerkennung, Gesang löst dann öfter einen Zapp aus.
+    Ist keine Sprache gesetzt, wird auf Deutsch geprüft und fremdsprachige
+    Moderation kaum erkannt.
 - **📻 Sender-Import** ("＋ Sender hinzufügen" → "M3U-Import") — lädt eine M3U-Playlist
   (Default: die Kodinerds-Kodi-Radioliste) und hört bei jedem Sender ein
   paar Sekunden mit (parallel, mit Fortschrittsanzeige). Übernommen wird
@@ -1507,6 +1524,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `language/*.lng` | Externe Sprachpakete (z.B. `Deutsch.lng`, `Français.lng`), Key=Value-Format |
 | `python/resource_monitor.py` | Ressourcen-Verbrauch (RAM/CPU/DB-Größe) fürs "💾 Ressourcen-Verbrauch" auf der Config-Seite |
 | `python/update_check.py` | Automatische Update-Prüfung: Hintergrund-Thread, prüft alle 24h `VERSION` gegen GitHub main (siehe "Automatische Update-Prüfung") |
+| `scripts/weltreise_csv.py` | Sucht Sender ferner Länder bei radio-browser.info, testet sie und schreibt eine CSV-Datei für den Import |
 | `scripts/update_helper.sh`, `data/update/` | Update auf Knopfdruck: Helfer auf dem Host und sein Austauschordner |
 | `web/qrcode.js` | Vendorte QR-Code-Bibliothek (MIT, kazuhikoarase/qrcode-generator) fürs "📱 QR-Code"-Popup |
 | `web/manifest.json` | PWA-Manifest (Name, Icons, `display: standalone`) fürs "Zum Startbildschirm hinzufügen" |
@@ -1976,7 +1994,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.39.0%20%C2%B7%202026-12-27%2016:19%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.40.0%20%C2%B7%202026-12-27%2016:56%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1989,6 +2007,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.40.0 (2026-12-27):** `scripts/weltreise_csv.py` finds stations from 16 distant countries, tests them and writes a file for the CSV import.
 
 **v1.39.0 (2026-12-27):** Station lists can be imported from a CSV file ("＋ Add station" → "CSV file"), with a preview before anything is saved. Existing stations get country, German state and extra details.
 
@@ -3134,6 +3154,20 @@ waiting for the next poll tick.
   - `country`/`state` replace automatically found values, not manually set ones.
     The same name with a different address and country is only reported.
   - All columns are kept and shown under ✎ as "Details from the CSV import".
+- **🌍 World tour stations** (command line, on the host, needs Python and ffmpeg):
+  `python3 scripts/weltreise_csv.py weltreise.csv` searches radio-browser.info for
+  up to five popular and five typically local stations per country and writes them
+  to a file for the CSV import. Countries: Kenya, Tanzania, Senegal, Ethiopia,
+  China, Taiwan, Japan, South Korea, Mongolia, India, Brazil, Peru, Iceland,
+  Georgia, New Zealand, Papua New Guinea (`--laender KE,TZ` for a selection).
+  Takes a few minutes.
+  - Every stream has to deliver continuous audio twice. Religious stations are left
+    out as far as name, tags or website reveal them; single ones can be skipped with
+    `--ohne "NAME"`.
+  - For existing stations only empty details are filled in.
+  - Chatter filter with Vosk: if there is no model for a station's language, voice
+    detection alone decides, so singing triggers a zap more often. If no language is
+    set, the filter checks for German and hardly recognises foreign-language talk.
 - **📻 Station import** ("＋ Add station" → "M3U import") — downloads an M3U
   playlist (default: the Kodinerds Kodi radio list) and listens to
   each station for a few seconds (in parallel, with a progress
@@ -3329,6 +3363,7 @@ beyond the debug signing (see above).
 | `language/*.lng` | External language packs (e.g. `Deutsch.lng`, `Français.lng`), Key=Value format |
 | `python/resource_monitor.py` | Resource usage (RAM/CPU/DB size) for the "💾 Resource usage" section on the config page |
 | `python/update_check.py` | Automatic update check: background thread, checks `VERSION` against GitHub main every 24h (see "Automatic update check") |
+| `scripts/weltreise_csv.py` | Searches radio-browser.info for stations from distant countries, tests them and writes a CSV file for the import |
 | `scripts/update_helper.sh`, `data/update/` | Update at the press of a button: helper on the host and its exchange folder |
 | `web/qrcode.js` | Vendored QR code library (MIT, kazuhikoarase/qrcode-generator) for the "📱 QR code" popup |
 | `web/manifest.json` | PWA manifest (name, icons, `display: standalone`) for "Add to home screen" |
