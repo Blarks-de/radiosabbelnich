@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=Fangt de Paus eerst an, wenn to dat Tietfinster ok Snack 
 cfg_nb_speechgate_enabled_label=Paus blots anfangen, wenn snackt warrt (to'n Utproberen)
 cfg_nb_speechgate_window_label=Speelruum üm :00/:30 (Minuten)
 cfg_nb_speechgate_streak_label=so veel Snack-Finsters mööt na'nanner kamen
+cfg_nb_tag_label=Tags, de fehlt, in de MP3s schrieven
+cfg_nb_tag_hint=Driggt na dat Afspelen in de Datei in, wat fehlt (Künstler, Titel, Album, Johr). Wat al dor is, blifft, un keen Datei kriggt en ne'en Naam. Künstler un Titel gaht dorför an Apple/iTunes un MusicBrainz.
+cfg_nb_tag_readonly=⚠ De MP3-Orner is blots to'n Lesen inbunnen. Wenn schreven warrn schall: NEWS_MP3_MODE=rw in de .env indregen un den Container nee opstellen.
 cfg_music_library_heading=🎵 Afspeler
 cfg_music_library_hint=Böverste Ornder för den Afspeler (spelen/stopp op de Siet /musik) — Padd in den Container, inhängt över MUSIC_LIBRARY_FOLDER in .env.
 cfg_music_library_folder_label=Musikornder (Padd in den Container)

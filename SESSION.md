@@ -11939,3 +11939,58 @@ grün. MusicBrainz trug im Betrieb unter v1.34.0 das fehlende Uprising nach rund
 anderthalb Minuten selbst nach.
 
 **Deploy:** 13:31 Uhr.
+
+## 2026-12-27: Album und Jahr auch für Pausen-MP3s (v1.35.0)
+
+**Auslöser:** Nutzerwunsch. Von 294 geprüften Pausen-MP3s (800 insgesamt) hatten
+130 kein vollständiges Paar aus Album und Jahr, 32 nicht einmal einen
+Interpreten-Tag.
+
+**Umsetzung:** `song_info.complete_tags()` füllt in `_build_status()` nur die
+Lücken der Datei-Tags, ohne Interpret-Tag aus "Interpret - Titel" im Dateinamen.
+
+**Dabei gefunden:** iTunes lief seit v1.34.0 im Thread von MusicBrainz und
+wartete beim Songwechsel, bis der alte Song seine Wiederholung (bis zu 30 s
+Schlaf) beendet hatte. Jetzt eigener Thread, gilt auch für Radiosongs.
+
+**Verifiziert:** Acht Stücke direkt nacheinander: fünf Lücken gefüllt, darunter
+Billy Idol "Catch My Fall" -> Rebel Yell (1983) und Blackstreet "No Diggity" ->
+Another Level (1996), vier davon nach 0,5 s (vor der Trennung: keine). Vollständige
+Tags unverändert. Schwach: "Hier kommt Alex" bekam von iTunes zunächst die
+Best-of "Reich & Sexy" (1993). Suite im Wegwerf-Container grün.
+
+**Bewusst NICHT gemacht:** kein Zurückschreiben in die Dateien, keine Suche für
+Live-/Unplugged-/Akustikfassungen, Player-Modus unverändert.
+
+**Deploy:** zusammen mit v1.36.0.
+
+## 2026-12-27: Fehlende Tags in Pausen-MP3s schreiben (v1.36.0)
+
+**Auslöser:** Nutzerwunsch: Option in den Settings, nur fehlende Infos, keine
+Umbenennung.
+
+**Umsetzung:** `mp3_tagger.py`, Schalter `news_break.tag_missing` (Default AUS).
+Der MP3-Ordner war bewusst `:ro` gemountet, neu ist `NEWS_MP3_MODE` in `.env`
+(Default `ro`); die Config-Seite warnt, wenn nicht geschrieben werden kann.
+Geschrieben wird nach dem Stück, über eine geprüfte Kopie, und nur mit Antwort
+von MusicBrainz. Passt ein vorhandenes Jahr nicht zum gefundenen Album, bleibt
+das Album leer.
+
+**Dabei gefunden:** "Simon and Garfunkel" passte nicht auf "Simon & Garfunkel".
+"and"/"und" zählen beim Interpreten jetzt wie "&".
+
+**Verifiziert:** Kopien echter Pausen-MP3s in einem Testordner auf dem NAS (SMB,
+danach gelöscht): "No Diggity" bekam Another Level und 1996, "I am A Rock"
+Sounds of Silence und 1966, Tondaten und Dateinamen gleich. "Layla (unplugged)"
+wurde nicht gesucht. Bei "Catch My Fall" antwortete MusicBrainz im zweiten Lauf
+nicht rechtzeitig, die Datei blieb unverändert. Suite im Wegwerf-Container grün.
+
+**Bewusst NICHT gemacht:** kein Durchlauf über den ganzen Ordner, nur gespielte
+Stücke; keine Tags für den Player-Modus.
+
+**Deploy:** 13:47 Uhr zusammen mit v1.35.0, `NEWS_MP3_MODE=rw` in der `.env`,
+Option auf Wunsch des Nutzers eingeschaltet (über die API). Ordner im Container
+beschreibbar, Radio nach 2 s wieder erreichbar, Icecast lief durch.
+
+**Noch nicht:** erste echte Pausen-MP3 im Betrieb, Bedienung der Config-Seite im
+Browser.

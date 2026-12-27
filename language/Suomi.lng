@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=Tauko alkaa vasta, kun aikaikkunan lisäksi suoralla asem
 cfg_nb_speechgate_enabled_label=aloita tauko vain, kun puhetta tunnistetaan (kokeellinen)
 cfg_nb_speechgate_window_label=liikkumavara ajan :00/:30 ympärillä (minuuttia)
 cfg_nb_speechgate_streak_label=vaadittu peräkkäisten puheikkunoiden määrä
+cfg_nb_tag_label=kirjoita puuttuvat tagit MP3-tiedostoihin
+cfg_nb_tag_hint=Lisää toiston jälkeen tiedostoon puuttuvat tiedot (esittäjä, kappale, albumi, vuosi). Olemassa olevat tiedot säilyvät, eikä mitään nimetä uudelleen. Esittäjä ja kappale lähetetään tätä varten Apple/iTunesiin ja MusicBrainziin.
+cfg_nb_tag_readonly=⚠ MP3-kansio on liitetty vain luettavaksi. Kirjoittamista varten lisää .env-tiedostoon NEWS_MP3_MODE=rw ja luo kontti uudelleen.
 cfg_music_library_heading=🎵 Soitin
 cfg_music_library_hint=Soitintilan juurikansio (toisto/pysäytys sivulla /musik) — kontin sisäinen polku, liitetty .env-tiedoston muuttujalla MUSIC_LIBRARY_FOLDER.
 cfg_music_library_folder_label=Musiikkikansio (polku kontissa)

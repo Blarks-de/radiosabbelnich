@@ -38,6 +38,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import fingerprint
 import folder_browse
 import i18n
+import mp3_tagger
 import music_library
 import music_query
 import music_scan
@@ -1683,7 +1684,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         # (mit Dateiname-Fallback in title, siehe audio_tags.py) dieselbe
         # Information bereits abdeckt.
         now_playing = None
-        now_playing_tags = state.news_break_tags
+        now_playing_tags = song_info.complete_tags(state.news_break_tags)
     elif state.mode == "music" and music["active"]:
         # Gleiches Muster wie News-Break direkt oben, nur für den
         # persistenten Musiksammlung-Modus statt eines einzelnen
@@ -4321,6 +4322,11 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <input type="number" id="nb-speechgate-streak" min="1" max="20" step="1">
   </label>
   </div>
+  <label class="checkbox">
+    <input type="checkbox" id="nb-tag-missing"> <span data-i18n="cfg_nb_tag_label">Fehlende Tags in die MP3s schreiben</span>
+  </label>
+  <p class="hint" data-i18n="cfg_nb_tag_hint">Trägt nach dem Abspielen fehlende Angaben (Interpret, Titel, Album, Jahr) in die Datei ein. Vorhandene Angaben bleiben, umbenannt wird nichts. Interpret und Titel gehen dafür an Apple/iTunes und MusicBrainz.</p>
+  <p class="hint" id="nb-tag-readonly" hidden data-i18n="cfg_nb_tag_readonly">⚠ Der MP3-Ordner ist nur lesend eingebunden. Zum Schreiben NEWS_MP3_MODE=rw in die .env eintragen und den Container neu erstellen.</p>
   <button type="submit" data-i18n="common_save">Speichern</button>
 </form>
 </section>
@@ -6008,6 +6014,8 @@ async function loadSettings() {
     document.getElementById('nb-speechgate-enabled').checked = !!nb.require_speech_in_window;
     document.getElementById('nb-speechgate-window').value = nb.speech_gate_window_minutes;
     document.getElementById('nb-speechgate-streak').value = nb.speech_gate_streak;
+    document.getElementById('nb-tag-missing').checked = !!nb.tag_missing;
+    document.getElementById('nb-tag-readonly').hidden = settings._news_break_writable !== false;
 
     const ml = settings.music_library || {};
     document.getElementById('ml-folder-value').value = ml.path || '';
@@ -6343,6 +6351,7 @@ document.getElementById('news-break-form').addEventListener('submit', async (ev)
   const news_break_ad_prebuffer_lead_seconds = parseFloat(document.getElementById('nb-adskip-lead').value);
   const news_break_require_speech_in_window = document.getElementById('nb-speechgate-enabled').checked;
   const news_break_speech_gate_window_minutes = parseFloat(document.getElementById('nb-speechgate-window').value);
+  const news_break_tag_missing = document.getElementById('nb-tag-missing').checked;
   const news_break_speech_gate_streak = parseInt(document.getElementById('nb-speechgate-streak').value, 10);
   try {
     await api('/api/config/settings', {
@@ -6353,7 +6362,7 @@ document.getElementById('news-break-form').addEventListener('submit', async (ev)
         news_break_enabled_hours,
         news_break_ad_prebuffer_enabled, news_break_ad_prebuffer_lead_seconds,
         news_break_require_speech_in_window, news_break_speech_gate_window_minutes,
-        news_break_speech_gate_streak,
+        news_break_speech_gate_streak, news_break_tag_missing,
       }),
     });
     showMsg(t('cfg_news_break_saved'), false);
@@ -7335,6 +7344,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 # Rein informativ, kein Settings-Feld -- siehe make_handler()-
                 # Docstring. Die Config-Seite zeigt das read-only neben den
                 # jeweiligen Container-Pfad-Feldern an.
+                data["_news_break_writable"] = mp3_tagger.can_write(data["news_break"].get("mp3_folder"))
                 data["_host_paths"] = {
                     "news_break_mp3_folder": host_paths.get("news_mp3_folder"),
                     "stt_filter_vosk_model_path": host_paths.get("vosk_model_folder"),
@@ -7543,6 +7553,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     news_break_require_speech_in_window=payload.get("news_break_require_speech_in_window"),
                     news_break_speech_gate_window_minutes=payload.get("news_break_speech_gate_window_minutes"),
                     news_break_speech_gate_streak=payload.get("news_break_speech_gate_streak"),
+                    news_break_tag_missing=payload.get("news_break_tag_missing"),
                     stt_filter_enabled=payload.get("stt_filter_enabled"),
                     stt_filter_engine=payload.get("stt_filter_engine"),
                     stt_filter_whisper_model_size=payload.get("stt_filter_whisper_model_size"),

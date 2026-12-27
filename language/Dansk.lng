@@ -270,6 +270,9 @@ cfg_nb_speechgate_hint=Starter først pausen, når der ud over tidsvinduet også
 cfg_nb_speechgate_enabled_label=start kun pausen, når der genkendes tale (eksperimentelt)
 cfg_nb_speechgate_window_label=tolerancevindue omkring :00/:30 (minutter)
 cfg_nb_speechgate_streak_label=krævet antal talevinduer i træk
+cfg_nb_tag_label=skriv manglende tags i MP3-filerne
+cfg_nb_tag_hint=Tilføjer efter afspilningen manglende oplysninger (kunstner, titel, album, år) i filen. Eksisterende oplysninger bevares, og intet omdøbes. Kunstner og titel sendes i den forbindelse til Apple/iTunes og MusicBrainz.
+cfg_nb_tag_readonly=⚠ MP3-mappen er kun monteret til læsning. Skriv NEWS_MP3_MODE=rw i .env, og opret containeren igen for at kunne skrive.
 cfg_music_library_heading=🎵 Afspiller
 cfg_music_library_hint=Rodmappe til afspillertilstanden (afspil/stop på siden /musik) — sti i containeren, monteret via MUSIC_LIBRARY_FOLDER i .env.
 cfg_music_library_folder_label=Musikmappe (sti i containeren)

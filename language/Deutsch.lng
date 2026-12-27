@@ -236,6 +236,9 @@ cfg_nb_speechgate_hint=Startet die Pause nur noch, wenn zur Zeitfenster-Grenze Z
 cfg_nb_speechgate_enabled_label=Pause nur bei erkannter Sprache starten (experimentell)
 cfg_nb_speechgate_window_label=Toleranzfenster um :00/:30 (Minuten)
 cfg_nb_speechgate_streak_label=Nötige Sprache-Fenster am Stück
+cfg_nb_tag_label=Fehlende Tags in die MP3s schreiben
+cfg_nb_tag_hint=Trägt nach dem Abspielen fehlende Angaben (Interpret, Titel, Album, Jahr) in die Datei ein. Vorhandene Angaben bleiben, umbenannt wird nichts. Interpret und Titel gehen dafür an Apple/iTunes und MusicBrainz.
+cfg_nb_tag_readonly=⚠ Der MP3-Ordner ist nur lesend eingebunden. Zum Schreiben NEWS_MP3_MODE=rw in die .env eintragen und den Container neu erstellen.
 # --- 🎵 Player ---
 cfg_music_library_heading=🎵 Player
 cfg_music_library_hint=Root-Ordner für den Player-Modus (Play/Stop auf der /musik-Seite) — Container-interner Pfad, gemountet über MUSIC_LIBRARY_FOLDER in .env.

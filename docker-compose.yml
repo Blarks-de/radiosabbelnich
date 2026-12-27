@@ -217,7 +217,9 @@ services:
       # reingemountet wird. Immer aktiv (auch wenn das Feature per
       # settings.json deaktiviert ist) -- ein leerer/fehlender Ordner wird
       # zur Laufzeit einfach übersprungen, siehe README.
-      - ${NEWS_MP3_FOLDER:-./data/news_mp3}:/app/news_mp3:ro
+      # Nur lesend, außer NEWS_MP3_MODE=rw steht in .env: nötig für die Option
+      # "Fehlende Tags in die MP3s schreiben" (mp3_tagger.py).
+      - ${NEWS_MP3_FOLDER:-./data/news_mp3}:/app/news_mp3:${NEWS_MP3_MODE:-ro}
       # Musiksammlung-Modus (music_library.py): Root-Ordner für lokale MP3s,
       # gleiches Muster wie NEWS_MP3_FOLDER direkt oben -- settings.json'
       # "music_library.path" zeigt auf einen Container-internen Pfad UNTER

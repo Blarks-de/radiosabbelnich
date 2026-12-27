@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=Startar pausen först när det utöver tidsfönstret ocks
 cfg_nb_speechgate_enabled_label=starta pausen bara när tal upptäcks (experimentellt)
 cfg_nb_speechgate_window_label=marginal kring :00/:30 (minuter)
 cfg_nb_speechgate_streak_label=antal talfönster i rad som krävs
+cfg_nb_tag_label=skriv saknade taggar i MP3-filerna
+cfg_nb_tag_hint=Lägger efter uppspelningen till saknade uppgifter (artist, titel, album, år) i filen. Befintliga uppgifter behålls och inget byter namn. Artist och titel skickas då till Apple/iTunes och MusicBrainz.
+cfg_nb_tag_readonly=⚠ MP3-mappen är bara monterad för läsning. Lägg till NEWS_MP3_MODE=rw i .env och skapa om containern för att kunna skriva.
 cfg_music_library_heading=🎵 Spelare
 cfg_music_library_hint=Rotmapp för spelarläget (spela/stoppa på sidan /musik) — sökväg inne i containern, monterad via MUSIC_LIBRARY_FOLDER i .env.
 cfg_music_library_folder_label=Musikmapp (sökväg i containern)

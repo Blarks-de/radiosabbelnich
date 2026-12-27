@@ -272,6 +272,9 @@ cfg_nb_speechgate_hint=لا يبدأ الفاصل إلا إذا رُصد، إض�
 cfg_nb_speechgate_enabled_label=لا يبدأ الفاصل إلا عند رصد كلام (تجريبي)
 cfg_nb_speechgate_window_label=هامش حول :00/:30 (دقائق)
 cfg_nb_speechgate_streak_label=عدد نوافذ الكلام المتتالية المطلوبة
+cfg_nb_tag_label=كتابة الوسوم الناقصة في ملفات MP3
+cfg_nb_tag_hint=يضيف بعد التشغيل البيانات الناقصة (الفنان والعنوان والألبوم والسنة) إلى الملف. تبقى البيانات الموجودة كما هي ولا يُعاد تسمية أي ملف. لهذا يُرسل الفنان والعنوان إلى Apple/iTunes وMusicBrainz.
+cfg_nb_tag_readonly=⚠ مجلد MP3 مربوط للقراءة فقط. للكتابة أضف NEWS_MP3_MODE=rw إلى ملف .env وأعد إنشاء الحاوية.
 cfg_music_library_heading=🎵 المشغّل
 cfg_music_library_hint=المجلد الجذر لوضع المشغّل (تشغيل/إيقاف في صفحة /musik) — مسار داخل الحاوية، مربوط عبر MUSIC_LIBRARY_FOLDER في .env.
 cfg_music_library_folder_label=مجلد الموسيقى (المسار داخل الحاوية)

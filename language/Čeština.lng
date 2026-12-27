@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=Přestávku spustí, až když je kromě časového okna 
 cfg_nb_speechgate_enabled_label=spustit přestávku jen při rozpoznané řeči (experimentální)
 cfg_nb_speechgate_window_label=tolerance kolem :00/:30 (minuty)
 cfg_nb_speechgate_streak_label=potřebný počet po sobě jdoucích oken s řečí
+cfg_nb_tag_label=zapisovat chybějící tagy do MP3
+cfg_nb_tag_hint=Po přehrání doplní do souboru chybějící údaje (interpret, název, album, rok). Stávající údaje zůstanou a nic se nepřejmenuje. Interpret a název se kvůli tomu posílají do Apple/iTunes a MusicBrainz.
+cfg_nb_tag_readonly=⚠ Složka s MP3 je připojena jen pro čtení. Pro zápis přidejte do .env NEWS_MP3_MODE=rw a znovu vytvořte kontejner.
 cfg_music_library_heading=🎵 Přehrávač
 cfg_music_library_hint=Kořenová složka režimu přehrávače (přehrát/zastavit na stránce /musik) — cesta uvnitř kontejneru, připojená přes MUSIC_LIBRARY_FOLDER v .env.
 cfg_music_library_folder_label=Složka s hudbou (cesta v kontejneru)

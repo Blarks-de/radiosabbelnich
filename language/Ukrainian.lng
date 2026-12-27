@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=Починає паузу лише тоді, коли, к
 cfg_nb_speechgate_enabled_label=починати паузу лише коли розпізнано мовлення (експериментально)
 cfg_nb_speechgate_window_label=допуск навколо :00/:30 (хвилини)
 cfg_nb_speechgate_streak_label=потрібна кількість вікон мовлення поспіль
+cfg_nb_tag_label=записувати відсутні теги у файли MP3
+cfg_nb_tag_hint=Після відтворення додає до файлу відсутні дані (виконавець, назва, альбом, рік). Наявні дані залишаються, файли не перейменовуються. Для цього виконавець і назва надсилаються до Apple/iTunes і MusicBrainz.
+cfg_nb_tag_readonly=⚠ Теку MP3 під’єднано лише для читання. Щоб дозволити запис, додайте NEWS_MP3_MODE=rw до .env і створіть контейнер заново.
 cfg_music_library_heading=🎵 Програвач
 cfg_music_library_hint=Коренева тека режиму програвача (відтворення/стоп на сторінці /musik) — шлях усередині контейнера, підключений через MUSIC_LIBRARY_FOLDER у .env.
 cfg_music_library_folder_label=Тека з музикою (шлях у контейнері)

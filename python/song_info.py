@@ -48,6 +48,10 @@ _BRACKETS_RE = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]")
 _NO_ALBUM_RE = re.compile(
     r"\b(?:singles?|ep|live|unplugged|best of|greatest|hits|collections?|essential"
     r"|anthology|platinum|soundtrack|remix(?:es)?|karaoke)\b", re.IGNORECASE)
+# Andere Aufnahme als auf dem Studioalbum: dessen Name wäre hier falsch.
+_OTHER_VERSION_RE = re.compile(r"\b(?:live|unplugged|acc?oustic|akustik|karaoke)\b", re.IGNORECASE)
+_TRACK_NO_RE = re.compile(r"^\d{1,3}\s*[.\-_]\s*")
+_AND_RE = re.compile(r"\b(?:and|und)\b", re.IGNORECASE)  # "Simon and/& Garfunkel"
 _BAND_RE = re.compile(r"\s*(?:[&+,]|\b(?:and|und)\b)\s*", re.IGNORECASE)
 _FEAT_RE = re.compile(r"\s+(?:feat\.?|ft\.|featuring)\s.*$", re.IGNORECASE)
 
@@ -67,7 +71,7 @@ def _artist_matches(found: str, wanted: str) -> bool:
     nur am Anfang -- "The Wailers" allein ist ein anderer Interpret."""
     if not _norm(wanted):
         return False
-    found = _clean(found)
+    found, wanted = (_AND_RE.sub("&", _clean(name)) for name in (found, wanted))
     ends = [m.start() for m in _BAND_RE.finditer(found)] + [len(found)]
     return any(_norm(found[:end]) == _norm(wanted) for end in ends if end)
 
@@ -173,19 +177,28 @@ _cache: dict = {}    # key -> Ergebnis (auch None = nichts gefunden)
 _quick: dict = {}    # key -> (iTunes-Ergebnis, vertauscht), gilt bis MusicBrainz antwortet
 _failed: dict = {}   # key -> Zeitpunkt des Aufgebens
 _wanted = None       # zuletzt angefragter Song
-_busy = False        # nur EINE Abfrage gleichzeitig (Rate-Limit)
+_busy = False        # nur EINE MusicBrainz-Abfrage gleichzeitig (Rate-Limit)
+_quick_key = None    # Song, für den gerade iTunes gefragt wird
 
 
 def get(artist: str, title: str, order_uncertain: bool = False) -> dict | None:
     """Bekannte Angaben zum Song, sonst None (Abfrage läuft dann ggf. an).
     `order_uncertain`: Sender, die auch "Titel - Interpret" senden."""
-    global _wanted, _busy
+    global _wanted, _busy, _quick_key
     key = (artist, title, order_uncertain)
     with _lock:
         if key in _cache:
             return _cache[key]
         _wanted = key
-        quick = _quick.get(key, (None, False))[0]
+        if key not in _quick:
+            # Eigener Thread: der MusicBrainz-Thread schläft zwischen zwei
+            # Versuchen bis zu 30 s und hielte den nächsten Song so lange auf.
+            if _quick_key != key and time.time() - _failed.get(key, 0) >= FAILED_COOLDOWN:
+                _quick_key = key
+                threading.Thread(target=_ask_itunes, args=(key,), daemon=True,
+                                 name="song-info-itunes").start()
+            return None
+        quick = _quick[key][0]
         if _busy or time.time() - _failed.get(key, 0) < FAILED_COOLDOWN:
             return quick
         _busy = True
@@ -193,19 +206,84 @@ def get(artist: str, title: str, order_uncertain: bool = False) -> dict | None:
     return quick
 
 
+def same_name(a: str, b: str) -> bool:
+    return bool(_norm(a)) and _norm(a) == _norm(b)
+
+
+def wants_lookup(tags: dict | None) -> tuple | None:
+    """Suchschlüssel (wie bei get()) zu Datei-Tags mit fehlendem Album oder Jahr
+    (audio_tags.read_display_tags()), sonst None."""
+    if not tags or (tags.get("album") and tags.get("year")):
+        return None
+    artist, title = tags.get("artist"), tags.get("title") or ""
+    from_name = not artist
+    if from_name:  # ohne Tags steht "Interpret - Titel" oft im Dateinamen
+        artist, separator, title = _TRACK_NO_RE.sub("", title).partition(" - ")
+        if not separator:
+            return None
+    if not _norm(artist) or not _norm(title) or _OTHER_VERSION_RE.search(title):
+        return None
+    return artist.strip(), title.strip(), from_name
+
+
+def complete_tags(tags: dict | None) -> dict | None:
+    """Ergänzt fehlendes Album/Jahr einer Pausen-MP3 für die Anzeige; blockiert
+    nie, wie get().
+
+    Sind Album und Jahr da, gelten sie unverändert und es geht keine Anfrage
+    raus. Ein gefundenes Album ersetzt auch ein einzelnes Jahr aus der Datei --
+    sonst stünde das Jahr eines Samplers hinter dem Originalalbum. Umgekehrt
+    bekommt ein Album aus der Datei nur dann ein Jahr, wenn es dasselbe ist."""
+    key = wants_lookup(tags)
+    found = get(key[0], key[1], order_uncertain=key[2]) if key else None
+    if not found:
+        return tags
+    if tags.get("album"):
+        same = found["album"] and same_name(found["album"], tags["album"])
+        return {**tags, "year": found["year"]} if same else tags
+    if found["album"]:
+        return {**tags, "album": found["album"], "year": found["year"]}
+    return {**tags, "year": tags.get("year") or found["year"]}
+
+
+def final_answer(tags: dict | None) -> dict | None:
+    """Wie complete_tags() eine Suche anstoßen, aber erst antworten, wenn auch
+    MusicBrainz geantwortet hat: {"album", "year", "artist", "title"}. Interpret
+    und Titel nur, wenn iTunes bestätigt hat, was im Dateinamen was ist."""
+    key = wants_lookup(tags)
+    if not key:
+        return None
+    get(*key)
+    with _lock:
+        found = _cache.get(key)
+        quick, swapped = _quick.get(key, (None, False))
+    if not found:
+        return None
+    artist, title = (key[1], key[0]) if swapped else key[:2]
+    return {**found, "artist": artist if quick else None, "title": title if quick else None}
+
+
+def _ask_itunes(key) -> None:
+    """Merkt auch "nichts gefunden" und Fehler: erst danach fragt get() MusicBrainz."""
+    global _quick_key
+    answer = (None, False)
+    try:
+        answer = _itunes(*key)
+    except Exception as e:  # Netz weg, Sperre oder unerwartete Antwort
+        log.debug("💿 iTunes-Abfrage fehlgeschlagen: %s", e)
+    finally:
+        with _lock:
+            if len(_quick) >= MAX_CACHE:
+                _quick.clear()
+            _quick[key] = answer
+            if _quick_key == key:
+                _quick_key = None
+
+
 def _worker(key) -> None:
     global _busy
     artist, title, order_uncertain = key
     try:
-        if key not in _quick:
-            try:
-                answer = _itunes(artist, title, order_uncertain)
-                with _lock:
-                    if len(_quick) >= MAX_CACHE:
-                        _quick.clear()
-                    _quick[key] = answer
-            except (urllib.error.URLError, OSError, ValueError) as e:
-                log.debug("💿 iTunes-Abfrage fehlgeschlagen: %s", e)
         quick, swapped = _quick.get(key, (None, False))
         pairs = [(artist, title), (title, artist)]
         if quick:
@@ -227,6 +305,8 @@ def _worker(key) -> None:
             else:
                 with _lock:
                     _failed[key] = time.time()
+                    if not quick:
+                        _quick.pop(key, None)  # nach der Ruhezeit auch iTunes neu fragen
                 log.debug("💿 MusicBrainz antwortet nicht für %s - %s, iTunes: %s", a, t, quick)
                 return
             if result:

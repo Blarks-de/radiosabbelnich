@@ -429,9 +429,10 @@ eingerechnet; maßgeblich ist das Audio, das die Erkennung gerade analysiert.
 
 ## Album und Jahr (song_info.py)
 
-Reine Anzeige zum Sender-Titel. `get()` blockiert nie, ein einzelner
-Hintergrund-Thread fragt zwei Quellen ab und bricht ab, sobald ein anderer Song
-gefragt ist:
+Reine Anzeige zum Sender-Titel. `get()` blockiert nie und fragt zwei
+Quellen in getrennten Hintergrund-Threads. Getrennt, weil der einzelne
+MusicBrainz-Thread zwischen Versuchen bis zu 30 s schläft und erst danach merkt,
+dass ein anderer Song gefragt ist; iTunes darf darauf nicht warten:
 
 1. **iTunes** (`_quick`): antwortet in rund 0,1 s und wird sofort angezeigt. Die
    Suche nennt oft Sammelalben/Soundtracks, deshalb holt ein zweiter Abruf
@@ -448,6 +449,23 @@ gefragt ist:
 **Nicht Deezer**: nennt meist die Daten der Neuauflagen. Albumregel für beide:
 keine Zukunftsdaten, höchstens 8 Jahre nach der Erstveröffentlichung, sonst nur
 das Jahr.
+
+**Pausen-MP3s** (`complete_tags()`, aufgerufen in `_build_status()`): füllt nur
+Lücken in den Datei-Tags, rein für die Anzeige. Ein Album aus der Datei
+bleibt immer stehen und bekommt nur dann ein Jahr, wenn die Suche dasselbe Album
+nennt. Live-, Unplugged- und Akustikfassungen werden nicht gesucht, das
+Studioalbum wäre dort falsch. Der Player-Modus zeigt weiter nur die Datei-Tags.
+
+**Tags nachtragen** (`mp3_tagger.py`, Option `news_break.tag_missing`, Default
+AUS): füllt nur leere Felder, benennt nie um. Anders als die Anzeige wartet es
+auf MusicBrainz (`final_answer()`), weil Falsches in der Datei stehen bliebe.
+Der Thread sucht auch ohne offene Seite, aber nur, solange die MP3 läuft: es
+gibt nur einen Suchplatz (`_wanted`), und der gehört danach dem Radiosong.
+Geschrieben wird erst nach dem Stück, denn ffmpeg liest sonst noch, und über SMB
+lässt sich eine offene Datei nicht ersetzen. Nie direkt ins Original: Kopie im
+selben Ordner, Vergleich der Tondaten, dann `os.replace()`. ID3v2.3 bleibt v2.3
+(mutagen schriebe sonst v2.4, das ältere Geräte nicht lesen). Der Mount ist
+`:ro`, außer `NEWS_MP3_MODE=rw` steht in `.env`.
 
 ## Interpreten-Schutzliste (protection.py)
 

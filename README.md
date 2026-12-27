@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.1%20%C2%B7%202026-12-27%2013:30%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.36.0%20%C2%B7%202026-12-27%2013:43%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,10 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.36.0 (27.12.2026):** Auf Wunsch werden fehlende Tags in die MP3s der Nachrichten-Pause geschrieben (Vorgabe aus, braucht `NEWS_MP3_MODE=rw` in `.env`).
+
+**v1.35.0 (27.12.2026):** Fehlen einer MP3 in der Nachrichten-Pause Album oder Jahr, werden sie wie bei Radiosongs online gesucht.
 
 **v1.34.1 (27.12.2026):** Album und Jahr werden auch gefunden, wenn der Sender die Begleitband weglässt ("Bob Marley" statt "Bob Marley & The Wailers").
 
@@ -357,7 +361,8 @@ der Config-Seite (`/config`) oder direkt per API:
   "ad_prebuffer_lead_seconds": 20.0,
   "require_speech_in_window": false,
   "speech_gate_window_minutes": 2.0,
-  "speech_gate_streak": 3
+  "speech_gate_streak": 3,
+  "tag_missing": false
 }
 ```
 
@@ -414,6 +419,13 @@ der Config-Seite (`/config`) oder direkt per API:
 - **`speech_gate_streak`** — wie viele Analysefenster am Stück als
   Sprache erkannt werden müssen, bevor das Gate durchlässt (Default 3,
   Bereich 1–20).
+- **`tag_missing`** (standardmäßig AUS) — trägt fehlende Angaben
+  (Interpret, Titel, Album, Jahr) in die Pausen-MP3 ein, sobald sie zu Ende
+  gespielt ist. Vorhandene Angaben werden nie geändert, Dateien nie
+  umbenannt. Geschrieben wird nur, was MusicBrainz beantwortet hat, und nicht
+  bei Live-, Unplugged- oder Akustikfassungen. Der Ordner ist ab Werk nur
+  lesend eingebunden: `NEWS_MP3_MODE=rw` in `.env` eintragen, dann
+  `docker compose up -d radiosabbelnich`.
 
 Alternativ direkt per API setzen (z.B. für Skripte):
 ```bash
@@ -1182,7 +1194,11 @@ Erreichbar unter `http://<host>:5000/`:
   Originalalbum und Erscheinungsjahr (oder nur das Jahr). Dafür gehen Interpret und Titel an
   Apple/iTunes (antwortet sofort) und [MusicBrainz](https://musicbrainz.org/)
   (genauer, aber oft überlastet; ersetzt die iTunes-Angabe); abgefragt wird nur, solange jemand
-  die Seite offen hat. Die Angaben können fehlen, verspätet kommen oder bei
+  die Seite offen hat. Dasselbe gilt für MP3s der Nachrichten-Pause, denen
+  Album oder Jahr in den Tags fehlt; ohne Interpret-Tag zählt der Dateiname
+  ("Interpret - Titel"). Vollständige Tags bleiben unverändert. In die
+  Dateien geschrieben wird nur mit der Option `tag_missing` der
+  Nachrichten-Pause. Die Angaben können fehlen, verspätet kommen oder bei
   Neuauflagen um ein Jahr danebenliegen.
 - **Eingebetteter Player** — direkt im Browser mithören, ohne extra
   App/Client. Bedient wird er über das Panel unter der "Läuft gerade"-Box:
@@ -1454,6 +1470,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/logging_setup.py` | Zentrale Logging-Konfiguration (Konsole + rotierende Logdatei) |
 | `python/news_break.py` | Nachrichten-Pause: Zeitfenster-Logik + zufällige MP3-Auswahl |
 | `python/audio_tags.py` | Format-übergreifende Tag-Anzeige (Titel/Interpret/Album/Jahr) via mutagen, geteilt zwischen News-Break/Musik-Player-Live-Anzeige und dem Musik-Scan |
+| `python/mp3_tagger.py` | Fehlende Tags in Pausen-MP3s nachtragen (Option) |
 | `python/music_library.py` | Musiksammlung-Modus: Dateien eines Ordners auflisten (rekursiv, bis zu 5 Ebenen) |
 | `python/music_scan.py` | Musik-Library-Scan (Phase 1): rekursiver ID3-Scan in eigene SQLite-DB |
 | `python/folder_browse.py` | Gemeinsame Breadcrumb-Ordnerauswahl (News-Break-Pfad + Musiksammlung-Root) |
@@ -1907,7 +1924,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.1%20%C2%B7%202026-12-27%2013:30%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.36.0%20%C2%B7%202026-12-27%2013:43%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1920,6 +1937,10 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.36.0 (2026-12-27):** Missing tags can be written to the news break MP3s (off by default, needs `NEWS_MP3_MODE=rw` in `.env`).
+
+**v1.35.0 (2026-12-27):** If an MP3 played during the news break lacks album or year, they are looked up online, as for radio songs.
 
 **v1.34.1 (2026-12-27):** Album and year are also found when the station omits the backing band ("Bob Marley" instead of "Bob Marley & The Wailers").
 
@@ -2176,7 +2197,8 @@ of the config page (`/config`), or directly via the API:
   "ad_prebuffer_lead_seconds": 20.0,
   "require_speech_in_window": false,
   "speech_gate_window_minutes": 2.0,
-  "speech_gate_streak": 3
+  "speech_gate_streak": 3,
+  "tag_missing": false
 }
 ```
 
@@ -2233,6 +2255,12 @@ of the config page (`/config`), or directly via the API:
 - **`speech_gate_streak`** — how many consecutive analysis windows must
   be classified as speech before the gate lets the break start (default
   3, range 1–20).
+- **`tag_missing`** (off by default) — adds missing details (artist, title,
+  album, year) to the break MP3 once it has finished playing. Existing details
+  are never changed, files are never renamed. Only answers confirmed by a
+  MusicBrainz reply are written, and never for live, unplugged or acoustic
+  versions. The folder is mounted read-only by default: set
+  `NEWS_MP3_MODE=rw` in `.env`, then run `docker compose up -d radiosabbelnich`.
 
 Alternatively, set it directly via the API (e.g. for scripts):
 ```bash
@@ -2943,7 +2971,10 @@ Reachable at `http://<host>:5000/`:
   (or the year only). For this, artist and title are sent to
   Apple/iTunes (answers at once) and [MusicBrainz](https://musicbrainz.org/)
   (more accurate but often overloaded; replaces the iTunes data); queries only happen while someone
-  has the page open. Data may be missing, arrive late or be off by a year for
+  has the page open. The same applies to news break MP3s whose tags lack album
+  or year; without an artist tag, the file name counts ("artist - title").
+  Complete tags stay as they are. Files are only written to with the news
+  break option `tag_missing`. Data may be missing, arrive late or be off by a year for
   reissues.
 - **Embedded player** — listen right in the browser, no extra
   app/client needed. It is operated from the panel below the "now playing"
@@ -3209,6 +3240,7 @@ beyond the debug signing (see above).
 | `python/logging_setup.py` | Central logging config (console + rotating log file) |
 | `python/news_break.py` | News break: time-window logic + random MP3 selection |
 | `python/audio_tags.py` | Format-agnostic tag display (title/artist/album/year) via mutagen, shared between the news-break/music-player live display and the music scan |
+| `python/mp3_tagger.py` | Adds missing tags to news break MP3s (option) |
 | `python/music_library.py` | Music library mode: list a folder's files (recursive, up to 5 levels) |
 | `python/music_scan.py` | Music library scan (phase 1): recursive ID3 scan into its own SQLite DB |
 | `python/folder_browse.py` | Shared breadcrumb folder picker (news break path + music library root) |

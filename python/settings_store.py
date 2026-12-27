@@ -92,6 +92,10 @@ DEFAULTS = {
         "require_speech_in_window": False,
         "speech_gate_window_minutes": 2.0,
         "speech_gate_streak": 3,
+        # Fehlende Tags in die Pausen-MP3s schreiben (mp3_tagger.py). Default
+        # AUS, weil es Dateien des Nutzers verändert; braucht außerdem
+        # NEWS_MP3_MODE=rw in .env.
+        "tag_missing": False,
     },
     "stt_filter": {
         "enabled": False,
@@ -483,6 +487,7 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            news_break_require_speech_in_window=None,
            news_break_speech_gate_window_minutes=None,
            news_break_speech_gate_streak=None,
+           news_break_tag_missing=None,
            stt_filter_enabled=None, stt_filter_engine=None,
            stt_filter_whisper_model_size=None,
            stt_filter_sample_interval_seconds=None,
@@ -639,6 +644,8 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
             if not (lo <= news_break_ad_prebuffer_lead_seconds <= hi):
                 raise ValueError(f"news_break_ad_prebuffer_lead_seconds muss zwischen {lo} und {hi} liegen.")
             nb["ad_prebuffer_lead_seconds"] = news_break_ad_prebuffer_lead_seconds
+        if news_break_tag_missing is not None:
+            nb["tag_missing"] = bool(news_break_tag_missing)
         if news_break_require_speech_in_window is not None:
             nb["require_speech_in_window"] = bool(news_break_require_speech_in_window)
         if news_break_speech_gate_window_minutes is not None:

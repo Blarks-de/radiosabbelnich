@@ -270,6 +270,9 @@ cfg_nb_speechgate_hint=Só começa a pausa se, além da janela de tempo, for det
 cfg_nb_speechgate_enabled_label=só começar a pausa quando for detetada fala (experimental)
 cfg_nb_speechgate_window_label=tolerância em torno de :00/:30 (minutos)
 cfg_nb_speechgate_streak_label=janelas de fala consecutivas necessárias
+cfg_nb_tag_label=escrever nos MP3 as etiquetas em falta
+cfg_nb_tag_hint=Depois da reprodução, acrescenta ao ficheiro os dados em falta (artista, título, álbum, ano). Os dados existentes mantêm-se e nenhum ficheiro muda de nome. Para isso, o artista e o título são enviados para a Apple/iTunes e o MusicBrainz.
+cfg_nb_tag_readonly=⚠ A pasta de MP3 está montada só para leitura. Para escrever, acrescente NEWS_MP3_MODE=rw ao ficheiro .env e volte a criar o contentor.
 cfg_music_library_heading=🎵 Leitor
 cfg_music_library_hint=Pasta principal do modo leitor (reproduzir/parar na página /musik) — caminho interno do contentor, montado através de MUSIC_LIBRARY_FOLDER no .env.
 cfg_music_library_folder_label=Pasta de música (caminho no contentor)

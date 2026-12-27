@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=只有在時間窗之外也辨識到直播電台有人說
 cfg_nb_speechgate_enabled_label=僅在辨識到說話時開始休息（實驗性）
 cfg_nb_speechgate_window_label=:00/:30 前後的彈性時間（分鐘）
 cfg_nb_speechgate_streak_label=需要連續辨識到說話的次數
+cfg_nb_tag_label=將缺少的標籤寫入 MP3
+cfg_nb_tag_hint=播放結束後，將缺少的資訊（演出者、標題、專輯、年份）寫入檔案。既有資訊維持不變，也不會重新命名檔案。為此會將演出者和標題傳送給 Apple/iTunes 和 MusicBrainz。
+cfg_nb_tag_readonly=⚠ MP3 資料夾以唯讀方式掛載。如需寫入，請在 .env 中加入 NEWS_MP3_MODE=rw 並重新建立容器。
 cfg_music_library_heading=🎵 播放器
 cfg_music_library_hint=播放器模式的根資料夾（在 /musik 頁面播放/停止）— 容器內路徑，透過 .env 的 MUSIC_LIBRARY_FOLDER 掛載。
 cfg_music_library_folder_label=音樂資料夾（容器內路徑）

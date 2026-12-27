@@ -211,6 +211,10 @@ doppelt ankommt oder fehlt. Zeiten sind ISO 8601 in UTC.
 
 ### Änderungen
 
+- v1.36.0: Neue Option der Nachrichten-Pause: fehlende Tags (Interpret, Titel, Album, Jahr) nach dem Abspielen in die MP3 schreiben. Vorgabe aus, vorhandene Angaben und Dateinamen bleiben. Braucht `NEWS_MP3_MODE=rw` in `.env`.
+
+- v1.35.0: Fehlen einer MP3 in der Nachrichten-Pause Album oder Jahr, sucht der Dienst sie wie bei Radiosongs online. Vollständige Tags bleiben unverändert.
+
 - v1.34.1: Album und Jahr werden auch gefunden, wenn der Sender die Begleitband weglässt ("Bob Marley" statt "Bob Marley & The Wailers").
 
 - v1.34.0: Album und Jahr zum laufenden Song kommen zuerst von iTunes (meist sofort), MusicBrainz ergänzt oder korrigiert sie danach. Bisher blieb die Angabe oft leer, weil MusicBrainz überlastet war.

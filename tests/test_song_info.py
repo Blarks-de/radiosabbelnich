@@ -71,6 +71,7 @@ class ItunesTests(unittest.TestCase):
         for found, wanted, same in [("Bob Marley & The Wailers", "Bob Marley", True),
                                     ("Earth, Wind & Fire", "Earth, Wind & Fire", True),
                                     ("Queen, David Bowie", "Queen", True),
+                                    ("Simon & Garfunkel", "Simon and Garfunkel", True),
                                     ("The Wailers", "Bob Marley", False),
                                     ("Queens of the Stone Age", "Queen", False),
                                     ("Anderson", "", False)]:
@@ -95,11 +96,13 @@ class LookupTests(unittest.TestCase):
         song_info._failed.clear()
         song_info._quick.clear()
         song_info._busy = False
+        song_info._quick_key = None
 
     def run_worker(self, key, search, itunes=(None, False)):
         song_info._wanted, song_info._busy = key, True
         with mock.patch.object(song_info, "_itunes", side_effect=[itunes]), \
                 mock.patch.object(song_info, "_search", search), mock.patch.object(song_info.time, "sleep"):
+            song_info._ask_itunes(key)
             song_info._worker(key)
 
     def test_retries_then_caches_and_swaps_order(self):
@@ -135,12 +138,61 @@ class LookupTests(unittest.TestCase):
         self.assertNotIn(key, song_info._cache)
         self.assertEqual(song_info.get(*key), {"album": "Please", "year": 1986})
 
+    def test_itunes_does_not_wait_for_musicbrainz(self):
+        song_info._busy = True  # alter Song hängt noch in den Wiederholungen
+        with mock.patch.object(song_info.threading, "Thread") as thread:
+            self.assertIsNone(song_info.get("A", "B"))
+            self.assertIsNone(song_info.get("A", "B"))
+        thread.assert_called_once()
+        self.assertIs(thread.call_args.kwargs["target"], song_info._ask_itunes)
+        with mock.patch.object(song_info, "_itunes", side_effect=OSError("weg")):
+            song_info._ask_itunes(("A", "B", False))
+        self.assertIsNone(song_info._quick_key)
+        self.assertEqual(song_info._quick[("A", "B", False)], (None, False))
+
     def test_musicbrainz_album_wins_but_year_only_does_not(self):
         quick = ({"album": "Leuchtturm", "year": 1983}, False)
         self.run_worker(("N", "L", False), lambda a, t: answer("L", "1983", release("1983", "Nena")), quick)
         self.assertEqual(song_info.get("N", "L"), {"album": "Nena", "year": 1983})
         self.run_worker(("N", "M", False), lambda a, t: answer("M", "1983"), quick)
         self.assertEqual(song_info.get("N", "M"), quick[0])
+
+
+class CompleteTagsTests(unittest.TestCase):
+    def complete(self, found=None, **tags):
+        tags = {"title": None, "artist": None, "album": None, "year": None, **tags}
+        with mock.patch.object(song_info, "get", return_value=found) as self.get:
+            result = song_info.complete_tags(tags)
+        return result["album"], result["year"]
+
+    def test_fills_gaps(self):
+        found = {"album": "Another Level", "year": 1996}
+        self.assertEqual(self.complete(found, artist="Blackstreet", title="No Diggity"),
+                         ("Another Level", 1996))
+        self.assertEqual(self.complete(found, artist="Blackstreet", title="No Diggity", year=2004),
+                         ("Another Level", 1996))
+        self.assertEqual(self.complete({"album": None, "year": 1996}, artist="B", title="N", year=2004),
+                         (None, 2004))
+        self.assertEqual(self.complete(None, artist="B", title="N"), (None, None))
+
+    def test_album_of_the_file_stays(self):
+        self.assertEqual(self.complete({"album": "Innuendo", "year": 1991}, artist="Queen",
+                                       title="The Show Must Go On", album="Greatest Hits II"),
+                         ("Greatest Hits II", None))
+        self.assertEqual(self.complete({"album": "Innuendo", "year": 1991}, artist="Queen",
+                                       title="The Show Must Go On", album="innuendo"), ("innuendo", 1991))
+
+    def test_no_request_without_need_or_chance(self):
+        for tags in ({"artist": "Q", "title": "T", "album": "A", "year": 1986}, {"title": "Jingle"},
+                     {"title": "Eric Clapton - Layla (unplugged)"},
+                     {"artist": "Lenny Kravitz", "title": "Sister (Accoustic)"}):
+            self.complete({"album": "X", "year": 1}, **tags)
+            self.get.assert_not_called()
+        self.assertIsNone(song_info.complete_tags(None))
+
+    def test_artist_from_file_name(self):
+        self.complete(None, title="10-Billy Idol - Catch My Fall")
+        self.get.assert_called_once_with("Billy Idol", "Catch My Fall", order_uncertain=True)
 
 
 if __name__ == "__main__":

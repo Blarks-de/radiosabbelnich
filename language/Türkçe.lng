@@ -270,6 +270,9 @@ cfg_nb_speechgate_hint=Molayı ancak zaman penceresine ek olarak canlı istasyon
 cfg_nb_speechgate_enabled_label=molayı yalnızca konuşma algılanınca başlat (deneysel)
 cfg_nb_speechgate_window_label=:00/:30 çevresinde tolerans (dakika)
 cfg_nb_speechgate_streak_label=art arda gereken konuşma penceresi sayısı
+cfg_nb_tag_label=eksik etiketleri MP3 dosyalarına yaz
+cfg_nb_tag_hint=Çalma bittikten sonra eksik bilgileri (sanatçı, parça, albüm, yıl) dosyaya ekler. Var olan bilgiler korunur, hiçbir dosyanın adı değişmez. Bunun için sanatçı ve parça adı Apple/iTunes ve MusicBrainz'e gönderilir.
+cfg_nb_tag_readonly=⚠ MP3 klasörü salt okunur bağlanmış. Yazmak için .env dosyasına NEWS_MP3_MODE=rw ekleyin ve kapsayıcıyı yeniden oluşturun.
 cfg_music_library_heading=🎵 Oynatıcı
 cfg_music_library_hint=Oynatıcı modunun ana klasörü (/musik sayfasında çal/durdur) — konteyner içi yol, .env dosyasındaki MUSIC_LIBRARY_FOLDER ile bağlanır.
 cfg_music_library_folder_label=Müzik klasörü (konteyner yolu)

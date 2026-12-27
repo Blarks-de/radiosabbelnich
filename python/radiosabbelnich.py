@@ -56,6 +56,7 @@ import wave
 import numpy as np
 
 import audio_tags
+import mp3_tagger
 import events
 import fingerprint
 import gaps
@@ -1371,8 +1372,12 @@ def main():
         # alte Verbindung (den pausierten Sender bzw. die vorige MP3)
         # selbst auf.
         source.start(path, realtime=True)
-        state.set_news_break(True, news_break_recent_files[-1],
-                              tags=audio_tags.read_display_tags(path))
+        tags = audio_tags.read_display_tags(path)
+        file_name = news_break_recent_files[-1]
+        state.set_news_break(True, file_name, tags=tags)
+        if cfg.get("tag_missing"):
+            mp3_tagger.start(path, tags, lambda: state.news_break_active
+                             and state.news_break_file == file_name)
         # Grundlage für den Werbeblock-Vorbuffering-Trigger unten im Loop
         # (Restzeit = Dauer minus verstrichene Zeit). None, falls mutagen
         # die Datei nicht lesen kann -- der Trigger prüft das und bleibt in

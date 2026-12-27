@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=Start de pauze pas als naast het tijdvenster ook spraak o
 cfg_nb_speechgate_enabled_label=pauze alleen starten als spraak wordt herkend (experimenteel)
 cfg_nb_speechgate_window_label=speelruimte rond :00/:30 (minuten)
 cfg_nb_speechgate_streak_label=benodigd aantal spraakvensters achter elkaar
+cfg_nb_tag_label=ontbrekende tags in de mp3's schrijven
+cfg_nb_tag_hint=Vult na het afspelen ontbrekende gegevens (artiest, titel, album, jaar) in het bestand aan. Bestaande gegevens blijven staan en er wordt niets hernoemd. Artiest en titel gaan daarvoor naar Apple/iTunes en MusicBrainz.
+cfg_nb_tag_readonly=⚠ De mp3-map is alleen-lezen gekoppeld. Zet NEWS_MP3_MODE=rw in .env en maak de container opnieuw aan om te kunnen schrijven.
 cfg_music_library_heading=🎵 Speler
 cfg_music_library_hint=Hoofdmap voor de spelermodus (afspelen/stoppen op de pagina /musik) — pad in de container, gekoppeld via MUSIC_LIBRARY_FOLDER in .env.
 cfg_music_library_folder_label=Muziekmap (pad in de container)

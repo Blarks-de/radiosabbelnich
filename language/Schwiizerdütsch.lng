@@ -269,6 +269,9 @@ cfg_nb_speechgate_hint=Startet d Pause erscht, wänn zuesätzlich zum Ziitfänsc
 cfg_nb_speechgate_enabled_label=Pause nur starte, wänn gschnurret wird (experimäntell)
 cfg_nb_speechgate_window_label=Spiilruum um :00/:30 (Minute)
 cfg_nb_speechgate_streak_label=nötigi Aazahl Sprooch-Fänschter nachenand
+cfg_nb_tag_label=Fählendi Tags i d MP3s schriibe
+cfg_nb_tag_hint=Treit nach em Abspile fählendi Aagabe (Interpret, Titel, Album, Jahr) i d Datei ii. Was scho da isch, bliibt, und umbenännt wird nüt. Interpret und Titel gönd defür a Apple/iTunes und MusicBrainz.
+cfg_nb_tag_readonly=⚠ De MP3-Ordner isch nur zum Läse iibunde. Zum Schriibe NEWS_MP3_MODE=rw i d .env iiträge und de Container neu erstelle.
 cfg_music_library_heading=🎵 Player
 cfg_music_library_hint=Hauptordner für de Player-Modus (abspile/stoppe uf de Site /musik) — Pfad im Container, ghänkt über MUSIC_LIBRARY_FOLDER i de .env.
 cfg_music_library_folder_label=Musigordner (Pfad im Container)
