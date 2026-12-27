@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.0%20%C2%B7%202026-12-27%2013:26%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.1%20%C2%B7%202026-12-27%2013:30%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.34.1 (27.12.2026):** Album und Jahr werden auch gefunden, wenn der Sender die Begleitband weglässt ("Bob Marley" statt "Bob Marley & The Wailers").
 
 **v1.34.0 (27.12.2026):** Album und Jahr zum laufenden Song kommen jetzt zuerst von iTunes und stehen meist sofort da, MusicBrainz korrigiert sie bei Bedarf.
 
@@ -1905,7 +1907,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.0%20%C2%B7%202026-12-27%2013:26%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.1%20%C2%B7%202026-12-27%2013:30%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1918,6 +1920,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.34.1 (2026-12-27):** Album and year are also found when the station omits the backing band ("Bob Marley" instead of "Bob Marley & The Wailers").
 
 **v1.34.0 (2026-12-27):** Album and year for the current song now come from iTunes first and usually appear at once; MusicBrainz corrects them if needed.
 

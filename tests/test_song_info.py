@@ -67,6 +67,15 @@ class ItunesTests(unittest.TestCase):
         self.assertIsNone(song_info.parse_itunes([], []))
         self.assertIsNone(song_info.parse_itunes([song("2027-01-01")], [], today="2026-12-27"))
 
+    def test_artist_with_backing_band(self):
+        for found, wanted, same in [("Bob Marley & The Wailers", "Bob Marley", True),
+                                    ("Earth, Wind & Fire", "Earth, Wind & Fire", True),
+                                    ("Queen, David Bowie", "Queen", True),
+                                    ("The Wailers", "Bob Marley", False),
+                                    ("Queens of the Stone Age", "Queen", False),
+                                    ("Anderson", "", False)]:
+            self.assertEqual(song_info._artist_matches(found, wanted), same, (found, wanted))
+
     def test_finds_swapped_order_and_skips_various_artists(self):
         hits = [song("1986-03-24", 7, artistName="Pet Shop Boys", trackName="Suburbia"),
                 song("1986-03-24", 8, artistName="Pet Shop Boys", trackName="Suburbia",

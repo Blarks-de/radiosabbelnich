@@ -11923,3 +11923,19 @@ Icecast lief durch.
 **Offen:** Der Interpret muss genau passen. "Bob Marley - Could You Be Loved"
 bekam nur das Jahr 1980, weil iTunes das Studioalbum (Uprising) unter
 "Bob Marley & The Wailers" führt.
+
+## 2026-12-27: Interpreten mit Begleitband (v1.34.1)
+
+**Auslöser:** Offener Punkt aus v1.34.0, "Bob Marley" gegen "Bob Marley & The Wailers".
+
+**Umsetzung:** `_artist_matches()` lässt hinter dem gesuchten Interpreten weitere
+Namen zu (nach "&", "+", ",", "and", "und"), aber nur am Anfang: "The Wailers"
+und "Queens of the Stone Age" (gesucht "Queen") zählen weiter nicht.
+
+**Verifiziert:** Live gegen iTunes: Bob Marley -> Uprising (1980), Tom Petty ->
+Damn the Torpedoes (1979), Queen "Under Pressure" -> Hot Space (1982). Nur das
+Jahr gibt es bei "September" (1978) und "The Power of Love" (1985). 216 Tests
+grün. MusicBrainz trug im Betrieb unter v1.34.0 das fehlende Uprising nach rund
+anderthalb Minuten selbst nach.
+
+**Deploy:** 13:31 Uhr.

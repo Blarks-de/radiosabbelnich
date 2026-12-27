@@ -48,6 +48,7 @@ _BRACKETS_RE = re.compile(r"\s*[\(\[][^\)\]]*[\)\]]")
 _NO_ALBUM_RE = re.compile(
     r"\b(?:singles?|ep|live|unplugged|best of|greatest|hits|collections?|essential"
     r"|anthology|platinum|soundtrack|remix(?:es)?|karaoke)\b", re.IGNORECASE)
+_BAND_RE = re.compile(r"\s*(?:[&+,]|\b(?:and|und)\b)\s*", re.IGNORECASE)
 _FEAT_RE = re.compile(r"\s+(?:feat\.?|ft\.|featuring)\s.*$", re.IGNORECASE)
 
 
@@ -58,6 +59,17 @@ def _clean(text: str) -> str:
 
 def _norm(text: str) -> str:
     return "".join(c for c in _clean(text).casefold() if c.isalnum())
+
+
+def _artist_matches(found: str, wanted: str) -> bool:
+    """Gleich, oder `found` nennt hinter dem Interpreten noch Begleitband/Partner:
+    Sender melden "Bob Marley", iTunes führt "Bob Marley & The Wailers". Bewusst
+    nur am Anfang -- "The Wailers" allein ist ein anderer Interpret."""
+    if not _norm(wanted):
+        return False
+    found = _clean(found)
+    ends = [m.start() for m in _BAND_RE.finditer(found)] + [len(found)]
+    return any(_norm(found[:end]) == _norm(wanted) for end in ends if end)
 
 
 def _quote(text: str) -> str:
@@ -129,12 +141,13 @@ def _itunes(artist: str, title: str, order_uncertain: bool) -> tuple[dict | None
     data = _get_json(ITUNES_URL + "search?" + urllib.parse.urlencode({
         "term": f"{_clean(artist)} {_clean(title)}", "media": "music", "entity": "song",
         "country": "DE", "limit": 50}), timeout=10)
-    pairs = [(_norm(artist), _norm(title))]
+    pairs = [(artist, title)]
     if order_uncertain:
         pairs.append(pairs[0][::-1])
-    for swapped, pair in enumerate(pairs):
+    for swapped, (wanted_artist, wanted_title) in enumerate(pairs):
         songs = [s for s in data.get("results") or []
-                 if (_norm(s.get("artistName") or ""), _norm(s.get("trackName") or "")) == pair]
+                 if _norm(s.get("trackName") or "") == _norm(wanted_title)
+                 and _artist_matches(s.get("artistName") or "", wanted_artist)]
         if not songs:
             continue
         # collectionArtistName steht nur bei Samplern mit mehreren Interpreten.

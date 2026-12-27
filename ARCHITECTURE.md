@@ -437,7 +437,8 @@ gefragt ist:
    Suche nennt oft Sammelalben/Soundtracks, deshalb holt ein zweiter Abruf
    (`lookup`) die Daten der Alben: Das früheste, dessen Name nicht nach Sampler,
    Live oder Single klingt, ist das Original. Eine Suche deckt beide
-   Reihenfolgen ab ("Titel - Interpret"-Sender).
+   Reihenfolgen ab ("Titel - Interpret"-Sender). Nennt iTunes hinter dem
+   Interpreten noch Begleitband oder Partner, gilt das als Treffer.
 2. **MusicBrainz** (`_cache`): kennzeichnet Studioalben und ersetzt die
    iTunes-Angabe, außer es kennt kein Album. Weist unter Last viele Suchen mit
    503 ab (21 von 32 am 2026-11-29, 6 von 8 am 2026-12-27), daher gestaffelte
