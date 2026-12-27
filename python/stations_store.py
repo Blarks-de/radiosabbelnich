@@ -199,7 +199,7 @@ def bulk_add(entries: list, category: str = DEFAULT_CATEGORY, enabled: bool = Tr
     """Fügt mehrere Sender in einem Rutsch hinzu — ein Read+Write statt
     einem pro Sender (für station_import.py, wo sonst bei einer großen
     Playlist hunderte einzelne Lock-Zyklen anfallen würden). Jeder Eintrag
-    in `entries`: {"name": str, "url": str}. Einträge ohne Name/URL werden
+    in `entries`: {"name": str, "url": str}, optional "language". Einträge ohne Name/URL werden
     stillschweigend übersprungen (Aufrufer hat i.d.R. schon vorgefiltert).
     Gibt die tatsächlich hinzugefügten Sender-dicts zurück.
 
@@ -226,7 +226,7 @@ def bulk_add(entries: list, category: str = DEFAULT_CATEGORY, enabled: bool = Tr
                 "url": url,
                 "category": category,
                 "enabled": bool(enabled),
-                "language": "",
+                "language": (e.get("language") or "").strip().lower(),
                 "weight": 0,
             }
             existing_ids.add(station["id"])

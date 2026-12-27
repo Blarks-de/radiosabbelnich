@@ -12040,3 +12040,30 @@ neue Version: fertig gemeldet, Container nicht neu gestartet.
 
 **Noch nicht:** ein echtes Update mit echtem Docker-Neubau (geht erst mit der
 nächsten Version), Einrichtung als root.
+
+## 2026-12-27: CSV-Import in der Senderliste (v1.39.0)
+
+**Auslöser:** Nutzerwunsch: eine gepflegte Senderliste als Datei einspielen, ohne
+dass vorhandene Einstellungen leiden.
+
+**Umsetzung:** `csv_import.py` mit Vorschau und Übernahme, Tabelle `station_csv`,
+dritter Reiter im Dialog "Sender hinzufügen", Anzeige unter ✎. Aufbau und Gründe
+in `ARCHITECTURE.md`.
+
+**Entscheidung des Nutzers:** Gleicher Name, andere Adresse und anderes Land
+wird nur gemeldet, vermutlich ist es ein anderer Sender.
+
+**Bewusst nicht:** kein Hörtest für neue Sender, keine Anzeige auf der Startseite.
+
+**Verifiziert** mit `sender-gesamt.csv` (370 Zeilen) gegen Kopien der echten
+Daten: 11 neu, 358 vorhanden (davon 16 tot oder eingestellt, nur gemeldet), 1
+übersprungen, 0 fehlerhaft; 234 Herkünfte ergänzt oder geändert. Die 360
+vorhandenen Einträge in `stations.json` blieben gleich, ein zweiter Import
+änderte nichts mehr. Testinstanz in Chromium (420 px): Vorschau, Übernehmen,
+HTML und `javascript:` in Zellen bleiben Text, veraltete Vorschau wird
+abgelehnt, keine Skriptfehler. 267 Tests im Container grün.
+
+**Deploy:** 16:19 Uhr, vorher `title_log.db` gesichert (`data/titel/title_log.db.vor-v1.39.0`).
+Vorschau am echten Server: gleiche Zahlen wie in der Testinstanz.
+
+**Noch nicht:** der Import in die echte Senderliste, den startet der Nutzer.

@@ -121,6 +121,10 @@ def url_key(url: str):
     return (host, "/".join(path))
 
 
+def is_format_segment(segment: str) -> bool:
+    return bool(_FORMAT_SEGMENT.match(segment))
+
+
 def normalize_state(text: str) -> str:
     key = " ".join((text or "").casefold().replace("-", " ").split())
     return _STATE_BY_NAME.get(key, "")
@@ -370,6 +374,10 @@ class StationInfo:
             conn.execute("CREATE TABLE IF NOT EXISTS station_override ("
                          "station_id TEXT PRIMARY KEY, country TEXT NOT NULL, state TEXT NOT NULL,"
                          " logo_url TEXT NOT NULL, logo TEXT NOT NULL)")
+            # Alle Spalten eines CSV-Imports im Original (csv_import.py), als JSON.
+            conn.execute("CREATE TABLE IF NOT EXISTS station_csv ("
+                         "station_id TEXT PRIMARY KEY, imported_at REAL NOT NULL,"
+                         " data TEXT NOT NULL)")
             have = {r[1] for r in conn.execute("PRAGMA table_info(station_info)")}
             for column, kind in _ORIGIN_COLUMNS:
                 if column not in have:
@@ -450,6 +458,25 @@ class StationInfo:
             row = self._override.get(station_id, {})
         return {k: row.get(k, "") for k in ("country", "state", "logo_url")}
 
+    def origins(self, stations: list) -> dict:
+        """station_id -> {"country", "state", "manual"} für den CSV-Import."""
+        with self._lock:
+            info, override = self._info, self._override
+        result = {}
+        for station in stations:
+            row = info.get(station["id"]) or {}
+            if row and row["url"] != station["url"]:
+                row = {}
+            manual = override.get(station["id"], {})
+            country, state = _origin(manual, row)
+            result[station["id"]] = {"country": country, "state": state,
+                                     "manual": bool(manual.get("country") or manual.get("state"))}
+        return result
+
+    def csv_data(self, station_id: str) -> dict:
+        rows = self._query("SELECT data FROM station_csv WHERE station_id = ?", (station_id,))
+        return json.loads(rows[0]["data"]) if rows else {}
+
     def proposals(self, stations: list) -> list:
         """Offene Abweichungen zwischen gespeicherter und gefundener Herkunft."""
         with self._lock:
@@ -520,9 +547,47 @@ class StationInfo:
         self._load()
         self._wake.set()
 
+    def store_csv(self, items: list, now: float | None = None):
+        """items: [(Sender, CSV-Zeile, (Land, Bundesland) oder None)], alles in
+        einer Transaktion. Leere Zellen lassen früher Importiertes stehen."""
+        now = time.time() if now is None else now
+        with self._lock:
+            info = self._info
+        conn = self._connect()
+        try:
+            with conn:
+                for station, data, origin in items:
+                    sid, url = station["id"], station["url"]
+                    old = conn.execute("SELECT data FROM station_csv WHERE station_id = ?",
+                                       (sid,)).fetchone()
+                    merged = {**(json.loads(old["data"]) if old else {}),
+                              **{k: v for k, v in data.items() if v}}
+                    conn.execute("INSERT OR REPLACE INTO station_csv VALUES (?, ?, ?)",
+                                 (sid, now, json.dumps(merged, ensure_ascii=False)))
+                    if not origin or not origin[0]:
+                        continue
+                    row = info.get(sid)
+                    if row and row["url"] == url:
+                        # Der ersetzte Fund gilt als abgelehnt, sonst schlüge ihn
+                        # der nächste Abruf gleich wieder vor.
+                        replaced = _deviation(origin, (row["country"], row["state"]))
+                        conn.execute("UPDATE station_info SET country = ?, state = ?, proposal = '',"
+                                     " rejected = ? WHERE station_id = ?",
+                                     (*origin, replaced or row["rejected"], sid))
+                    else:
+                        # fetched_at 0: Codec und Logo holt der nächste Abruf, die
+                        # Herkunft bleibt dabei stehen (_fetch füllt nur Lücken).
+                        conn.execute("INSERT OR REPLACE INTO station_info (station_id, url,"
+                                     " fetched_at, country, state, codec, bitrate, logo)"
+                                     " VALUES (?, ?, 0, ?, ?, '', 0, '')", (sid, url, *origin))
+        finally:
+            conn.close()
+        self._load()
+        self._wake.set()
+
     def forget(self, station_id: str):
         """Beim Löschen eines Senders: ein neuer mit gleicher ID erbt nichts."""
-        for table in ("station_info", "station_override"):
+        for table in ("station_info", "station_override", "station_csv"):
             self._query(f"DELETE FROM {table} WHERE station_id = ?", (station_id,))
         self._load()
 

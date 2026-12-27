@@ -615,7 +615,7 @@ flowchart LR
   RB[radio-browser.info] --> T
   S[Stream-Kopfzeilen] --> T
   L[Logo-Adresse] -->|ffmpeg, max. 64 px| T
-  T[Thread station-info<br/>nur bei Schalter an] --> DB[(title_log.db<br/>station_info + station_override<br/>+ titel/logos/)]
+  T[Thread station-info<br/>nur bei Schalter an] --> DB[(title_log.db<br/>station_info + station_override + station_csv<br/>+ titel/logos/)]
   DB --> M[Stand im Speicher]
   ST[stats.chatter] --> M
   M -->|snapshot, ohne Netz| API[/api/status: stations.info]
@@ -1208,6 +1208,39 @@ vorher zufällig im richtigen Modus gestartet zu haben. Geloggt wird mit
 schütten sonst einen Fragment-Vorrat aus, bestehen jeden kurzen Check und
 verstummen danach für immer. Importierte Sender landen **deaktiviert** in
 "Unsortiert".
+
+### CSV-Import (csv_import.py)
+
+```mermaid
+flowchart LR
+  F[CSV-Datei im Browser] -->|preview| B[_build: Abgleich]
+  B --> V[Vorschau + Prüfsumme]
+  V -->|apply: dieselbe Datei + Prüfsumme| B2[_build erneut]
+  B2 -->|Summe gleich| W[stations.json: nur neue<br/>title_log.db: Herkunft + station_csv]
+  B2 -->|Summe anders| X[409, neue Vorschau nötig]
+```
+
+**Kein Zwischenstand auf dem Server**: Der Browser schickt die Datei zweimal.
+Die Prüfsumme über das ganze Ergebnis stellt sicher, dass genau das
+geschrieben wird, was die Vorschau gezeigt hat.
+
+**Abgleich strenger als bei radio-browser**: `station_info.url_key()` ignoriert
+Port und Query. Das reicht für "gehört dieser Fund zum Sender", würde hier aber
+verschiedene Sender eines Anbieters zusammenwerfen; `address_key()` vergleicht
+beides mit (außer hinter `mp3-192`). Adresstreffer aller Zeilen werden vor den
+Namen vergeben, damit die Reihenfolge der Zeilen nichts ändert.
+
+**Getrennte Ablage**: `stations.json` wird für vorhandene Sender nicht
+angefasst. Alle Spalten liegen als JSON in `station_csv`. Die Herkunft geht nach
+`station_info`, nicht nach `station_override`, sonst wäre sie von Handwerten
+nicht mehr zu unterscheiden. Ein dabei ersetzter Fund gilt als abgelehnter
+Vorschlag, der nächste Abruf schlägt ihn also nicht wieder vor. Neue Sender
+bekommen dort eine Zeile mit `fetched_at` 0, Codec und Logo folgen beim nächsten
+Abruf.
+
+**Upload ohne Anmeldung**: Verlangt wird `Content-Type: text/csv`. Das darf eine
+fremde Webseite nicht ohne CORS-Vorabfrage senden, und die beantwortet hier
+niemand.
 
 ## Nachrichten-Pause (news_break.py)
 
@@ -2489,6 +2522,9 @@ sicherer: dessen Endpunkte bleiben offen.
   gezeigt (etwas weich). Der Logo-Abruf ist nicht gegen DNS-Rebinding
   geschützt, und nicht mehr benutzte Dateien in `titel/logos/` werden nicht
   gelöscht. Die Android-App zeigt die Angaben nicht.
+- CSV-Import: Per Klick angenommene Herkunftsvorschläge sind nicht als Handwert
+  markiert, ein Import ersetzt sie (in der Vorschau sichtbar). Neue Sender werden
+  nicht auf Audio geprüft.
 - Die Knopfleiste der Startseite ist bei 360 px Breite zu breit (rund 434 px).
 - Die Fingerprint-DB wächst ohne Pruning. Gleiches gilt für die
   `song_fingerprints.db` (Song-Erkennung) — zusätzlich läuft deren Matching

@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.38.0%20%C2%B7%202026-12-27%2014:10%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.39.0%20%C2%B7%202026-12-27%2016:19%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.39.0 (27.12.2026):** Senderlisten lassen sich als CSV-Datei importieren ("＋ Sender hinzufügen" → "CSV-Datei"), mit Vorschau vor dem Übernehmen. Vorhandene Sender bekommen dabei Land, Bundesland und Zusatzangaben.
 
 **v1.38.0 (27.12.2026):** Updates per Knopfdruck auf der Webseite. Dafür einmal `./radiosabbelnich.sh update` und danach `./radiosabbelnich.sh install-updater` ausführen, ab dann reicht der Knopf. Außerdem sitzt "⚡ ZAPPEN!" groß direkt unter "Läuft gerade".
 
@@ -1290,7 +1292,23 @@ Millisekunden statt erst beim nächsten Poll-Tick.
   gesammelt darunter, "Unsortiert" ist eingeklappt und zeigt die Anzahl.
   Jede Kategorie hat einen "Alle deaktivieren"-Knopf. Änderungen wirken
   sofort, ohne Neustart. "＋ Sender hinzufügen" öffnet ein Fenster mit
-  "Einzeln" und "M3U-Import".
+  "Einzeln", "M3U-Import" und "CSV-Datei".
+- **📄 CSV-Import** ("＋ Sender hinzufügen" → "CSV-Datei") — vergleicht eine
+  hochgeladene Datei mit der Senderliste und zeigt zuerst eine Vorschau (neu,
+  schon vorhanden, übersprungen, fehlerhaft). Erst "Übernehmen" speichert.
+  - Format: UTF-8, Komma, höchstens 2 MB und 5.000 Zeilen. Erste Zeile mit den
+    Spaltennamen: `name,url,homepage,country,state,city,language,jahrzehnt,genre,programm,wortanteil,werbung,quelle,sicherheit,geprueft_am,status,bemerkung`.
+    Pflicht sind nur `name` und `url` (http/https).
+  - Vorhandene Sender werden an Adresse oder Name erkannt. Name, URL, Kategorie,
+    Gewicht, Sprache und Haken bleiben, wie sie sind; gelöscht wird nie.
+  - Neue Sender landen **deaktiviert** in "Unsortiert", ohne Hörtest. Die Sprache
+    wird nur bei genau einem Code übernommen (`de`, nicht `de,en`).
+  - `status` `verdacht_tot` oder `eingestellt`: neue werden übersprungen,
+    vorhandene nur gemeldet.
+  - `country`/`state` ersetzen automatisch gefundene Werte, von Hand gesetzte
+    nicht. Gleicher Name mit anderer Adresse und anderem Land wird nur gemeldet.
+  - Alle Spalten bleiben gespeichert und stehen unter ✎ als "Angaben aus dem
+    CSV-Import".
 - **📻 Sender-Import** ("＋ Sender hinzufügen" → "M3U-Import") — lädt eine M3U-Playlist
   (Default: die Kodinerds-Kodi-Radioliste) und hört bei jedem Sender ein
   paar Sekunden mit (parallel, mit Fortschrittsanzeige). Übernommen wird
@@ -1466,6 +1484,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/stations_store.py` | Laden/Speichern/CRUD der Senderliste (`stations.json`) |
 | `python/settings_store.py` | Laufzeit-Einstellungen (Puffer-Parameter, Import-URL, `settings.json`) |
 | `python/station_import.py` | M3U-Import: laden, parsen, parallel auf dauerhaften Audiofluss prüfen |
+| `python/csv_import.py` | CSV-Import: Datei prüfen, mit der Senderliste abgleichen, Vorschau, übernehmen |
 | `python/webui.py` | Eingebettetes Web-Interface (Player-Seite + Config-Seite) |
 | `python/remote_api.py` | Fernsteuer-API `/api/v1/`: Token, erlaubte Netze, Befehle nacheinander |
 | `python/read_api.py` | Lese-API `/api/read/v1/`: Status, Ereignisse, Statistik, Schema |
@@ -1957,7 +1976,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.38.0%20%C2%B7%202026-12-27%2014:10%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.39.0%20%C2%B7%202026-12-27%2016:19%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1970,6 +1989,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.39.0 (2026-12-27):** Station lists can be imported from a CSV file ("＋ Add station" → "CSV file"), with a preview before anything is saved. Existing stations get country, German state and extra details.
 
 **v1.38.0 (2026-12-27):** Updates at the press of a button on the web page. Run `./radiosabbelnich.sh update` and then `./radiosabbelnich.sh install-updater` once; after that the button is all you need. "⚡ ZAP!" now sits large right below "Now playing".
 
@@ -3097,7 +3118,22 @@ waiting for the next poll tick.
   manually set country also otherwise). Empty categories are listed in one
   line below, "Unsorted" is collapsed and shows its count. Each category
   has a "disable all" button. Changes take effect immediately, no restart
-  needed. "＋ Add station" opens a dialog with "Single" and "M3U import".
+  needed. "＋ Add station" opens a dialog with "Single", "M3U import" and "CSV file".
+- **📄 CSV import** ("＋ Add station" → "CSV file") — compares an uploaded file
+  with the station list and shows a preview first (new, already in the list,
+  skipped, faulty). Nothing is saved until you press "Import".
+  - Format: UTF-8, comma, at most 2 MB and 5,000 rows. First row with the column
+    names: `name,url,homepage,country,state,city,language,jahrzehnt,genre,programm,wortanteil,werbung,quelle,sicherheit,geprueft_am,status,bemerkung`.
+    Only `name` and `url` (http/https) are required.
+  - Existing stations are recognised by address or name. Name, URL, category,
+    weight, language and checkbox stay as they are; nothing is ever deleted.
+  - New stations land **disabled** in "Unsortiert", without a listening test. The
+    language is only taken if it is exactly one code (`de`, not `de,en`).
+  - `status` `verdacht_tot` (probably dead) or `eingestellt` (discontinued): new
+    ones are skipped, existing ones only reported.
+  - `country`/`state` replace automatically found values, not manually set ones.
+    The same name with a different address and country is only reported.
+  - All columns are kept and shown under ✎ as "Details from the CSV import".
 - **📻 Station import** ("＋ Add station" → "M3U import") — downloads an M3U
   playlist (default: the Kodinerds Kodi radio list) and listens to
   each station for a few seconds (in parallel, with a progress
@@ -3270,6 +3306,7 @@ beyond the debug signing (see above).
 | `python/stations_store.py` | Load/save/CRUD for the station list (`stations.json`) |
 | `python/settings_store.py` | Runtime settings (buffer parameters, import URL, `settings.json`) |
 | `python/station_import.py` | M3U import: download, parse, check for continuous audio in parallel |
+| `python/csv_import.py` | CSV import: validate the file, match it against the station list, preview, apply |
 | `python/webui.py` | Embedded web interface (player page + config page) |
 | `python/remote_api.py` | Remote control API `/api/v1/`: token, allowed networks, commands one at a time |
 | `python/read_api.py` | Read-only API `/api/read/v1/`: status, events, statistics, schema |

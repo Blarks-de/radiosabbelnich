@@ -87,6 +87,7 @@ COPY python/read_api.py .
 COPY python/listener_watch.py .
 COPY python/settings_store.py .
 COPY python/station_import.py .
+COPY python/csv_import.py .
 COPY python/logging_setup.py .
 COPY python/news_break.py .
 COPY python/audio_tags.py .

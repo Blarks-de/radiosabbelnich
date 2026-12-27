@@ -35,6 +35,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import csv_import
 import fingerprint
 import folder_browse
 import i18n
@@ -4160,6 +4161,12 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   dialog::backdrop { background: #0009; }
   dialog .card-head { justify-content: space-between; margin-bottom: .5rem; }
   dialog form { display: grid; gap: .6rem; }
+  #csv-preview { margin-top: .8rem; }
+  #csv-groups ul { max-height: 16rem; overflow-y: auto; margin: .3rem 0 .6rem;
+                   padding-inline-start: 1.2rem; font-size: .85rem; overflow-wrap: anywhere; }
+  .csv-info dl { display: grid; grid-template-columns: max-content minmax(0, 1fr);
+                 gap: .2rem .8rem; margin: .4rem 0; font-size: .85rem; }
+  .csv-info dd { margin: 0; overflow-wrap: anywhere; }
   /* Spracherkennung */
   #stt-status-line { font-size: .85rem; font-weight: 600; }
   .table-scroll { overflow-x: auto; }
@@ -5020,6 +5027,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <div class="subtabs" role="tablist">
     <button type="button" role="tab" data-addtab="single" data-i18n="cfg_add_tab_single">Einzeln</button>
     <button type="button" role="tab" data-addtab="import" data-i18n="cfg_add_tab_import">M3U-Import</button>
+    <button type="button" role="tab" data-addtab="csv" data-i18n="cfg_add_tab_csv">CSV-Datei</button>
   </div>
   <div id="addtab-single">
   <form id="add-form">
@@ -5048,6 +5056,19 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <button type="submit" id="btn-import" data-i18n="cfg_import_btn">Sender importieren</button>
 </form>
   <div id="import-progress"></div>
+  </div>
+  <div id="addtab-csv" hidden>
+  <p class="desc" data-i18n="cfg_csv_desc">Vergleicht eine CSV-Datei mit der Senderliste. Neue Sender landen deaktiviert unter „Unsortiert“, vorhandene bekommen Herkunft und Zusatzangaben. Gelöscht wird nichts.</p>
+  <form id="csv-form">
+  <label><span data-i18n="cfg_csv_file_label">CSV-Datei (UTF-8, höchstens 2 MB)</span>
+    <input type="file" id="csv-file" accept=".csv,text/csv" required>
+  </label>
+  <button type="submit" id="btn-csv-preview" data-i18n="cfg_csv_preview_btn">Vorschau</button>
+</form>
+  <div id="csv-preview" hidden>
+    <div id="csv-groups"></div>
+    <button type="button" id="btn-csv-apply" data-i18n="cfg_csv_apply_btn">Übernehmen</button>
+  </div>
   </div>
 </dialog>
 
@@ -5455,6 +5476,50 @@ function labelled(key, control) {
   return label;
 }
 
+const STATE_CODES = ['bw', 'by', 'be', 'bb', 'hb', 'hh', 'he', 'mv', 'ni', 'nw', 'rp', 'sl', 'sn', 'st', 'sh', 'th'];
+
+// Spalten des CSV-Imports, die am Sender nur zur Ansicht stehen.
+const CSV_FIELDS = ['homepage', 'country', 'state', 'city', 'language', 'jahrzehnt', 'genre', 'programm',
+  'wortanteil', 'werbung', 'quelle', 'sicherheit', 'geprueft_am', 'status', 'bemerkung'];
+
+// Erst beim Bearbeiten geholt: für alle Sender zusammen wären es einige
+// hundert Kilobyte bei jedem Laden der Liste.
+async function appendCsvInfo(stationId, fields) {
+  const box = document.createElement('details');
+  box.className = 'csv-info';
+  box.hidden = true;
+  const summary = document.createElement('summary');
+  summary.textContent = t('cfg_csv_details');
+  const list = document.createElement('dl');
+  box.append(summary, list);
+  fields.appendChild(box);
+  let data;
+  try {
+    data = (await api('/api/config/stations/' + encodeURIComponent(stationId) + '/csv')).csv;
+  } catch (e) {
+    return;  // reine Zusatzanzeige
+  }
+  for (const key of CSV_FIELDS) {
+    if (!data[key]) continue;
+    const dt = document.createElement('dt');
+    dt.textContent = t(`cfg_csv_f_${key}`);
+    const dd = document.createElement('dd');
+    if ((key === 'homepage' || key === 'quelle') && /^https?:[/][/]/i.test(data[key])) {
+      const link = document.createElement('a');
+      link.href = data[key];
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = data[key];
+      dd.appendChild(link);
+    } else {
+      const code = data[key].toLowerCase();
+      dd.textContent = key === 'state' && STATE_CODES.includes(code) ? t(`si_state_${code}`) : data[key];
+    }
+    list.append(dt, dd);
+    box.hidden = false;
+  }
+}
+
 function renderEditFields(s, parent) {
   const fields = document.createElement('div');
   fields.className = 'edit-fields';
@@ -5512,7 +5577,7 @@ function renderEditFields(s, parent) {
   countryInput.placeholder = t('cfg_si_country_placeholder');
   const stateSelect = document.createElement('select');
   stateSelect.innerHTML = ['<option value="">' + esc(t('cfg_si_state_auto')) + '</option>']
-    .concat(['bw', 'by', 'be', 'bb', 'hb', 'hh', 'he', 'mv', 'ni', 'nw', 'rp', 'sl', 'sn', 'st', 'sh', 'th']
+    .concat(STATE_CODES
       .map(c => `<option value="${c}"${c === manual.state ? ' selected' : ''}>${esc(t(`si_state_${c}`))}</option>`))
     .join('');
   const logoInput = document.createElement('input');
@@ -5536,6 +5601,7 @@ function renderEditFields(s, parent) {
   };
   fields.append(labelled('cfg_si_country_label', countryInput),
                 labelled('cfg_si_state_label', stateSelect), logoInput, refreshBtn);
+  appendCsvInfo(s.id, fields);
   parent.appendChild(fields);
 
   const saveBtn = document.createElement('button');
@@ -6633,6 +6699,104 @@ document.getElementById('import-form').addEventListener('submit', async (ev) => 
   }
 });
 
+// CSV-Import: dieselbe Datei geht zweimal zum Server, erst für die Vorschau,
+// dann mit deren Prüfsumme zum Übernehmen.
+const CSV_MAX_BYTES = 2 * 1024 * 1024;
+let csvFile = null;
+let csvDigest = '';
+
+function resetCsvPreview() {
+  csvFile = null;
+  document.getElementById('csv-preview').hidden = true;
+  document.getElementById('csv-groups').replaceChildren();
+}
+
+function csvOrigin(origin) {
+  const [country, state] = origin;
+  return (country || '–') + (state ? ' / ' + t(`si_state_${state}`) : '');
+}
+
+function csvLine(entry) {
+  const parts = [];
+  if (entry.reason) parts.push(t(`cfg_csv_r_${entry.reason}`, {status: entry.status || ''}));
+  for (const note of entry.notes || []) parts.push(t(`cfg_csv_r_${note}`, {status: entry.status || ''}));
+  if (entry.origin && entry.old_origin) {
+    parts.push(csvOrigin(entry.old_origin) + ' → ' + csvOrigin(entry.origin));
+  } else if (entry.origin && entry.origin[0]) {
+    parts.push(csvOrigin(entry.origin));
+  }
+  const li = document.createElement('li');
+  li.textContent = t('cfg_csv_line', {line: entry.line}) + ': ' + (entry.name || '–')
+    + (parts.length ? ' (' + parts.join('; ') + ')' : '');
+  return li;
+}
+
+function csvUpload(path) {
+  return api('/api/config/csv-import/' + path, {
+    method: 'POST', headers: {'Content-Type': 'text/csv'}, body: csvFile,
+  });
+}
+
+document.getElementById('csv-file').addEventListener('change', resetCsvPreview);
+
+document.getElementById('csv-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  resetCsvPreview();
+  const file = document.getElementById('csv-file').files[0];
+  const btn = document.getElementById('btn-csv-preview');
+  if (!file) return;
+  if (file.size > CSV_MAX_BYTES) {
+    showMsg(t('cfg_csv_too_big'), true);
+    return;
+  }
+  btn.disabled = true;
+  try {
+    csvFile = file;
+    const data = await csvUpload('preview');
+    if (csvFile !== file) return;  // inzwischen eine andere Datei gewählt
+    csvDigest = data.digest;
+    const titles = {
+      new: t('cfg_csv_new', {n: data.new.length}),
+      existing: t('cfg_csv_existing', {n: data.existing.length}),
+      skipped: t('cfg_csv_skipped', {n: data.skipped.length}),
+      invalid: t('cfg_csv_invalid', {n: data.invalid.length}),
+    };
+    for (const [group, title] of Object.entries(titles)) {
+      const box = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = title;
+      const list = document.createElement('ul');
+      list.append(...data[group].map(csvLine));
+      box.append(summary, list);
+      box.open = group !== 'existing' && data[group].length > 0;
+      document.getElementById('csv-groups').appendChild(box);
+    }
+    document.getElementById('btn-csv-apply').disabled = !data.writes;
+    document.getElementById('csv-preview').hidden = false;
+  } catch (e) {
+    resetCsvPreview();
+    showMsg(t('common_error', {msg: e.message}), true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('btn-csv-apply').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-csv-apply');
+  btn.disabled = true;
+  try {
+    const r = await csvUpload('apply?digest=' + encodeURIComponent(csvDigest));
+    showMsg(t('cfg_csv_result', {added: r.added, updated: r.updated}), false);
+    document.getElementById('csv-form').reset();
+    loadStations();
+    loadOriginProposals();
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+  // Auch nach einem Fehler: die Vorschau gilt dann nicht mehr.
+  resetCsvPreview();
+});
+
 document.getElementById('btn-clear-fingerprints').addEventListener('click', async () => {
   if (!confirm(t('cfg_fingerprint_clear_confirm'))) {
     return;
@@ -7456,6 +7620,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     "stations": stations,
                     "categories": stations_store.CATEGORIES,
                 })
+            elif self.path.startswith("/api/config/stations/") and self.path.endswith("/csv"):
+                station_id = urllib.parse.unquote(self.path[len("/api/config/stations/"):-len("/csv")])
+                infos = state.station_info
+                self._send_json({"csv": infos.csv_data(station_id) if infos else {}})
             elif self.path == "/api/config/settings":
                 data = settings_store.load()
                 # Rein informativ, kein Settings-Feld -- siehe make_handler()-
@@ -7577,6 +7745,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._handle_calibration_stop()
             elif self.path == "/api/config/import/start":
                 self._handle_import_start()
+            elif self.path.startswith("/api/config/csv-import/"):
+                self._handle_csv_import()
             elif self.path == "/api/config/night-scan/start":
                 self._handle_night_scan_start()
             elif self.path == "/api/config/night-scan/stop":
@@ -8040,6 +8210,48 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             log.info("✏️ Song #%d manuell benannt: '%s' – '%s' (Jahr: %s).",
                      song_id, artist, title, year if year is not None else "unbekannt")
             self._send_json({"ok": True})
+
+        def _handle_csv_import(self):
+            url = urllib.parse.urlsplit(self.path)
+            action = url.path[len("/api/config/csv-import/"):]
+            if action not in ("preview", "apply"):
+                self.send_error(404)
+                return
+            # text/csv darf eine fremde Webseite nicht ohne Vorabfrage schicken
+            # (die hier niemand beantwortet): Schutz ohne Anmeldung.
+            if self.headers.get_content_type() != "text/csv":
+                self._send_json({"ok": False, "error": "Nur text/csv."}, status=415)
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            if length <= 0:
+                self._send_json({"ok": False, "error": "Die Datei ist leer."}, status=400)
+                return
+            if length > csv_import.MAX_BYTES:
+                self._send_json({"ok": False, "error": "Die Datei ist zu groß."}, status=413)
+                return
+            data = self.rfile.read(length)
+            try:
+                if state.station_info is None:
+                    raise ValueError("Sender-Infos sind nicht verfügbar.")
+                if action == "preview":
+                    result = csv_import.preview(data, state.station_info)
+                else:
+                    digest = urllib.parse.parse_qs(url.query).get("digest", [""])[0]
+                    result = csv_import.apply(data, digest, state.station_info)
+                    if result["added"]:
+                        state.request_reload()
+            except csv_import.PreviewOutdated as e:
+                self._send_json({"ok": False, "error": str(e)}, status=409)
+            except ValueError as e:
+                self._send_json({"ok": False, "error": str(e)}, status=400)
+            except Exception as e:
+                log.exception("⚠ CSV-Import fehlgeschlagen.")
+                self._send_json({"ok": False, "error": str(e)}, status=500)
+            else:
+                self._send_json({"ok": True, **result})
 
         def _handle_import_start(self):
             # "Sender importieren"-Knopf: laden+prüfen kann bei einer
