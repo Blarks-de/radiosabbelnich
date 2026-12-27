@@ -2156,9 +2156,37 @@ Die Docker-Installation läuft ausschließlich per `git clone`/`git pull` —
 es gibt kein Image-Registry-Deployment. `update_check.UpdateChecker` ist
 ein reiner Lese-Hintergrund-Thread, der alle 24h prüft, ob die `VERSION`-
 Datei im `main`-Branch (per `raw.githubusercontent.com`, unversioniert)
-weiter ist als die im Container gebackene lokale Version — kein Aufruf
-löst je ein `git pull`/`docker pull` selbst aus, das bleibt vollständig
-manuell (siehe README, "Automatische Update-Prüfung").
+weiter ist als die im Container gebackene lokale Version. Installiert wird nur
+auf Knopfdruck oder per Konsole.
+
+**Update auf Knopfdruck** (`scripts/update_helper.sh`): Der Container kann sich
+nicht selbst ersetzen. **Kein `docker.sock` im Container**: das wäre praktisch
+Root auf dem Host, erreichbar über eine Webseite ohne Anmeldung. Stattdessen:
+
+```mermaid
+flowchart LR
+    B["Knopf"] -->|"POST /api/update/start"| R["data/update/request"]
+    R -->|"systemd-Path-Unit"| H["update_helper.sh run (Host)"]
+    H --> G["fetch, merge --ff-only"] --> D["docker compose build"] --> U["up -d"]
+    U -->|"3x gesund"| OK["ok"]
+    U -->|"nicht gesund"| Z["altes Image + alter Commit"]
+    H -->|"status.json"| W["Seite fragt alle 2 s"]
+```
+
+- Der Inhalt von `request` wird nie gelesen: aus dem Container kommt nur
+  "bitte aktualisieren". `status.json` wird ersetzt statt beschrieben, sonst
+  könnte ein Symlink aus dem Container Dateien des Hosts überschreiben.
+- `merge` statt `pull --autostash`: der Stash nimmt `settings.json` dem noch
+  laufenden Dienst kurz weg, der Einzeldatei-Mount hinge danach an der alten
+  Datei.
+- Das laufende Image wird vor dem Neubau als `radiosabbelnich-rollback:previous`
+  festgehalten; das jeweils vorletzte wird gelöscht.
+- Eine Anforderung, die 30 s niemand abholt, verfällt. Sonst startete das Update
+  irgendwann unerwartet, sobald der Helfer wieder da ist.
+- Beide POST-Endpunkte verlangen `application/json`, damit keine fremde Webseite
+  im Browser eines Hörers ein Update auslöst.
+- Als Nutzer-Unit braucht der Helfer "linger", als root läuft er per `User=` als
+  Besitzer des Ordners.
 
 **Zwei Stände, die auseinanderlaufen können**: der Git-Checkout und das
 laufende Image. Die Web-Oberfläche zeigt die ins Image gebackene `VERSION`
@@ -2208,7 +2236,7 @@ flowchart LR
 
 **Kein Live-Check im Request-Handler**: `GET /api/update_check` liest
 ausschließlich den zuletzt persistierten `update_check`-Block aus
-`settings.json`, macht selbst NIE einen Netzwerk-Request — ein
+`settings.json` und den Stand des Helfers, macht selbst NIE einen Netzwerk-Request — ein
 Seitenaufruf des Web-Interfaces darf nie auf GitHub warten (Latenz,
 Ausfälle), das ist strikt Aufgabe des Hintergrund-Threads. Aus demselben
 Grund läuft der Thread nur innerhalb von `start_server()` (also nur bei

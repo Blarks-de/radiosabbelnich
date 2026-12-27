@@ -211,6 +211,12 @@ doppelt ankommt oder fehlt. Zeiten sind ISO 8601 in UTC.
 
 ### Änderungen
 
+- v1.38.0: Update auf Knopfdruck: nach einmaligem `./radiosabbelnich.sh install-updater` installiert ein Knopf auf der Webseite neue Versionen, zeigt den Fortschritt und kehrt bei einem Fehlstart zur alten Version zurück. Neu ist auch "Jetzt nach Updates suchen" auf der Config-Seite.
+
+- "⚡ ZAPPEN!" sitzt groß und in voller Breite direkt unter "Läuft gerade".
+
+- Die 💿-Zeile zeigt nur noch Album und Jahr, wenn Interpret und Titel schon darüber stehen.
+
 - v1.37.0: Die Startseite zeigt 15 Minuten lang, welche Tags in welche Pausen-MP3 geschrieben wurden.
 
 - v1.36.0: Neue Option der Nachrichten-Pause: fehlende Tags (Interpret, Titel, Album, Jahr) nach dem Abspielen in die MP3 schreiben. Vorgabe aus, vorhandene Angaben und Dateinamen bleiben. Braucht `NEWS_MP3_MODE=rw` in `.env`.

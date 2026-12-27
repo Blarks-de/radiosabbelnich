@@ -16,6 +16,8 @@ data/vosk-model-*/
 data/vosk-models/
 data/whisper_cache/
 data/titel/
+data/update/*
+!data/update/.gitkeep
 graphify-out/
 pics/originale/
 pics/_original/

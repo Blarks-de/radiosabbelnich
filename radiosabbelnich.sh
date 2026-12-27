@@ -29,6 +29,8 @@
 #   status  - Container-Zustand, Erreichbarkeit (inkl. Internet),
 #             MP3-Ordner, RAM/HD, Live-Stand übers Web-Interface (Default
 #             ohne Argument -- häufigster Aufruf: "läuft der Stack gerade?").
+#   install-updater / uninstall-updater
+#           - Update-Knopf auf der Webseite, siehe scripts/update_helper.sh.
 set -e
 
 cd "$(dirname "$0")"
@@ -61,13 +63,15 @@ draw_bar() {
 }
 
 usage() {
-    echo "Verwendung: $0 [check|start|stop|restart|update|status]"
+    echo "Verwendung: $0 [check|start|stop|restart|update|status|install-updater|uninstall-updater]"
     echo "  check   - Preflight-Diagnose (Docker/.env/MP3-Ordner/Ports), startet nichts"
     echo "  start   - System-Check + docker compose up -d --build"
     echo "  stop    - Stack anhalten (docker compose stop)"
     echo "  restart - stop, dann start"
     echo "  update  - neuen Stand per git pull holen, danach Rebuild + Neustart"
     echo "  status  - aktueller Zustand (Default ohne Argument)"
+    echo "  install-updater   - Update-Knopf auf der Webseite einrichten (einmalig, systemd)"
+    echo "  uninstall-updater - Update-Knopf wieder entfernen"
 }
 
 # Versionsinfo aus VERSION am Repo-Root -- bei JEDEM Aufruf (egal welches
@@ -726,6 +730,8 @@ case "${1:-status}" in
     restart) cmd_restart ;;
     update)  cmd_update ;;
     status)  cmd_status ;;
+    install-updater)   exec scripts/update_helper.sh install ;;
+    uninstall-updater) exec scripts/update_helper.sh uninstall ;;
     -h|--help) usage ;;
     *)
         echo "Unbekannter Befehl: '$1'"

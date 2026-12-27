@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.37.0%20%C2%B7%202026-12-27%2013:51%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.38.0%20%C2%B7%202026-12-27%2014:10%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.38.0 (27.12.2026):** Updates per Knopfdruck auf der Webseite. Dafür einmal `./radiosabbelnich.sh update` und danach `./radiosabbelnich.sh install-updater` ausführen, ab dann reicht der Knopf. Außerdem sitzt "⚡ ZAPPEN!" groß direkt unter "Läuft gerade".
 
 **v1.37.0 (27.12.2026):** In Pausen-MP3s nachgetragene Tags stehen 15 Minuten lang auf der Startseite.
 
@@ -1486,6 +1488,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `language/*.lng` | Externe Sprachpakete (z.B. `Deutsch.lng`, `Français.lng`), Key=Value-Format |
 | `python/resource_monitor.py` | Ressourcen-Verbrauch (RAM/CPU/DB-Größe) fürs "💾 Ressourcen-Verbrauch" auf der Config-Seite |
 | `python/update_check.py` | Automatische Update-Prüfung: Hintergrund-Thread, prüft alle 24h `VERSION` gegen GitHub main (siehe "Automatische Update-Prüfung") |
+| `scripts/update_helper.sh`, `data/update/` | Update auf Knopfdruck: Helfer auf dem Host und sein Austauschordner |
 | `web/qrcode.js` | Vendorte QR-Code-Bibliothek (MIT, kazuhikoarase/qrcode-generator) fürs "📱 QR-Code"-Popup |
 | `web/manifest.json` | PWA-Manifest (Name, Icons, `display: standalone`) fürs "Zum Startbildschirm hinzufügen" |
 | `web/sw.js` | Service Worker: cached die statische Oberflächen-Hülle fürs Offline-Öffnen, kein Audio/API-Caching |
@@ -1689,8 +1692,8 @@ siehe "Web-Interface" unten — keine zweite Versionsdatei). Bei
 Verfügbarkeit erscheint ein kleiner Hinweis-Banner auf der Player- UND der
 Config-Seite mit einem Link auf den GitHub-CHANGELOG.
 
-**Kein Auto-Update, keine automatische Installation** — der Banner
-verweist nur auf den manuellen Schritt: `./radiosabbelnich.sh update`
+**Installiert wird nie von selbst**, sondern per Knopf (nächster Abschnitt)
+oder auf der Konsole mit `./radiosabbelnich.sh update`
 (oder von Hand `git pull` im Repo-Verzeichnis, danach
 `docker compose up -d --build radiosabbelnich`).
 
@@ -1745,6 +1748,33 @@ Version die zuletzt als "verfügbar" gemeldete bereits erreicht hat — z.B.
 nach einem `git pull` + Rebuild kurz nachdem der letzte Check ein Update
 gefunden hatte. Ohne das könnte der Banner ein längst installiertes Update
 bis zu 24h lang fälschlich weiter als "verfügbar" anzeigen.
+
+### Update auf Knopfdruck
+
+Einmal auf dem Server einrichten (braucht systemd, sonst kein sudo, sofern der
+Benutzer in der Gruppe `docker` ist und ihm der Ordner gehört):
+
+```bash
+./radiosabbelnich.sh install-updater     # rückgängig: uninstall-updater
+```
+
+Danach zeigt der Update-Hinweis den Knopf "Jetzt aktualisieren". Sofort nach
+neuen Versionen sucht der Knopf unter Config → System.
+
+- Das Radio läuft weiter, während die neue Version gebaut wird, und ist nur
+  beim Neustart kurz weg.
+- Startet die neue Version nicht innerhalb von zwei Minuten richtig, läuft
+  automatisch wieder die alte.
+- Stehen auf dem Server geänderte Dateien im Weg oder ist kein Netz da,
+  passiert nichts, die Seite nennt den Grund. Details:
+  `journalctl --user -u radiosabbelnich-update` (als root eingerichtet ohne
+  `--user`).
+- **Jeder, der die Webseite erreicht, kann den Knopf drücken** — eine Anmeldung
+  gibt es bewusst nicht. Auslösen lässt sich nur genau dieses Update aus dem
+  eingerichteten Git-Remote, nichts anderes. Nach einem Fehlschlag ist der Knopf
+  5 Minuten gesperrt.
+- Anderer Remote als `origin`:
+  `RSN_UPDATE_REMOTE=github ./radiosabbelnich.sh install-updater`.
 
 ## Bekannte Einschränkungen
 
@@ -1927,7 +1957,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.37.0%20%C2%B7%202026-12-27%2013:51%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.38.0%20%C2%B7%202026-12-27%2014:10%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1940,6 +1970,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.38.0 (2026-12-27):** Updates at the press of a button on the web page. Run `./radiosabbelnich.sh update` and then `./radiosabbelnich.sh install-updater` once; after that the button is all you need. "⚡ ZAP!" now sits large right below "Now playing".
 
 **v1.37.0 (2026-12-27):** Tags added to news break MP3s are shown on the start page for 15 minutes.
 
@@ -3260,6 +3292,7 @@ beyond the debug signing (see above).
 | `language/*.lng` | External language packs (e.g. `Deutsch.lng`, `Français.lng`), Key=Value format |
 | `python/resource_monitor.py` | Resource usage (RAM/CPU/DB size) for the "💾 Resource usage" section on the config page |
 | `python/update_check.py` | Automatic update check: background thread, checks `VERSION` against GitHub main every 24h (see "Automatic update check") |
+| `scripts/update_helper.sh`, `data/update/` | Update at the press of a button: helper on the host and its exchange folder |
 | `web/qrcode.js` | Vendored QR code library (MIT, kazuhikoarase/qrcode-generator) for the "📱 QR code" popup |
 | `web/manifest.json` | PWA manifest (name, icons, `display: standalone`) for "Add to home screen" |
 | `web/sw.js` | Service worker: caches the static UI shell for offline opening, no audio/API caching |
@@ -3455,8 +3488,8 @@ interface" below — no second version file). If available, a small hint
 banner appears on both the player page AND the config page, with a link
 to the GitHub changelog.
 
-**No auto-update, no automatic installation** — the banner only points to
-the manual step: `./radiosabbelnich.sh update` (or manually `git pull` in
+**Nothing is installed by itself**, only via the button (next section) or
+on the console with `./radiosabbelnich.sh update` (or manually `git pull` in
 the repository directory, then
 `docker compose up -d --build radiosabbelnich`).
 
@@ -3508,6 +3541,33 @@ already caught up with the one last reported as "available" — e.g. after a
 `git pull` + rebuild shortly after the last check found an update. Without
 this, the banner could keep falsely showing an already-installed update as
 "available" for up to 24h.
+
+### Update at the press of a button
+
+Set up once on the server (needs systemd; no sudo if the user is in the
+`docker` group and owns the folder):
+
+```bash
+./radiosabbelnich.sh install-updater     # undo: uninstall-updater
+```
+
+The update hint then shows an "Update now" button. The button under
+Config → System checks for new versions immediately.
+
+- The radio keeps playing while the new version is built and only drops out
+  briefly at the restart.
+- If the new version does not start properly within two minutes, the old one
+  is restored automatically.
+- If files changed on the server get in the way or there is no network, nothing
+  happens and the page names the reason. Details:
+  `journalctl --user -u radiosabbelnich-update` (without `--user` if set up as
+  root).
+- **Anyone who can reach the web page can press the button** — there is
+  deliberately no login. It can only trigger this one update from the
+  configured git remote, nothing else. After a failure the button is locked for
+  5 minutes.
+- A remote other than `origin`:
+  `RSN_UPDATE_REMOTE=github ./radiosabbelnich.sh install-updater`.
 
 ## Known limitations
 

@@ -204,6 +204,9 @@ services:
       # Titel-Logbuch (logbook.py): bewusst das VERZEICHNIS, damit auch das
       # SQLite-Journal auf dem Host liegt und einen Neubau übersteht.
       - ./data/titel:/app/titel
+      # Update auf Knopfdruck: hier legt die Webseite ihre Anforderung ab, der
+      # Helfer auf dem Host (scripts/update_helper.sh) antwortet mit dem Stand.
+      - ./data/update:/app/update
       - icecast-logs:/app/icecast_logs:ro
       # Rotierende Logdatei (immer DEBUG, siehe logging_setup.py) — hier
       # gemountet, damit man sie ohne `docker exec` direkt vom Host lesen

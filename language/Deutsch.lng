@@ -270,6 +270,23 @@ cfg_update_check_hint=Prüft alle 24h per reinem Lesezugriff gegen GitHub, ob de
 cfg_update_check_checkbox=Automatisch nach Updates suchen
 update_banner_text=🔄 Update verfügbar ({version}) — im Repo-Verzeichnis ./radiosabbelnich.sh update ausführen.
 update_banner_changelog_link=Was ist neu?
+update_btn=Jetzt aktualisieren
+update_confirm={version} installieren? Das Radio läuft während des Bauens weiter und ist beim Neustart kurz weg.
+update_available=🔄 Update verfügbar ({version})
+update_step_fetch=🔄 Update wird geladen …
+update_step_build=🔄 Neue Version wird gebaut, das Radio läuft weiter. Das kann einige Minuten dauern …
+update_step_restart=🔄 Neustart, gleich geht es weiter …
+update_done=✅ Aktualisiert auf {version}.
+update_failed=⚠ Update nicht installiert: {reason}
+update_rolled_back=⚠ Die neue Version startete nicht. Die vorherige läuft wieder.
+update_reason_network=Der Server erreicht die Download-Quelle nicht.
+update_reason_local=Auf dem Server geänderte Dateien stehen im Weg. Details: ./radiosabbelnich.sh update
+update_reason_build=Die neue Version ließ sich nicht bauen.
+update_reason_other=Unerwarteter Fehler. Details: journalctl zu radiosabbelnich-update
+update_helper_silent=⚠ Der Update-Helfer auf dem Server antwortet nicht.
+cfg_update_install_hint=Damit Updates per Knopfdruck gehen, einmal auf dem Server ausführen: <code>./radiosabbelnich.sh install-updater</code>
+cfg_update_check_now=Jetzt nach Updates suchen
+cfg_update_none=Keine neuere Version vorhanden.
 # --- ⏱ Puffer-Einstellungen ---
 cfg_buffer_heading=⏱ Puffer-Einstellungen
 cfg_buffer_hint=Die nächsten Sender in Rotationsreihenfolge laufen im Hintergrund mit und halten Audio vor, damit Wechsel flüssig ablaufen. Mehr Sekunden/Sender = flüssiger, aber mehr Bandbreite/CPU.
@@ -562,7 +579,7 @@ cfg_desc_stats=Sabbel-Ranking und Top-Songs auf der Startseite.
 cfg_desc_songstats=Kennzahlen zum Beobachten und Kalibrieren.
 cfg_desc_tls=Verschlüsselter Zugriff aufs Web-Interface.
 cfg_desc_stream=Adresse für externe Player wie VLC.
-cfg_desc_update=Weist auf neue Versionen hin, installiert nichts.
+cfg_desc_update=Weist auf neue Versionen hin und installiert sie auf Knopfdruck.
 cfg_desc_language=Sprache der Web-Oberfläche.
 cfg_desc_resources=Verbrauch von RadioSabbelNich selbst.
 

@@ -12015,3 +12015,28 @@ v1.36.0): Warnung bei nur lesbarem Ordner sichtbar, Schalter wird gespeichert.
 **Deploy:** 13:54 Uhr.
 
 **Noch nicht:** erste echte Meldung im Betrieb.
+
+## 2026-12-27: Update auf Knopfdruck, Zappen-Knopf, Albumzeile (v1.38.0)
+
+**Auslöser:** Nutzerwünsche. Updates sollen für die (geschätzt über 50) Nutzer
+bequem sein, ohne PIN, weil RadioSabbelNich nicht nur einem Nutzer dient. Der
+Zappen-Knopf soll groß direkt unter "Läuft gerade" stehen. Die 💿-Zeile
+wiederholte Interpret und Titel.
+
+**Umsetzung:** `scripts/update_helper.sh` auf dem Host, ausgelöst über eine
+systemd-Path-Unit; `docker.sock` im Container bewusst verworfen (Begründung in
+`ARCHITECTURE.md`). Die Einrichtung ist zugleich der Schalter: ohne Helfer kein
+Knopf. `./radiosabbelnich.sh update` bleibt unverändert.
+
+**Verifiziert:** Helfer gegen Wegwerf-Repos mit nachgebautem Docker: Update,
+nichts Neues, Baufehler, Fehlstart mit Zurückrollen, Konflikt, kein Netz, eigene
+Commits, Symlink. Echte systemd-Kette mit eigenem Unit-Namen, Anforderung aus
+einem Container: 0,6 s bis fertig, danach entfernt. Browser (420 px, hell und
+dunkel): Rückfrage, Fortschritt, Neuladen, Fehlertexte; Knopf und Karte beide
+373 px breit.
+
+**Deploy:** 14:14 Uhr, Helfer auf diesem Server eingerichtet. Echter Lauf ohne
+neue Version: fertig gemeldet, Container nicht neu gestartet.
+
+**Noch nicht:** ein echtes Update mit echtem Docker-Neubau (geht erst mit der
+nächsten Version), Einrichtung als root.

@@ -1816,6 +1816,77 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
     }
 
 
+_UPDATE_BANNER_HTML = """<div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
+  <span id="update-banner-text" role="status"></span>
+  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
+  <button type="button" id="update-banner-btn" hidden style="display:block; margin:.5rem auto 0; padding:.45rem 1rem; border:0; border-radius:6px; background:#fff; color:#1d4468; font:inherit; font-weight:600; cursor:pointer;" data-i18n="update_btn">Jetzt aktualisieren</button>
+</div>"""
+
+# Auf allen drei Seiten gleich. Raw-String: Backslashes gehören dem Browser.
+_UPDATE_JS = r"""
+// Update-Hinweis und -Knopf. Ohne laufendes Update reicht ein Abruf je
+// Seitenaufruf, die Prüfung selbst macht der Server alle 24 h.
+const updateUi = {watching: false, timer: null};
+function renderUpdate(d) {
+  const text = document.getElementById('update-banner-text');
+  const btn = document.getElementById('update-banner-btn');
+  const active = d.state === 'requested' || d.state === 'running';
+  const version = (d.last_known_remote_version || '').split(' ')[0];  // ohne "build …"
+  let msg = '';
+  if (active) {
+    updateUi.watching = true;
+    msg = t({build: 'update_step_build', restart: 'update_step_restart',
+             rollback: 'update_step_restart'}[d.step] || 'update_step_fetch');
+  } else if (updateUi.watching && d.state === 'ok') {
+    updateUi.watching = false;
+    msg = t('update_done', {version: d.to});
+    setTimeout(() => location.reload(), 3000);
+  } else if (d.state === 'rolled_back') {
+    msg = t('update_rolled_back');
+  } else if (d.state === 'failed') {
+    msg = t('update_failed', {reason: t({network: 'update_reason_network', local: 'update_reason_local',
+      build: 'update_reason_build'}[d.reason] || 'update_reason_other')});
+  } else if (updateUi.watching) {
+    msg = t('update_helper_silent');  // Anforderung verfallen, niemand hat sie abgeholt
+  } else if (d.update_available) {
+    msg = t(d.helper ? 'update_available' : 'update_banner_text', {version});
+  }
+  if (!active) updateUi.watching = false;
+  text.textContent = msg;
+  document.getElementById('update-banner-link').href = d.changelog_url;
+  btn.hidden = active || !d.update_available || !d.can_install;
+  btn.style.display = btn.hidden ? 'none' : 'block';
+  const hint = document.getElementById('update-install-hint');  // nur Config-Seite
+  if (hint) hint.hidden = d.helper;
+  btn.dataset.version = version;
+  document.getElementById('update-banner').style.display = msg ? 'block' : 'none';
+  clearTimeout(updateUi.timer);
+  if (active) updateUi.timer = setTimeout(pollUpdate, 2000);
+}
+async function pollUpdate() {
+  try {
+    const res = await fetch('/api/update_check');
+    if (!res.ok) throw new Error(res.status);
+    renderUpdate(await res.json());
+  } catch (e) {
+    // Beim Neustart ist die Seite kurz weg: weiter fragen, Text stehen lassen.
+    if (updateUi.watching) updateUi.timer = setTimeout(pollUpdate, 2000);
+  }
+}
+document.getElementById('update-banner-btn').addEventListener('click', async (ev) => {
+  const btn = ev.currentTarget;
+  if (!confirm(t('update_confirm', {version: btn.dataset.version}))) return;
+  btn.disabled = true;
+  try {
+    await fetch('/api/update/start', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    updateUi.watching = true;
+  } catch (e) { /* der Abruf unten zeigt den Stand */ }
+  btn.disabled = false;
+  pollUpdate();
+});
+pollUpdate();
+"""
+
 _PAGE_HTML = """<!doctype html>
 <html lang="%%LANG%%" dir="%%DIR%%">
 <head>
@@ -2015,6 +2086,14 @@ _PAGE_HTML = """<!doctype html>
   }
   /* Umbrechen: bis zu fünf Knöpfe mit je nach Sprache langen Texten passen
      auf dem Handy nicht in eine Zeile. */
+  /* So breit wie die Karte darüber, Farben wie das Bedienpanel darunter. */
+  #btn-gesabbel {
+    display: block; width: 100%; min-height: 3.75rem; margin-top: .75rem; padding: .6rem 1rem;
+    border: 1px solid #1abc9c; border-radius: .5rem; background: #1abc9c33; color: inherit;
+    font: inherit; font-size: 1.35rem; font-weight: 700; letter-spacing: .03em; cursor: pointer;
+  }
+  #btn-gesabbel:active { background: #1abc9c66; }
+  #btn-gesabbel:focus-visible { outline: 3px solid #1abc9c; outline-offset: 2px; }
   .action-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
   .action-buttons button {
     flex: 1 1 8rem; padding: .6rem; font-size: .95rem; border-radius: .4rem;
@@ -2123,10 +2202,7 @@ _PAGE_HTML = """<!doctype html>
    aria-label="Sender verwalten" data-i18n-aria-label="idx_config_link">⚙</a>
 <img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
 <div class="version-tag">%%VERSION%%</div>
-<div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
-  <span id="update-banner-text"></span>
-  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
-</div>
+%%UPDATE_BANNER%%
 <h1 class="sr-only">RadioSabbelNich</h1>
 <div id="now-playing-box">
   <div id="current" data-i18n="common_loading">Lade …</div>
@@ -2145,6 +2221,8 @@ _PAGE_HTML = """<!doctype html>
   <!-- In Pausen-MP3s nachgetragene Tags, 15 Minuten lang (mp3_tagger.py). -->
   <div id="tags-added"></div>
 </div>
+<!-- Direkt unter der Anzeige: der häufigste Griff, soll sofort zu treffen sein. -->
+<button id="btn-gesabbel" title="Sofort weiterschalten, weil hier gerade geredet wird" data-i18n="idx_gesabbel_btn" data-i18n-title="idx_gesabbel_title">⚡ ZAPPEN!</button>
 <!-- Neuer Tab, damit der eingebettete Player beim Anklicken weiterläuft. -->
 <div class="control-panel">
   <button id="mode-radio-btn" class="cp-side" title="Radio" data-i18n-title="mode_radio_alt">
@@ -2234,7 +2312,6 @@ _PAGE_HTML = """<!doctype html>
 
 <div class="action-buttons">
   <button id="btn-zapping-error" title="Letzten fälschlich erkannten Werbe-Clip aus der Datenbank löschen" data-i18n="idx_zapping_error_btn" data-i18n-title="idx_zapping_error_title">🛑 Zapping-Fehler</button>
-  <button id="btn-gesabbel" title="Sofort weiterschalten, weil hier gerade geredet wird" data-i18n="idx_gesabbel_btn" data-i18n-title="idx_gesabbel_title">⚡ ZAPPEN!</button>
   <button id="btn-xmas" title="Laufenden Titel als Weihnachtslied merken und weiterschalten" data-i18n-title="idx_xmas_title" disabled><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" style="vertical-align:middle;margin-inline-end:.35rem"><path fill="#2f8f4e" d="M16 2 9 11h3L6 19h4l-6 8h24l-6-8h4l-6-8h3z"/><path fill="#7a4a21" d="M13.5 27h5v4h-5z"/><path stroke="#111" stroke-width="1.8" stroke-linecap="round" fill="none" d="M10.5 14.5l4.5 2.2M21.5 14.5 17 16.7M12.5 24q3.500-3 7 0"/><circle cx="13.200" cy="18.5" r="1.3" fill="#fff"/><circle cx="18.8" cy="18.5" r="1.3" fill="#fff"/></svg><span data-i18n="idx_xmas_btn">Weihnachten!</span></button>
   <button id="btn-mark-german" title="Aktuell erkannten Song als deutschsprachig markieren (zum künftigen Ausblenden)" data-i18n="idx_mark_german_btn" data-i18n-title="idx_mark_german_title" hidden>🇩🇪 Deutsch!</button>
   <button id="btn-manual-edit" title="Titel/Interpret/Jahr des aktuellen Songs manuell eintragen oder korrigieren" data-i18n="idx_manual_edit_btn" data-i18n-title="idx_manual_edit_title" hidden>✏️ Manuell benennen</button>
@@ -2447,13 +2524,16 @@ function applyStatus(data) {
   // bereinigt und kalibriert ist.
   document.getElementById('now-playing').textContent = data.radio_text ? '🎵 ' + data.radio_text : '';
   const songLine = document.getElementById('now-playing-song');
-  // Album/Jahr hängen, sobald bekannt, hinten am Titel.
-  let songText = data.now_playing || t('idx_song_pending');
+  // Interpret und Titel stehen meist schon in Zeile 1: dann hier nur
+  // Album/Jahr, sonst (Sender schickt Werbetext o.ä.) davor auch der Song.
+  const song = data.now_playing_song;
+  const radioText = (data.radio_text || '').toLowerCase();
+  const repeated = song && [song.artist, song.title].every((s) => radioText.includes((s || '').toLowerCase()));
   const info = data.release_info;
-  if (data.now_playing && info) {
-    songText += ' - ' + (info.album ? `${info.album} (${info.year})` : t('idx_song_released', {year: info.year}));
-  }
-  songLine.textContent = data.radio_box ? '💿 ' + songText : '';
+  const release = data.now_playing && info
+    ? (info.album ? `${info.album} (${info.year})` : t('idx_song_released', {year: info.year})) : '';
+  const songText = [repeated ? '' : data.now_playing || t('idx_song_pending'), release].filter(Boolean).join(' - ');
+  songLine.textContent = data.radio_box && songText ? '💿 ' + songText : '';
 
   // Zwei-Zeilen-Tag-Anzeige (News-Break/Musik-Player, seit 2026-08-15;
   // Radio-Song-Erkennung seit Phase 2) -- now_playing_tags ist nur in
@@ -3379,16 +3459,7 @@ document.getElementById('mode-music-btn').addEventListener('click', () => setMod
 
 refresh();
 longPollLoop();
-// Einmaliger Abruf reicht -- update_check ändert sich höchstens 1x/Tag
-// (siehe update_check.py), kein Polling nötig wie beim übrigen Status.
-(async () => {
-  const d = await fetch('/api/update_check').then(r => r.json()).catch(() => null);
-  if (!d || !d.update_available) return;
-  document.getElementById('update-banner-text').textContent =
-    t('update_banner_text', {version: d.last_known_remote_version || ''});
-  document.getElementById('update-banner-link').href = d.changelog_url;
-  document.getElementById('update-banner').style.display = 'block';
-})();
+%%UPDATE_JS%%
 // Sicherheitsnetz zusätzlich zum Long-Poll oben: Bullshitometer/Hörerzahlen
 // ändern sich auch ohne Versionssprung (kein request/pop-Ereignis), und
 // falls der Long-Poll je hängen bleibt (Proxy/Browser-Eigenheiten), holt
@@ -3562,10 +3633,7 @@ _MUSIC_PAGE_HTML = """<!doctype html>
 </head>
 <body>
 <div class="version-tag">%%VERSION%%</div>
-<div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
-  <span id="update-banner-text"></span>
-  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
-</div>
+%%UPDATE_BANNER%%
 <div class="mode-toggle">
   <button id="mode-radio-btn" title="Radio" data-i18n-title="mode_radio_alt">
     <img class="nav-img" src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
@@ -3929,14 +3997,7 @@ document.querySelectorAll('.music-query-btn').forEach((btn) => {
 
 refresh();
 longPollLoop();
-(async () => {
-  const d = await fetch('/api/update_check').then(r => r.json()).catch(() => null);
-  if (!d || !d.update_available) return;
-  document.getElementById('update-banner-text').textContent =
-    t('update_banner_text', {version: d.last_known_remote_version || ''});
-  document.getElementById('update-banner-link').href = d.changelog_url;
-  document.getElementById('update-banner').style.display = 'block';
-})();
+%%UPDATE_JS%%
 setInterval(refresh, 1000);
 setInterval(vuTick, 100);
 </script>
@@ -4220,10 +4281,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <button type="button" role="tab" data-tab="system" aria-controls="tab-system" data-i18n="cfg_tab_system">System</button>
   </nav>
 </header>
-<div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
-  <span id="update-banner-text"></span>
-  <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
-</div>
+%%UPDATE_BANNER%%
 
 <div class="tab-panel" id="tab-sender" role="tabpanel" hidden>
 <section class="card" id="stations-card">
@@ -4891,7 +4949,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <div class="card-head">
     <h2 data-i18n="cfg_update_check_heading">🔄 Automatische Update-Prüfung</h2>
   </div>
-  <p class="desc" data-i18n="cfg_desc_update">Weist auf neue Versionen hin, installiert nichts.</p>
+  <p class="desc" data-i18n="cfg_desc_update">Weist auf neue Versionen hin und installiert sie auf Knopfdruck.</p>
   <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
     <p class="hint" data-i18n-html="cfg_update_check_hint">Prüft alle 24h per reinem Lesezugriff
     gegen GitHub, ob der <code>main</code>-Branch weiter ist als diese
@@ -4907,7 +4965,9 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <input type="checkbox" id="update-check-enabled"> <span data-i18n="cfg_update_check_checkbox">Automatisch nach Updates suchen</span>
   </label>
   <button type="submit" data-i18n="common_save">Speichern</button>
+  <button type="button" id="update-check-now" data-i18n="cfg_update_check_now">Jetzt nach Updates suchen</button>
 </form>
+  <p class="hint" id="update-install-hint" hidden data-i18n-html="cfg_update_install_hint">Damit Updates per Knopfdruck gehen, einmal auf dem Server ausführen: <code>./radiosabbelnich.sh install-updater</code></p>
 </section>
 
 <section class="card" id="language-card">
@@ -6176,6 +6236,21 @@ document.getElementById('update-check-form').addEventListener('submit', async (e
   }
 });
 
+document.getElementById('update-check-now').addEventListener('click', async (ev) => {
+  ev.currentTarget.disabled = true;
+  const btn = ev.currentTarget;
+  try {
+    const d = await api('/api/update/check', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}',
+    });
+    renderUpdate(d);
+    showMsg(d.update_available ? t('update_available', {version: d.last_known_remote_version.split(' ')[0]}) : t('cfg_update_none'), false);
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+  }
+  btn.disabled = false;
+});
+
 document.getElementById('title-log-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   try {
@@ -7002,16 +7077,7 @@ setInterval(pollCalibration, 2000);
   }
 })();
 
-// Einmaliger Abruf reicht -- update_check ändert sich höchstens 1x/Tag
-// (siehe update_check.py), kein Polling nötig.
-(async () => {
-  const d = await api('/api/update_check').catch(() => null);
-  if (!d || !d.update_available) return;
-  document.getElementById('update-banner-text').textContent =
-    t('update_banner_text', {version: d.last_known_remote_version || ''});
-  document.getElementById('update-banner-link').href = d.changelog_url;
-  document.getElementById('update-banner').style.display = 'block';
-})();
+%%UPDATE_JS%%
 
 // Läuft diese Seite als Fenster über dem Player (siehe dort), schließen die
 // "zurück"-Links nur das Fenster, statt den Player ins Fenster zu laden.
@@ -7121,6 +7187,8 @@ _I18N_CSS = """
 
 
 def _render_i18n_variants(template: str, template_name: str) -> dict:
+    template = (template.replace("%%UPDATE_BANNER%%", _UPDATE_BANNER_HTML)
+                .replace("%%UPDATE_JS%%", _UPDATE_JS))
     _check_i18n_coverage(template, template_name)
     variants = {}
     for lang in i18n.LANGUAGES:
@@ -7205,6 +7273,48 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
 
         def _send_json(self, obj, status: int = 200):
             self._send(json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8", status=status)
+
+        def _update_info(self) -> dict:
+            data = settings_store.load()["update_check"]
+            # Der gespeicherte Stand ist direkt nach einem Update noch der alte.
+            available = bool(data.get("update_available")) and update_check.is_newer(
+                data.get("last_known_remote_version"), _VERSION_STRING)
+            return {**data, "update_available": available,
+                    "changelog_url": update_check.CHANGELOG_URL, **update_check.helper_status()}
+
+        def _is_json_request(self) -> bool:
+            """Fremde Webseiten können den Browser eines Hörers nur einfache
+            Formulare abschicken lassen, kein JSON -- das reicht, damit keine
+            andere Seite hier ein Update auslöst."""
+            return (self.headers.get("Content-Type") or "").split(";")[0].strip() == "application/json"
+
+        def _handle_update_start(self):
+            info = self._update_info()
+            if not self._is_json_request() or not info["update_available"] or not info["can_install"]:
+                self._send_json({"ok": False, "error": "Kein Update möglich."}, status=409)
+                return
+            try:
+                update_check.request_install()
+            except OSError as e:
+                log.warning("🔄 Update-Anforderung nicht ablegbar: %s", e)
+                self._send_json({"ok": False, "error": str(e)}, status=500)
+                return
+            log.info("🔄 Web-Interface: Update auf %s angefordert.", info["last_known_remote_version"])
+            self._send_json({"ok": True})
+
+        def _handle_update_check_now(self):
+            """Sofort nachsehen. Der einzige Request, der auf GitHub wartet --
+            nur auf ausdrücklichen Knopfdruck, höchstens einmal je Minute."""
+            last = settings_store.load()["update_check"].get("last_checked_at") or 0
+            if self._is_json_request() and time.time() - last >= 60:
+                try:
+                    result = update_check.check_now(_VERSION_STRING)
+                    settings_store.record_update_check_result(
+                        result["remote_version"], result["update_available"], result["checked_at"])
+                except (OSError, ValueError) as e:
+                    self._send_json({"ok": False, "error": str(e)}, status=502)
+                    return
+            self._send_json({"ok": True, **self._update_info()})
 
         def _send_file(self, folder, name: str, content_type: str):
             """name ist vorher per Muster geprüft, enthält also keinen Pfad."""
@@ -7400,8 +7510,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 # läuft ausschließlich im Hintergrund-Thread (siehe
                 # update_check.UpdateChecker), ein Seitenaufruf wartet
                 # also nie auf GitHub.
-                data = settings_store.load()["update_check"]
-                self._send_json({**data, "changelog_url": update_check.CHANGELOG_URL})
+                self._send_json(self._update_info())
             elif self.path.startswith("/api/browse-folder"):
                 self._handle_browse_folder()
             else:
@@ -7418,6 +7527,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 log.info("🎛  Web-Interface: Fortsetzen gedrückt.")
                 state.request_playback("play")
                 self._send_json({"ok": True})
+            elif self.path == "/api/update/start":
+                self._handle_update_start()
+            elif self.path == "/api/update/check":
+                self._handle_update_check_now()
             elif self.path == "/api/switch":
                 self._handle_switch()
             elif self.path == "/api/switch/next":

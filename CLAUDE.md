@@ -108,21 +108,22 @@ Details und Abwägung in `android-app/SESSION.md`.
 
 Unit-Tests (`unittest`, ohne Zusatzpakete) gibt es seit v1.4.0 für neue
 Logik unter `tests/`; sie müssen vor jedem Commit grün sein:
-`python3 -m unittest discover -s tests`. Für alles andere läuft die
+`python3 -m unittest discover -s tests`. Die Tests des Update-Helfers brauchen
+`git` und laufen nur auf dem Host, die der Weboberfläche nur im Container. Für alles andere läuft die
 Verifikation weiter über die unten beschriebenen manuellen Muster und wird in
 SESSION.md protokolliert.
 
 Seit 2026-10-17 gibt es aber eine **CI** (GitHub Actions,
 `.github/workflows/checks.yml`) mit reinen Build-/Lint-Checks: Python
 (`compileall` + `ruff check --select E9,F63,F7,F82`), Shellcheck
-(`-S warning` auf `radiosabbelnich.sh`), Docker-Build und
+(`-S warning` auf `radiosabbelnich.sh` und `scripts/update_helper.sh`), Docker-Build und
 Android-`assembleDebug`. Vor einem Commit dieselben Checks lokal laufen
 lassen, soweit sie den geänderten Teil betreffen:
 
 ```bash
 python -m compileall -q python check_song_calibration.py
 ruff check --select E9,F63,F7,F82 --target-version py312 python check_song_calibration.py
-shellcheck -S warning radiosabbelnich.sh
+shellcheck -S warning radiosabbelnich.sh scripts/update_helper.sh
 docker compose build radiosabbelnich
 docker compose --profile discovery build discovery
 (cd android-app && ./gradlew assembleDebug)

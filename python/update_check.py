@@ -5,15 +5,14 @@
 # later), as published by the Free Software Foundation. See LICENSE.
 
 """
-update_check.py — reiner Lesezugriff: prüft alle 24h gegen
-raw.githubusercontent.com, ob die dortige VERSION-Datei (main-Branch)
-weiter ist als die im Container gebackene lokale VERSION (siehe
-webui._VERSION_STRING). Es gibt für die Docker-Installation aktuell
-KEIN Image-Registry-Deployment -- die einzige Update-Möglichkeit ist
-`git pull` im Repo-Verzeichnis + `docker compose up -d --build`, siehe
-README.md. Dieses Modul löst dementsprechend selbst NICHTS aus (kein
-Auto-Update, kein `docker pull`), es liefert nur den Hinweis fürs
-Web-Interface.
+update_check.py — prüft alle 24h gegen raw.githubusercontent.com, ob die dortige
+VERSION-Datei (main-Branch) weiter ist als die im Container gebackene lokale
+VERSION (siehe webui._VERSION_STRING), und reicht den Knopf "Jetzt
+aktualisieren" an den Helfer auf dem Host weiter.
+
+Installiert wird nie von hier aus und nie von selbst: ohne Knopfdruck passiert
+nichts, und ohne eingerichteten Helfer (scripts/update_helper.sh) bleibt es beim
+Hinweis auf ./radiosabbelnich.sh update.
 
 Reine Domänenlogik ohne Zugriff auf StreamSource/SwitcherState, analog
 zu resource_monitor.py/news_break.py -- der Radiobetrieb bekommt von
@@ -22,7 +21,9 @@ Rate-Limit, kaputtes VERSION-Format) bleibt lokal und wird nur leise
 geloggt (siehe UpdateChecker._run()).
 """
 
+import json
 import logging
+import os
 import re
 import threading
 import time
@@ -85,6 +86,66 @@ def check_now(local_version_string: str) -> dict:
         "update_available": update_available,
         "checked_at": time.time(),
     }
+
+
+# Austausch mit dem Helfer auf dem Host (scripts/update_helper.sh). Der
+# Container kann sich nicht selbst ersetzen; er legt nur "request" ab.
+HELPER_DIR = "/app/update"
+PICKUP_SECONDS = 30         # so schnell muss der Helfer die Anforderung abholen
+STALLED_SECONDS = 45 * 60   # ohne Lebenszeichen: Host wohl mitten im Update neu gestartet
+RETRY_SECONDS = 300         # nach einem Fehlschlag, damit niemand das Radio dauernd neu startet
+RESULT_SECONDS = 3600       # so lange zeigt die Seite einen Fehlschlag
+
+
+def is_newer(remote_version: str, local_version: str) -> bool:
+    remote = parse_version(remote_version or "")
+    return remote is not None and remote > (parse_version(local_version) or (0, 0, 0))
+
+
+def helper_status(folder: str = HELPER_DIR, now: float | None = None) -> dict:
+    """{"helper", "can_install", "state", "step", "reason", "to"} fürs Web-Interface.
+    state: idle | requested | running | ok | failed | rolled_back."""
+    now = time.time() if now is None else now
+    helper = os.path.exists(os.path.join(folder, "helper.json"))
+    request = os.path.join(folder, "request")
+    try:
+        waiting = now - os.stat(request).st_mtime
+    except OSError:
+        waiting = None
+    if waiting is not None and waiting > PICKUP_SECONDS:
+        # Nicht liegen lassen: sonst startete das Update irgendwann unerwartet,
+        # sobald der Helfer wieder da ist.
+        cancel_request(folder)
+        waiting = None
+    if waiting is not None:
+        return {"helper": helper, "can_install": False, "state": "requested",
+                "step": "fetch", "reason": "", "to": ""}
+    try:
+        with open(os.path.join(folder, "status.json"), encoding="utf-8") as f:
+            last = json.load(f)
+        state, age = str(last["state"]), now - float(last["updated_at"])
+        info = {k: str(last.get(k) or "") for k in ("step", "reason", "to")}
+    except (OSError, ValueError, KeyError, TypeError):
+        state, age, info = "idle", 0.0, {"step": "", "reason": "", "to": ""}
+    if state == "running" and age > STALLED_SECONDS:
+        state, info["reason"] = "failed", "other"
+    failed = state in ("failed", "rolled_back")
+    blocked = state == "running" or (failed and age < RETRY_SECONDS)
+    if state not in ("running", "ok") and not (failed and age < RESULT_SECONDS):
+        state = "idle"
+    return {"helper": helper, "can_install": helper and not blocked, "state": state, **info}
+
+
+def request_install(folder: str = HELPER_DIR) -> None:
+    with open(os.path.join(folder, "request"), "w", encoding="utf-8"):
+        pass
+
+
+def cancel_request(folder: str = HELPER_DIR) -> None:
+    try:
+        os.unlink(os.path.join(folder, "request"))
+    except OSError:
+        pass
 
 
 class UpdateChecker:
