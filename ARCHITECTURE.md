@@ -1571,6 +1571,13 @@ verzögert. Die Adresse bleibt im Speicher und wird nicht gespeichert.
 Die Seite hält Meldungen im `localStorage` und schickt sie nach. Jede hat eine
 Kennung, damit eine verlorene Antwort nicht doppelt zählt.
 
+**Neu verbinden macht die Startseite selbst**, der Browser tut es nicht. Auslöser
+sind `ended`, `error` und 20 s ohne Ton, denn ein Funkloch lässt die Verbindung
+oft ohne Fehler stehen. `wantPlaying` hält fest, ob der Nutzer hören will. An
+`pause` allein ist das nicht zu erkennen: Chrome schickt es auch nach einem
+Fehler, die Seite gab dadurch im Test nach dem ersten Fehlversuch auf. Während
+des Verbindens zählt es als ein Aussetzer mit `outcome: reconnected`.
+
 **Eintrag aus anderen Threads** geht an `add()` vorbei: `_recorded` gehört dem
 Hauptloop, eine Änderung mitten in dessen Auswertung bräche ihn ab.
 
@@ -2404,8 +2411,8 @@ sicherer: dessen Endpunkte bleiben offen.
 - Verschwindet Icecast, ohne die Verbindung zu schließen (Rechner oder Container
   weg statt neu gestartet), blockiert `IcecastOutput.write()` den ganzen
   Hauptloop, bis Icecast wieder da ist oder TCP aufgibt. In der Testinstanz 53 s.
-- Trennt Icecast einen Browser, startet die Startseite die Wiedergabe nicht von
-  selbst neu.
+- Ist der Bildschirm lange aus, kann Android die Zeitgeber der Startseite bremsen.
+  Das automatische Neuverbinden kommt dann verspätet, am echten Handy ungetestet.
 - `events` und `listener_samples` werden nie aufgeräumt (eine Hörerzeile pro
   Minute). Ohne Song-Erkennung (`--no-song-recognition`) gibt es keine Hörerzahlen.
 - DLNA-Dienst: Die Wiedergabe läuft auf einem Yamaha RX-V6A, direkt auf einem

@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.32.0%20%C2%B7%202026-12-27%2011:48%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.0%20%C2%B7%202026-12-27%2011:59%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.33.0 (27.12.2026):** Reißt beim Hören über die Startseite die Verbindung ab, etwa unterwegs im Mobilfunk, verbindet sie sich von selbst neu.
 
 **v1.32.0 (27.12.2026):** Lese-API für Statistik und Ereignisse ([Anleitung](docs/API.md#statistik-und-ereignisse-abholen-lese-api-v1)), mit eigenem Token und standardmäßig aus. Umschaltungen, Ausfälle, Neustarts und Hänger werden dafür einzeln aufgezeichnet, ebenso Aussetzer beim Hörer samt Geräteart und WLAN/Mobilfunk.
 
@@ -1898,7 +1900,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.32.0%20%C2%B7%202026-12-27%2011:48%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.0%20%C2%B7%202026-12-27%2011:59%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1911,6 +1913,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.33.0 (2026-12-27):** If the connection drops while listening on the start page, for example on mobile data, it reconnects on its own.
 
 **v1.32.0 (2026-12-27):** Read-only API for statistics and events ([guide, in German](docs/API.md#statistik-und-ereignisse-abholen-lese-api-v1)), with its own token and off by default. Station switches, outages, restarts and stalls are now recorded individually, as are interruptions on the listener side, with device type and Wi-Fi/mobile data.
 

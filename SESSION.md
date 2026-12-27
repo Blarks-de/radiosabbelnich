@@ -11848,3 +11848,32 @@ aber als Hänger in `/events` und unter den offenen Punkten.
 
 **Noch nicht:** Deploy (Icecast startet dabei wegen des neuen Volumes neu), Abruf
 durch den Agenten, Meldung von einem echten Handy im Mobilfunk.
+
+## 2026-12-27: Startseite verbindet von selbst neu, API-Bericht im Changelog (v1.33.0)
+
+**Nachtrag zu v1.32.0:** um 11:51 Uhr deployt. Alle sieben Endpunkte antworten am
+echten Bestand, die Icecast-Protokolle werden mitgelesen.
+
+**Auslöser:** Nach einer Trennung durch Icecast blieb der Player der Startseite
+stumm, bis jemand wieder auf Start tippte.
+
+**Umsetzung:** Neu verbinden bei `ended`, `error` und nach 20 s ohne Ton, mit
+wachsenden Pausen (1, 2, 4, 8, 15, dann 30 s) und sofort bei `online`. Stopp und
+eine Pause am Gerät beenden die Versuche. Für die Anzeige dient der vorhandene
+Text `idx_connection_lost`, neue Übersetzungen waren nicht nötig. Auf Wunsch des
+Nutzers steht im `CHANGELOG.md` ausnahmsweise ein ausführlicher Bericht zur API.
+
+**Sackgasse:** Die erste Fassung wertete jedes `pause` ohne `ended` als Stopp.
+Chrome schickt nach einem Fehler aber `error` und danach `pause`, damit war nach
+dem ersten Fehlversuch Schluss. Jetzt zählt `pause` nicht, solange `error`
+gesetzt ist oder ein Versuch aussteht.
+
+**Verifiziert:** Echte Seite in Chromium gegen einen steuerbaren Teststream.
+Abbruch mit 404: Versuche nach 1, 2 und 4 s, Ton nach 7,6 s Unterbrechung wieder
+da. Stehende Verbindung ohne Fehler: nach 23,5 s wieder Ton. Stopp während des
+Verbindens: kein weiterer Abruf. Pause und Fortsetzen am Gerät gehen weiter.
+Keine Skriptfehler, 210 Tests grün.
+
+**Deploy:** 11:59 Uhr, nach rund 12 s wieder auf Sendung, Icecast lief durch.
+
+**Noch nicht:** Test am echten Handy (Mobilfunk, Bildschirm aus).

@@ -155,6 +155,64 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-27
 
+### RadioSabbelNich hat jetzt eine API für Agenten
+
+RadioSabbelNich lässt sich seit v1.31.0 per API fernsteuern und seit v1.32.0
+auch auslesen. Gedacht ist die Schnittstelle für KI-Agenten, eigene Skripte
+gehen genauso. Alle Antworten sind JSON. Die Anleitung mit Beispielaufrufen
+steht in [`docs/API.md`](docs/API.md) und ist so geschrieben, dass man sie einem
+Agenten direkt geben kann.
+
+**Fernsteuern** (`/api/v1/`, Token `REMOTE_API_TOKEN`)
+
+- nächster oder letzter Sender, im Musikmodus nächster oder vorheriger Titel
+
+- `zap`: weg vom Gerede, sucht den nächsten Sender mit Musik
+
+- bestimmten Sender einschalten, per ID, Name oder eindeutigem Teil des Namens
+
+- zwischen Radio und eigener Musiksammlung wechseln
+
+- anhalten und fortsetzen
+
+- abfragen, was gerade läuft und welche Sender aktiv sind
+
+Ein Befehl gilt für alle Hörer, denn alle hören denselben Stream. Die Antwort
+enthält gleich den neuen Status.
+
+**Daten ablesen** (`/api/read/v1/`, Token `READ_API_TOKEN`)
+
+| Endpunkt | Liefert |
+|---|---|
+| `status` | Läuft der Stream, Sender, Titel, Hörerzahl, letzter Fehler, Laufzeit |
+| `events` | Umschaltungen, Ausfälle, Stille, Abbrüche, Hänger, Neustarts, Aussetzer beim Hörer |
+| `stations` | Alle Sender mit Gewichtung, Spielzeit, Ausfällen und letztem Erfolg |
+| `stats` | Summen pro Stunde oder Tag, gesamt und je Sender |
+| `titles` | Gehörte Titel |
+| `listeners` | Hörerzahl pro Minute nach Geräteart und Netz |
+| `schema` | Beschreibung aller Endpunkte, Felder und Ereignistypen |
+
+Ereignisse, Titel und Hörerzahlen haben feste, fortlaufende IDs. Ein Agent kann
+sie regelmäßig abholen und in eine eigene Datenbank schreiben, ohne dass etwas
+doppelt ankommt oder fehlt. Zeiten sind ISO 8601 in UTC.
+
+**Zugriff und Datenschutz**
+
+- Beide Teile sind ab Werk aus. Eingeschaltet werden sie mit einem Token in der
+  `.env`.
+
+- Lesen und Steuern haben getrennte Token. Ein Agent, der nur Statistik abholt,
+  kann also nichts umschalten.
+
+- Erreichbar nur aus dem Heimnetz oder über ein VPN, Zugriffe über einen
+  Reverse-Proxy werden abgewiesen.
+
+- Passwörter, API-Keys und Adressen von Hörern gibt die API nicht aus.
+
+### Änderungen
+
+- v1.33.0: Reißt die Verbindung beim Hören über die Startseite ab oder kommt 20 s lang kein Ton, verbindet die Seite von selbst neu (nach 1, 2, 4, 8, 15, dann alle 30 s, und sofort, wenn das Netz zurück ist). Stopp beendet auch das.
+
 - v1.32.0: Lese-API unter `/api/read/v1/` (Status, Ereignisse, Sender, Stunden- und Tagessummen, Titel, Hörerzahl, Schema) mit eigenem Token, standardmäßig aus; Anleitung in `docs/API.md`. Umschaltungen, Senderausfälle, Reconnects, Icecast-Abbrüche, Hänger und Neustarts werden einzeln aufgezeichnet.
 
 - v1.32.0: Aussetzer beim Hörer werden erfasst: Geräteart, Trennung wegen Rückstand (aus den Icecast-Protokollen) und stockende Wiedergabe auf der Startseite samt WLAN/Mobilfunk.

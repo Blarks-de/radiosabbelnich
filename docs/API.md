@@ -267,6 +267,9 @@ Ohne Netz merkt sich die Seite die Meldung und schickt sie später, `at` bleibt
 der echte Beginn. Über ein VPN sieht `network` zu Hause und unterwegs gleich aus.
 Eine Seite, die beim Update schon offen war, meldet erst nach dem Neuladen.
 
+`outcome: reconnected` heißt: Die Verbindung war weg, die Seite hat neu verbunden
+(seit v1.33.0). `duration_seconds` ist die ganze Zeit ohne Ton.
+
 ## Grenzen
 
 - Umschaltungen, Senderausfälle, Neustarts, Icecast-Abbrüche, Hänger und

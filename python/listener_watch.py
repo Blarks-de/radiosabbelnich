@@ -35,9 +35,10 @@ NETWORKS = ("lan", "vpn", "other")
 CONNECTIONS = ("wifi", "cellular", "ethernet", "bluetooth", "wimax", "none", "other", "unknown")
 OUTCOMES = {
     "recovered": "lief von selbst weiter",
-    "ended": "Stream wurde beendet",
-    "error": "Abbruch mit Fehler",
-    "given_up": "Nutzer hat währenddessen gestoppt",
+    "reconnected": "Seite hat neu verbunden, dann lief es weiter",
+    "ended": "Stream wurde beendet (nur v1.32.0)",
+    "error": "Neu verbinden vom Browser nicht erlaubt",
+    "given_up": "Nutzer hat währenddessen gestoppt oder die Seite geschlossen",
 }
 
 _SPEAKER = re.compile(r"CrKey|SmartSpeaker|SmartTV|Network_Module|Sonos|Roku|AppleTV|BRAVIA|UPnP|DLNA", re.I)

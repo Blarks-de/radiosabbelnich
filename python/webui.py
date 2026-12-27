@@ -2957,8 +2957,9 @@ async function switchRelative(direction) {
 // komplett statt nur zu pausieren, weil pause() bei einem Live-Stream
 // weiter puffert und beim Fortsetzen veraltetes Audio spielt.
 const audioEl = document.getElementById('player');
+let wantPlaying = false;   // Nutzer will hören, auch während neu verbunden wird
 function updateStartStop() {
-  const running = !audioEl.paused;
+  const running = wantPlaying || !audioEl.paused;
   const btn = document.getElementById('btn-start-stop');
   btn.classList.toggle('running', running);
   const label = t(running ? 'idx_stop_title' : 'idx_start_title');
@@ -2967,19 +2968,19 @@ function updateStartStop() {
 }
 ['play', 'pause', 'emptied'].forEach((ev) => audioEl.addEventListener(ev, updateStartStop));
 document.getElementById('btn-start-stop').addEventListener('click', () => {
-  if (!audioEl.paused) {
+  if (wantPlaying || !audioEl.paused) {
     endStall('given_up');
+    stopReconnect();
+    heardAudio = false;
     audioEl.pause();
     audioEl.removeAttribute('src');
     audioEl.load();
     return;
   }
   if (!playerUrl) return;
-  audioEl.src = playerUrl;
-  audioEl.play().catch((err) => {
-    setActionMsg(t('common_error', {msg: err.name}));
-    updateStartStop();
-  });
+  wantPlaying = true;
+  reconnectTries = 0;
+  connectPlayer();
 });
 
 // Stockt die Wiedergabe, erfährt das der Server (Ereignis playback_stall in der
@@ -3005,9 +3006,10 @@ function beginStall() {
            connection: connectionType(), downlink_mbit: c.downlink, rtt_ms: c.rtt, online: navigator.onLine};
 }
 function endStall(outcome) {
-  const s = stall;
+  if (!stall) return;
+  const {reconnected, ...s} = stall;
   stall = null;
-  if (!s) return;
+  if (reconnected && outcome === 'recovered') outcome = 'reconnected';
   s.seconds = (Date.now() - s.at) / 1000;
   if (s.seconds < 0.3 && outcome === 'recovered') return;  // nicht hörbar
   s.outcome = outcome;
@@ -3033,17 +3035,78 @@ async function sendReports() {
   sendingReports = false;
 }
 audioEl.addEventListener('waiting', beginStall);
-audioEl.addEventListener('playing', () => { heardAudio = true; endStall('recovered'); });
-audioEl.addEventListener('pause', () => { if (!audioEl.ended) stall = null; });  // etwa ein Anruf
-audioEl.addEventListener('emptied', () => { heardAudio = false; stall = null; });
-['ended', 'error'].forEach((ev) => audioEl.addEventListener(ev, () => {
-  beginStall();
-  endStall(ev);
-  heardAudio = false;
-}));
+audioEl.addEventListener('playing', () => {
+  heardAudio = true;
+  connectedAt = 0;
+  reconnectTries = 0;
+  endStall('recovered');
+});
+audioEl.addEventListener('pause', () => {
+  // Chrome schickt auch bei Verbindungsende und nach einem Fehler ein pause.
+  if (audioEl.ended || audioEl.error || reconnectTimer) return;
+  stall = null;               // etwa ein Anruf: nicht gegen das Gerät anspielen
+  stopReconnect();
+});
+audioEl.addEventListener('play', () => {  // auch über Kopfhörer oder Sperrbildschirm
+  if (audioEl.src) wantPlaying = true;
+  updateStartStop();
+});
+['ended', 'error'].forEach((ev) => audioEl.addEventListener(ev, scheduleReconnect));
+// Seite geschlossen, während es stockt: Meldung wenigstens für später merken.
+window.addEventListener('pagehide', () => endStall('given_up'));
 window.addEventListener('online', sendReports);
 setInterval(sendReports, 30000);
 sendReports();
+
+
+// Icecast trennt Hörer, die zu weit zurückliegen (langsamer Mobilfunk), und ein
+// Netzwechsel kappt die Verbindung ebenfalls. Der Browser verbindet von sich aus
+// nicht neu. `wantPlaying` bleibt gesetzt, bis der Nutzer oder das Gerät stoppt.
+const RECONNECT_DELAYS = [1, 2, 4, 8, 15, 30];  // Sekunden, danach alle 30 s
+const HANG_SECONDS = 20;   // so lange ohne Ton gilt die Verbindung als tot
+let reconnectTimer = null;
+let reconnectTries = 0;
+let connectedAt = 0;       // Beginn des laufenden Verbindungsversuchs, 0 = Ton läuft
+function connectPlayer() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+  connectedAt = Date.now();
+  audioEl.src = playerUrl;  // auch bei gleicher Adresse: verwirft den alten Puffer
+  audioEl.play().catch((err) => {
+    if (err.name !== 'NotAllowedError') return;  // Netzfehler meldet das error-Event
+    // Ohne Nutzergeste nicht erlaubt: weitere Versuche brächten dasselbe.
+    endStall('error');
+    stopReconnect();
+    setActionMsg(t('common_error', {msg: err.name}));
+  });
+  updateStartStop();
+}
+function scheduleReconnect() {
+  if (!wantPlaying || reconnectTimer) return;
+  beginStall();
+  if (stall) stall.reconnected = true;
+  setActionMsg(t('idx_connection_lost'));
+  const delay = RECONNECT_DELAYS[Math.min(reconnectTries, RECONNECT_DELAYS.length - 1)];
+  reconnectTries += 1;
+  connectedAt = 0;
+  reconnectTimer = setTimeout(connectPlayer, delay * 1000);
+  updateStartStop();
+}
+function stopReconnect() {
+  wantPlaying = false;
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+  connectedAt = 0;
+  updateStartStop();
+}
+// Bricht das Netz weg, bleibt die Verbindung oft einfach stehen, ohne Fehler.
+setInterval(() => {
+  const since = Math.max(connectedAt, stall ? stall.at : 0);
+  if (wantPlaying && !reconnectTimer && since && Date.now() - since > HANG_SECONDS * 1000) scheduleReconnect();
+}, 2000);
+window.addEventListener('online', () => {
+  if (reconnectTimer) connectPlayer();
+});
 
 document.getElementById('btn-mute').addEventListener('click', () => {
   audioEl.muted = !audioEl.muted;
