@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.1%20%C2%B7%202026-12-27%2012:17%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.0%20%C2%B7%202026-12-27%2013:26%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.34.0 (27.12.2026):** Album und Jahr zum laufenden Song kommen jetzt zuerst von iTunes und stehen meist sofort da, MusicBrainz korrigiert sie bei Bedarf.
 
 **v1.33.1 (27.12.2026):** Neue Symbole in der Karte "Läuft gerade": 📻 Sender, 📍 Standort, 🎵 Titel, 💿 Album.
 
@@ -1176,7 +1178,8 @@ Erreichbar unter `http://<host>:5000/`:
   gezappt.
 - **Album und Jahr** — hinter dem Titel stehen, sofern auffindbar,
   Originalalbum und Erscheinungsjahr (oder nur das Jahr). Dafür gehen Interpret und Titel an
-  [MusicBrainz](https://musicbrainz.org/); abgefragt wird nur, solange jemand
+  Apple/iTunes (antwortet sofort) und [MusicBrainz](https://musicbrainz.org/)
+  (genauer, aber oft überlastet; ersetzt die iTunes-Angabe); abgefragt wird nur, solange jemand
   die Seite offen hat. Die Angaben können fehlen, verspätet kommen oder bei
   Neuauflagen um ein Jahr danebenliegen.
 - **Eingebetteter Player** — direkt im Browser mithören, ohne extra
@@ -1422,7 +1425,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/radiosabbelnich.py` | Hauptprozess: Stream holen, klassifizieren, umschalten, Icecast-Output |
 | `python/stream_source.py` | ffmpeg-Wrapper (Mono-Analyse- + Stereo-Playback-Pipe aus einer Quelle) |
 | `python/now_playing.py` | Sender-Titel: liest BOB/R.SH-Streams selbst mit, kurze ICY-Abfrage für alle anderen |
-| `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (MusicBrainz) |
+| `python/song_info.py` | Album und Erscheinungsjahr zum laufenden Song (iTunes, MusicBrainz) |
 | `python/protection.py` | Interpreten-Schutzliste: Namensvergleich, Verfall, Titelabfrage im Hintergrund |
 | `python/logbook.py` | Titel-Logbuch (SQLite): einmal pro Ausstrahlung, Aufbewahrung |
 | `python/stats.py` | Statistik: Zähler je Stunde und Sender, Auswertung für `/api/stats` |
@@ -1902,7 +1905,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.1%20%C2%B7%202026-12-27%2012:17%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.34.0%20%C2%B7%202026-12-27%2013:26%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1915,6 +1918,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.34.0 (2026-12-27):** Album and year for the current song now come from iTunes first and usually appear at once; MusicBrainz corrects them if needed.
 
 **v1.33.1 (2026-12-27):** New symbols in the "Now playing" card: 📻 station, 📍 location, 🎵 title, 💿 album.
 
@@ -2932,7 +2937,8 @@ Reachable at `http://<host>:5000/`:
   default 5). Without station data, zapping works as usual.
 - **Album and year** — appended to the title, if found: original album and release year
   (or the year only). For this, artist and title are sent to
-  [MusicBrainz](https://musicbrainz.org/); queries only happen while someone
+  Apple/iTunes (answers at once) and [MusicBrainz](https://musicbrainz.org/)
+  (more accurate but often overloaded; replaces the iTunes data); queries only happen while someone
   has the page open. Data may be missing, arrive late or be off by a year for
   reissues.
 - **Embedded player** — listen right in the browser, no extra
@@ -3173,7 +3179,7 @@ beyond the debug signing (see above).
 | `python/radiosabbelnich.py` | Main process: fetch stream, classify, switch, Icecast output |
 | `python/stream_source.py` | ffmpeg wrapper (mono analysis + stereo playback pipe from one source) |
 | `python/now_playing.py` | Station titles: reads BOB/R.SH streams itself, short ICY query for all others |
-| `python/song_info.py` | Album and release year for the current song (MusicBrainz) |
+| `python/song_info.py` | Album and release year for the current song (iTunes, MusicBrainz) |
 | `python/protection.py` | Artist protection list: name matching, expiry, background title polling |
 | `python/logbook.py` | Title logbook (SQLite): once per airing, retention |
 | `python/stats.py` | Statistics: counters per hour and station, evaluation for `/api/stats` |

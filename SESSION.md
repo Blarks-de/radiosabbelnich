@@ -11891,3 +11891,35 @@ Titelzeilen. **Bewusst NICHT geändert:** ▶ auf Knöpfen (dort heißt es Abspi
 
 **Verifiziert:** 210 Tests grün, Reihenfolge der Zeilen im Browser mit echten Daten.
 **Deploy:** 12:17 Uhr, danach ohne Warnungen auf Sendung.
+
+## 2026-12-27: iTunes als schnelle Quelle für Album und Jahr (v1.34.0)
+
+**Auslöser:** Bei "Suburbia - Pet Shop Boys" (NDR 90,3) fehlten Album und Jahr;
+Nutzer wünscht weitere Quellen.
+
+**Ursache:** Der Dienst lief, aber MusicBrainz lehnte 6 von 8 Anfragen mit 503 ab,
+Antwortzeit je 4 bis 8 s. NDR sendet "Titel - Interpret", also lief erst die
+falsche Reihenfolge durch alle Wiederholungen. Nach rund 2,5 Minuten stand noch
+nichts da, danach kam der nächste Song.
+
+**Umsetzung:** `song_info.py` fragt zuerst iTunes und zeigt das sofort,
+MusicBrainz ersetzt es später. Richtigstellung zum 2026-11-29 (iTunes wegen
+Sammelalben verworfen): Das Erscheinungsdatum des Albums aus dem `lookup`-Abruf
+trennt Original und Sampler. Deezer geprüft und verworfen (Suburbia: 1991 und
+2010 statt 1986). Ergebnisse und Fehlschläge stehen jetzt im DEBUG-Log.
+
+**Verifiziert:** 12 Songs live, je rund 0,1 s: 10 mit richtigem Originalalbum,
+darunter Suburbia -> Please (1986). Daneben lag "99 Luftballons" (Leuchtturm
+statt Nena, Jahr 1983 stimmt); "Last Christmas" bekommt das Album von 1986, die
+Single ist von 1984. 215 Tests grün (im Wegwerf-Container, dem Host fehlt
+`aubio`).
+
+**Bewusst NICHT gemacht:** kein Schalter, keine Android-Änderung (die App fragt
+weiter nur MusicBrainz).
+
+**Deploy:** 13:28 Uhr, nach 4 s stand die erste iTunes-Angabe in `/api/status`,
+Icecast lief durch.
+
+**Offen:** Der Interpret muss genau passen. "Bob Marley - Could You Be Loved"
+bekam nur das Jahr 1980, weil iTunes das Studioalbum (Uprising) unter
+"Bob Marley & The Wailers" führt.

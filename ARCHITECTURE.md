@@ -430,13 +430,23 @@ eingerechnet; maßgeblich ist das Audio, das die Erkennung gerade analysiert.
 ## Album und Jahr (song_info.py)
 
 Reine Anzeige zum Sender-Titel. `get()` blockiert nie, ein einzelner
-Hintergrund-Thread fragt MusicBrainz ab und bricht ab, sobald ein anderer Song
-gefragt ist. **Nicht iTunes**: lieferte im Test oft Sammelalben/Soundtracks.
-MusicBrainz weist unter Last viele Suchen mit 503 ab (21 von 32 am
-2026-11-29), daher gestaffelte Wiederholungen; nur Antworten werden gecacht,
-nach Aufgabe 5 Minuten Ruhe. Albumregel: frühestes offizielles Studioalbum,
+Hintergrund-Thread fragt zwei Quellen ab und bricht ab, sobald ein anderer Song
+gefragt ist:
+
+1. **iTunes** (`_quick`): antwortet in rund 0,1 s und wird sofort angezeigt. Die
+   Suche nennt oft Sammelalben/Soundtracks, deshalb holt ein zweiter Abruf
+   (`lookup`) die Daten der Alben: Das früheste, dessen Name nicht nach Sampler,
+   Live oder Single klingt, ist das Original. Eine Suche deckt beide
+   Reihenfolgen ab ("Titel - Interpret"-Sender).
+2. **MusicBrainz** (`_cache`): kennzeichnet Studioalben und ersetzt die
+   iTunes-Angabe, außer es kennt kein Album. Weist unter Last viele Suchen mit
+   503 ab (21 von 32 am 2026-11-29, 6 von 8 am 2026-12-27), daher gestaffelte
+   Wiederholungen und nach Aufgabe 5 Minuten Ruhe; iTunes bleibt so lange
+   stehen. Hat iTunes die Reihenfolge geklärt, wird nur diese gefragt.
+
+**Nicht Deezer**: nennt meist die Daten der Neuauflagen. Albumregel für beide:
 keine Zukunftsdaten, höchstens 8 Jahre nach der Erstveröffentlichung, sonst nur
-das Jahr. Bei "Titel - Interpret"-Sendern wird auch die Gegenrichtung probiert.
+das Jahr.
 
 ## Interpreten-Schutzliste (protection.py)
 

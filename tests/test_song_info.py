@@ -45,15 +45,52 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(song_info._clean("(Sittin' On) The Dock of the Bay"), "The Dock of the Bay")
 
 
+def song(date, album_id=1, **extra):
+    return {"releaseDate": date + "T00:00:00Z", "collectionId": album_id, **extra}
+
+
+def album(date, name):
+    return {"releaseDate": date + "T00:00:00Z", "collectionName": name}
+
+
+class ItunesTests(unittest.TestCase):
+    def test_original_album_not_sampler_or_deluxe(self):
+        albums = [album("1991-11-04", "Discography: The Complete Singles Collection"),
+                  album("1986-03-24", "Please: Further Listening (Deluxe Edition)"),
+                  album("1986-03-24", "Please (2018 Remaster)"), album("1986-01-01", "Suburbia - Single")]
+        self.assertEqual(song_info.parse_itunes([song("1986-03-24")], albums),
+                         {"album": "Please", "year": 1986})
+
+    def test_year_only_and_nothing(self):
+        self.assertEqual(song_info.parse_itunes([song("1984-01-01")], [album("2011-01-01", "Later")]),
+                         {"album": None, "year": 1984})
+        self.assertIsNone(song_info.parse_itunes([], []))
+        self.assertIsNone(song_info.parse_itunes([song("2027-01-01")], [], today="2026-12-27"))
+
+    def test_finds_swapped_order_and_skips_various_artists(self):
+        hits = [song("1986-03-24", 7, artistName="Pet Shop Boys", trackName="Suburbia"),
+                song("1986-03-24", 8, artistName="Pet Shop Boys", trackName="Suburbia",
+                     collectionArtistName="Various")]
+        answers = [{"results": hits}, {"results": [album("1986-03-24", "Please")]}]
+        with mock.patch.object(song_info, "_get_json", side_effect=answers) as get_json:
+            self.assertEqual(song_info._itunes("Suburbia", "Pet Shop Boys", True),
+                             ({"album": "Please", "year": 1986}, True))
+        self.assertIn("id=7&", get_json.call_args.args[0])
+        with mock.patch.object(song_info, "_get_json", return_value={"results": hits}):
+            self.assertEqual(song_info._itunes("Suburbia", "Pet Shop Boys", False), (None, False))
+
+
 class LookupTests(unittest.TestCase):
     def setUp(self):
         song_info._cache.clear()
         song_info._failed.clear()
+        song_info._quick.clear()
         song_info._busy = False
 
-    def run_worker(self, key, search):
+    def run_worker(self, key, search, itunes=(None, False)):
         song_info._wanted, song_info._busy = key, True
-        with mock.patch.object(song_info, "_search", search), mock.patch.object(song_info.time, "sleep"):
+        with mock.patch.object(song_info, "_itunes", side_effect=[itunes]), \
+                mock.patch.object(song_info, "_search", search), mock.patch.object(song_info.time, "sleep"):
             song_info._worker(key)
 
     def test_retries_then_caches_and_swaps_order(self):
@@ -77,6 +114,24 @@ class LookupTests(unittest.TestCase):
         self.assertNotIn(("A", "B", False), song_info._cache)
         with mock.patch.object(song_info.threading, "Thread", side_effect=AssertionError("Sperre")):
             self.assertIsNone(song_info.get("A", "B"))
+
+    def test_itunes_stays_visible_while_musicbrainz_is_down(self):
+        def search(artist, title):
+            calls.append((artist, title))
+            raise urllib.error.URLError("503")
+
+        calls, key = [], ("Suburbia", "Pet Shop Boys", True)
+        self.run_worker(key, search, ({"album": "Please", "year": 1986}, True))
+        self.assertEqual(set(calls), {("Pet Shop Boys", "Suburbia")})  # nur die richtige Reihenfolge
+        self.assertNotIn(key, song_info._cache)
+        self.assertEqual(song_info.get(*key), {"album": "Please", "year": 1986})
+
+    def test_musicbrainz_album_wins_but_year_only_does_not(self):
+        quick = ({"album": "Leuchtturm", "year": 1983}, False)
+        self.run_worker(("N", "L", False), lambda a, t: answer("L", "1983", release("1983", "Nena")), quick)
+        self.assertEqual(song_info.get("N", "L"), {"album": "Nena", "year": 1983})
+        self.run_worker(("N", "M", False), lambda a, t: answer("M", "1983"), quick)
+        self.assertEqual(song_info.get("N", "M"), quick[0])
 
 
 if __name__ == "__main__":

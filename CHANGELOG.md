@@ -211,6 +211,8 @@ doppelt ankommt oder fehlt. Zeiten sind ISO 8601 in UTC.
 
 ### Änderungen
 
+- v1.34.0: Album und Jahr zum laufenden Song kommen zuerst von iTunes (meist sofort), MusicBrainz ergänzt oder korrigiert sie danach. Bisher blieb die Angabe oft leer, weil MusicBrainz überlastet war.
+
 - v1.33.1: Karte "Läuft gerade" mit neuen Symbolen: 📻 vor dem Sender (statt ▶), 📍 vor den Flaggen (auch auf den Senderknöpfen), 🎵 vor dem Titeltext, 💿 vor der Zeile mit erkanntem Titel und Album.
 
 - **Android:** Dieselben Symbole in den beiden Titelzeilen (🎵 Sendertext, 💿 erkannter Song).
