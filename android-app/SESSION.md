@@ -2155,3 +2155,12 @@ Nachrichten-Pause (nur Unit-Test der Merkregel), echtes Handy. Nicht
 hochgeladen.
 
 **Nachtrag**: nach OK committet und APK (Build 2026-12-01 18:34) hochgeladen.
+
+## 2026-12-27 — Symbole der Titelzeilen wie auf dem Server (v1.33.1)
+
+**Auslöser**: Nutzerauftrag für die Karte "Läuft gerade" des Servers, gleiche
+Stellen genauso.
+
+**Umsetzung**: Sendertext 🎵 statt 📻, erkannter Song 💿 statt 🎵, beide Sprachen.
+
+**Verifiziert**: Ressourcen und Unit-Tests bauen. Keine neue APK hochgeladen.

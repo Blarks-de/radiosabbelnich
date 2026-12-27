@@ -183,7 +183,7 @@ _BASE_STRINGS = {
     'idx_listeners_heading': 'Listeners',
     'idx_config_link': '⚙ Manage stations',
     'idx_connection_lost': 'Connection to server lost …',
-    'idx_current_playing': '▶ Now playing: {name}',
+    'idx_current_playing': '📻 Now playing: {name}',
     'idx_no_station_active': 'No station active',
     'idx_news_break': '📰 Break',
     'idx_filter_off': 'Filter off',

@@ -198,8 +198,8 @@ merkt (siehe "Bekannte Grenzen").
   DB werfen, kein automatisches Umschalten rückgängig machen).
 - **Songtitel des Senders** (`nowplaying/NowPlaying.kt`, Vorbild
   `now_playing.py`) - Schalter "Songtitel anzeigen", **Standard aus**. Zeigt
-  unter dem Sendernamen zwei Zeilen: 📻 den Text, den der Sender gerade
-  mitschickt (auch Eigenwerbung), und 🎵 den erkannten Song oder "noch nicht
+  unter dem Sendernamen zwei Zeilen: 🎵 den Text, den der Sender gerade
+  mitschickt (auch Eigenwerbung), und 💿 den erkannten Song oder "noch nicht
   erkannt". Sendernamen, Werbewendungen, Webadressen und Telefonnummern
   gelten nicht als Song; NDR-Titel werden gedreht ("Titel - Interpret").
   Die Titel kommen aus der Wiedergabe-Verbindung (ICY), passen also zum

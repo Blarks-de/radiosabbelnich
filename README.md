@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.0%20%C2%B7%202026-12-27%2011:59%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.1%20%C2%B7%202026-12-27%2012:17%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.33.1 (27.12.2026):** Neue Symbole in der Karte "Läuft gerade": 📻 Sender, 📍 Standort, 🎵 Titel, 💿 Album.
 
 **v1.33.0 (27.12.2026):** Reißt beim Hören über die Startseite die Verbindung ab, etwa unterwegs im Mobilfunk, verbindet sie sich von selbst neu.
 
@@ -1061,9 +1063,9 @@ Erreichbar unter `http://<host>:5000/`:
   Player-Seite (siehe eigener Abschnitt weiter oben). Ein Klick auf den
   jeweils anderen Modus schaltet um UND springt auf die passende Seite
   (dort liegen die zugehörigen Bedienelemente).
-- **Aktueller Sender + "Läuft gerade"** — zwei Zeilen: 📻 der rohe Text,
+- **Aktueller Sender + "Läuft gerade"** — zwei Zeilen: 🎵 der rohe Text,
   den der Sender gerade mitschickt (auch Eigenwerbung oder Moderationsname),
-  und 🎵 der erkannte Song bzw. "noch nicht erkannt".
+  und 💿 der erkannte Song bzw. "noch nicht erkannt".
   Sendernamen, Werbewendungen, Webadressen und Telefonnummern gelten nicht
   als Song. Text und Titel stammen aus derselben Verbindung wie der Ton,
   passen also zum Gehörten. Bei RADIO BOB! und R.SH verschwindet der Titel
@@ -1900,7 +1902,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.0%20%C2%B7%202026-12-27%2011:59%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.33.1%20%C2%B7%202026-12-27%2012:17%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -1913,6 +1915,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.33.1 (2026-12-27):** New symbols in the "Now playing" card: 📻 station, 📍 location, 🎵 title, 💿 album.
 
 **v1.33.0 (2026-12-27):** If the connection drops while listening on the start page, for example on mobile data, it reconnects on its own.
 
@@ -2844,8 +2848,8 @@ Reachable at `http://<host>:5000/`:
   player page (see the dedicated section further up). Clicking the
   other mode switches to it AND jumps to the matching page (that's
   where the corresponding controls live).
-- **Current station + "now playing"** — two lines: 📻 the raw text the
-  station currently sends (including self-promotion or show names), and 🎵
+- **Current station + "now playing"** — two lines: 🎵 the raw text the
+  station currently sends (including self-promotion or show names), and 💿
   the recognized song, or "not recognized yet". Station
   names, ad phrases, web addresses and phone numbers do not count as songs.
   Text and title come from the same connection as the audio, so they match

@@ -211,6 +211,10 @@ doppelt ankommt oder fehlt. Zeiten sind ISO 8601 in UTC.
 
 ### Änderungen
 
+- v1.33.1: Karte "Läuft gerade" mit neuen Symbolen: 📻 vor dem Sender (statt ▶), 📍 vor den Flaggen (auch auf den Senderknöpfen), 🎵 vor dem Titeltext, 💿 vor der Zeile mit erkanntem Titel und Album.
+
+- **Android:** Dieselben Symbole in den beiden Titelzeilen (🎵 Sendertext, 💿 erkannter Song).
+
 - v1.33.0: Reißt die Verbindung beim Hören über die Startseite ab oder kommt 20 s lang kein Ton, verbindet die Seite von selbst neu (nach 1, 2, 4, 8, 15, dann alle 30 s, und sofort, wenn das Netz zurück ist). Stopp beendet auch das.
 
 - v1.32.0: Lese-API unter `/api/read/v1/` (Status, Ereignisse, Sender, Stunden- und Tagessummen, Titel, Hörerzahl, Schema) mit eigenem Token, standardmäßig aus; Anleitung in `docs/API.md`. Umschaltungen, Senderausfälle, Reconnects, Icecast-Abbrüche, Hänger und Neustarts werden einzeln aufgezeichnet.

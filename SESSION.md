@@ -11877,3 +11877,17 @@ Keine Skriptfehler, 210 Tests grün.
 **Deploy:** 11:59 Uhr, nach rund 12 s wieder auf Sendung, Icecast lief durch.
 
 **Noch nicht:** Test am echten Handy (Mobilfunk, Bildschirm aus).
+
+## 2026-12-27: Symbole der Karte "Läuft gerade" (v1.33.1)
+
+**Auslöser:** Nutzerauftrag: Dreieck durch 📻, 📍 vor die Flaggen, beim Titel 🎵
+statt 📻, beim Album 💿 statt 🎵, gleiche Stellen anderswo genauso.
+
+**Umsetzung:** `idx_current_playing` in `i18n.py` und allen 19 Sprachdateien
+(Arabisch hatte ◀). 📍 sitzt in `stationMeta()` und gilt damit auch für die
+Senderknöpfe, nur bei bekanntem Land oder Bundesland. Android-App: dieselben zwei
+Titelzeilen. **Bewusst NICHT geändert:** ▶ auf Knöpfen (dort heißt es Abspielen),
+📻/🎵 als Namen von Modus und Überschriften, Herkunftsspalte der Config-Seite.
+
+**Verifiziert:** 210 Tests grün, Reihenfolge der Zeilen im Browser mit echten Daten.
+**Deploy:** 12:17 Uhr, danach ohne Warnungen auf Sendung.

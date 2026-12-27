@@ -2435,11 +2435,12 @@ function applyStatus(data) {
     : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active')),
     musicMode ? null : data.stations.find((s) => s.id === data.current_id));
   document.getElementById('stopped-row').hidden = !data.stopped;
-  // Radio-Modus: Zeile 1 📻 roher Text des Senders, Zeile 2 🎵 erkannter Song.
+  // Radio-Modus: Zeile 1 🎵 roher Text des Senders, Zeile 2 💿 erkannter Song
+  // mit Album.
   // Titel aus Fingerprint-Cache/AcoustID/manueller
   // Eingabe werden dort bewusst (noch) nicht gezeigt, bis der Cache
   // bereinigt und kalibriert ist.
-  document.getElementById('now-playing').textContent = data.radio_text ? '📻 ' + data.radio_text : '';
+  document.getElementById('now-playing').textContent = data.radio_text ? '🎵 ' + data.radio_text : '';
   const songLine = document.getElementById('now-playing-song');
   // Album/Jahr hängen, sobald bekannt, hinten am Titel.
   let songText = data.now_playing || t('idx_song_pending');
@@ -2447,7 +2448,7 @@ function applyStatus(data) {
   if (data.now_playing && info) {
     songText += ' - ' + (info.album ? `${info.album} (${info.year})` : t('idx_song_released', {year: info.year}));
   }
-  songLine.textContent = data.radio_box ? '🎵 ' + songText : '';
+  songLine.textContent = data.radio_box ? '💿 ' + songText : '';
 
   // Zwei-Zeilen-Tag-Anzeige (News-Break/Musik-Player, seit 2026-08-15;
   // Radio-Song-Erkennung seit Phase 2) -- now_playing_tags ist nur in
@@ -2789,6 +2790,7 @@ function stationMeta(info) {
     span.textContent = value;
     meta.appendChild(span);
   };
+  if (info.country || info.state) text('📍');
   if (info.country) {
     meta.appendChild(infoImage('/flags/' + info.country.toLowerCase() + '.svg', countryName(info.country)));
   }
