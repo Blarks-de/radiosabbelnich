@@ -153,6 +153,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-28
+
+- v1.41.0: Knopf "Probe" in der Senderliste spielt einen Sender zur Probe, auch einen deaktivierten. "STOP" schaltet zum vorherigen zurück.
+
 ## 2026-12-27
 
 ### RadioSabbelNich hat jetzt eine API für Agenten

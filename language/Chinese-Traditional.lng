@@ -587,3 +587,7 @@ cfg_invalid_response=伺服器回應無效
 cfg_host_path_mounted=📁 目前由主機路徑掛載：{path}（透過 .env 的 {envVar} 變更 + 重新啟動容器）
 cfg_host_path_unknown=主機路徑未知（容器尚未以此檢視執行過 -- 執行 docker compose up -d --build radiosabbelnich 後會顯示）。
 cfg_language_saved=語言已儲存 — 正在重新載入頁面……
+cfg_probe=試聽
+cfg_probe_stop=STOP
+cfg_probe_title=試聽此電台；按 STOP 返回先前的電台。所有聽眾都會聽到。
+idx_probe_playing=試聽：{name}

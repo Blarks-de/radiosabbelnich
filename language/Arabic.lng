@@ -590,3 +590,7 @@ cfg_invalid_response=ردّ غير صالح من الخادم
 cfg_host_path_mounted=📁 مربوط حاليًا من مسار المضيف: {path} (يُغيَّر عبر {envVar} في .env + إعادة تشغيل الحاوية)
 cfg_host_path_unknown=مسار المضيف مجهول (لم تعمل الحاوية بعد مع هذا العرض -- يظهر بعد docker compose up -d --build radiosabbelnich).
 cfg_language_saved=حُفظت اللغة — يُعاد تحميل الصفحة …
+cfg_probe=تجربة
+cfg_probe_stop=STOP
+cfg_probe_title=استمع إلى هذه المحطة؛ يعيد STOP المحطة السابقة. يسمعها جميع المستمعين.
+idx_probe_playing=تجربة: {name}

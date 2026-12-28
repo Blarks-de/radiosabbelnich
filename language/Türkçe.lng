@@ -588,3 +588,7 @@ cfg_invalid_response=Sunucudan geçersiz yanıt
 cfg_host_path_mounted=📁 Ana makinedeki şu yoldan bağlı: {path} (.env içindeki {envVar} ile değiştirilir + konteyner yeniden başlatılır)
 cfg_host_path_unknown=Ana makine yolu bilinmiyor (konteyner henüz bu görünümle çalışmadı -- docker compose up -d --build radiosabbelnich sonrasında görünür).
 cfg_language_saved=Dil kaydedildi — sayfa yenileniyor …
+cfg_probe=Dene
+cfg_probe_stop=STOP
+cfg_probe_title=Bu istasyonu dinle; STOP öncekine döner. Tüm dinleyiciler duyar.
+idx_probe_playing=Deneniyor: {name}

@@ -587,3 +587,7 @@ cfg_invalid_response=Ugyldig svar fra tjeneren
 cfg_host_path_mounted=📁 Montert fra vertsstien: {path} (endres via {envVar} i .env + omstart av containeren)
 cfg_host_path_unknown=Vertsstien er ukjent (containeren har ikke kjørt med denne visningen ennå -- den vises etter docker compose up -d --build radiosabbelnich).
 cfg_language_saved=Språket er lagret — laster siden på nytt …
+cfg_probe=Prøv
+cfg_probe_stop=STOP
+cfg_probe_title=Lytt til denne stasjonen; STOP går tilbake til den forrige. Alle lyttere hører den.
+idx_probe_playing=Prøver: {name}

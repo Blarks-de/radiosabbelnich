@@ -587,3 +587,7 @@ cfg_invalid_response=Palvelimen vastaus on virheellinen
 cfg_host_path_mounted=📁 Liitetty isäntäkoneen polusta: {path} (muutetaan .env-tiedoston muuttujalla {envVar} + kontin uudelleenkäynnistys)
 cfg_host_path_unknown=Isäntäkoneen polku ei ole tiedossa (konttia ei ole vielä ajettu tämän näkymän kanssa -- se näkyy komennon docker compose up -d --build radiosabbelnich jälkeen).
 cfg_language_saved=Kieli tallennettu — sivu ladataan uudelleen …
+cfg_probe=Kokeile
+cfg_probe_stop=STOP
+cfg_probe_title=Kuuntele asemaa; STOP palaa edelliseen. Kaikki kuuntelijat kuulevat sen.
+idx_probe_playing=Kokeilussa: {name}

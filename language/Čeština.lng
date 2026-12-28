@@ -587,3 +587,7 @@ cfg_invalid_response=Neplatná odpověď serveru
 cfg_host_path_mounted=📁 Připojeno z cesty hostitele: {path} (změnit přes {envVar} v .env + restart kontejneru)
 cfg_host_path_unknown=Cesta hostitele neznámá (kontejner s tímto zobrazením ještě neběžel -- objeví se po docker compose up -d --build radiosabbelnich).
 cfg_language_saved=Jazyk uložen — stránka se znovu načítá …
+cfg_probe=Zkusit
+cfg_probe_stop=STOP
+cfg_probe_title=Poslechnout stanici; STOP se vrátí k předchozí. Slyší ji všichni posluchači.
+idx_probe_playing=Zkouška: {name}

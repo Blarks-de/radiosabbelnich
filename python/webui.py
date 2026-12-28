@@ -250,6 +250,8 @@ class SwitcherState:
         # Angehalten heißt: der Hauptloop sendet Stille (siehe request_playback()).
         self._playback_request = None  # "stop"/"play"
         self._stopped = False
+        self._probe = None  # Sender, der gerade probegehört wird
+        self._probe_request = None  # Sender-dict, False = beenden
         self._real_station = None
         self._request_waiters = []  # [(Request-Plätze, Event)], siehe loop_tick()
         self._stt_filter_cfg = dict(settings_store.DEFAULTS["stt_filter"])
@@ -486,6 +488,8 @@ class SwitcherState:
         Web-Interface fälschlich "Kein Sender aktiv" zeigen, obwohl aktiv
         eine MP3 läuft."""
         with self._lock:
+            if self._probe:
+                return self._probe
             if self._news_break_active:
                 return {"id": NEWS_BREAK_STATION_ID, "name": "📰 Nachrichten-Pause"}
             cid = self._current_id
@@ -630,6 +634,34 @@ class SwitcherState:
     def stopped(self) -> bool:
         with self._lock:
             return self._stopped
+
+    def request_probe(self, station):
+        """Probehören: Sender-dict (auch deaktiviert) oder False zum Beenden."""
+        with self._lock:
+            self._probe_request = station
+
+    def pop_probe_request(self):
+        with self._lock:
+            req, self._probe_request = self._probe_request, None
+            return req
+
+    def set_probe(self, station):
+        with self._lock:
+            self._probe = station
+            self._stopped = False
+            self._audio_levels = []
+            self._speech_probability = 0.0
+            self.christmas_markable = False
+            self._version += 1
+            self._version_cond.notify_all()
+
+    @property
+    def probe_id(self):
+        """Ein noch nicht abgeholter Wunsch zählt schon, sonst spränge der Knopf
+        zwischen Klick und Umschalten kurz zurück."""
+        with self._lock:
+            probe = self._probe if self._probe_request is None else self._probe_request
+            return probe["id"] if probe else None
 
     def real_station(self):
         """Der Sender hinter current_station(), auch in der Nachrichten-Pause."""
@@ -1781,6 +1813,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "next_id": next_id,
         "current_name": current["name"] if current else None,
         "stopped": stopped,
+        "probe_id": state.probe_id,
         "now_playing_song": {"artist": song.artist, "title": song.title or song.text} if song else None,
         "now_playing": now_playing,  # erkannter Song, im Radio-Modus nur vom Sender
         "now_playing_tags": now_playing_tags,
@@ -2515,6 +2548,7 @@ function applyStatus(data) {
   showCurrent(musicMode
     ? t('idx_music_mode_active')
     : data.stopped && data.current_name ? data.current_name  // "Angehalten" steht darunter
+    : data.probe_id && data.current_name ? t('idx_probe_playing', {name: data.current_name})
     : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active')),
     musicMode ? null : data.stations.find((s) => s.id === data.current_id));
   document.getElementById('stopped-row').hidden = !data.stopped;
@@ -3491,6 +3525,10 @@ if ('serviceWorker' in navigator) {
 let configFrame = null;
 function removeConfigFrame() {
   if (!configFrame) return;
+  // Eine Probe endet mit der Config-Seite. Von hier aus, weil Anfragen des
+  // Rahmens (auch sendBeacon) verloren gehen, sobald er entfernt wird.
+  const takeProbe = configFrame.contentWindow && configFrame.contentWindow.takeProbe;
+  if (takeProbe && takeProbe()) fetch('/api/config/probe/stop', {method: 'POST'}).catch(() => {});
   configFrame.remove();
   configFrame = null;
   document.body.style.overflow = '';
@@ -4131,7 +4169,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   td.col-weight { white-space: nowrap; }
   .card table.station-table td.col-weight .icon-btn { margin: 0; padding: .1rem .35rem; }
   .weight-value { display: inline-block; width: 1.8rem; text-align: center; }
-  .col-actions { width: 4.6rem; }
+  .col-actions { width: 8.4rem; }
   td.col-origin, td.col-format { font-size: .8rem; color: #888; }
   td.col-origin img { width: 1.2rem; height: .9rem; vertical-align: middle; margin-inline-end: .25rem; }
   td.col-actions { white-space: nowrap; text-align: end; }
@@ -4146,6 +4184,9 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     background: none; border: 1px solid #8886; border-radius: .3rem; color: inherit;
     padding: .2rem .4rem; margin-inline-start: .2rem;
   }
+  /* Feste Breite: "Probe" und "STOP" sollen die Zeile nicht verschieben. */
+  .card table.station-table .probe-btn { width: 3.4rem; padding-inline: 0; font-size: .75rem; }
+  .card table.station-table .probe-btn.on { background: #c33; border-color: #c33; color: #fff; }
   tr.station-detail td { border-top: 0; font-size: .8rem; color: #888; word-break: break-all; }
   .detail-format, .name-lang, .name-weight { display: none; }
   .edit-fields { display: grid; gap: .3rem; margin-bottom: .4rem; }
@@ -4254,7 +4295,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     .col-format, .col-weight, .col-lang, table.station-table thead { display: none; }
     .col-on { width: 1.7rem; }
     .col-origin { width: 3rem; }
-    .col-actions { width: 4.2rem; }
+    .col-actions { width: 7.2rem; }
     table.station-table td { padding: .3rem .15rem; }
     .card table.station-table .icon-btn { padding: .2rem .3rem; margin-inline-start: .1rem; }
     td.col-origin img { width: 1.1rem; height: .82rem; margin-inline-end: .15rem; }
@@ -5166,6 +5207,7 @@ async function loadStations() {
   for (const s of (status && status.stations) || []) {
     if (s.info) stationInfos[s.id] = s.info;
   }
+  if (status && !probeMine) setProbing(status.probe_id);
   lastStationsData = data;
   categories = data.categories;
   renderSttCategoryLanguages();  // categories jetzt bekannt -- siehe dortiger Docstring
@@ -5316,6 +5358,59 @@ function originCell(s) {
   return td;
 }
 
+// Probehören läuft über den normalen Stream, also für alle Hörer.
+let probingId = null;
+let probeMine = false;  // nur wer die Probe gestartet hat, beendet sie beim Verlassen
+let probeTimer = null;
+function showProbe(btn) {
+  const on = btn.dataset.id === probingId;
+  btn.textContent = t(on ? 'cfg_probe_stop' : 'cfg_probe');
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on);
+}
+function setProbing(id) {
+  probingId = id || null;
+  if (!probingId) probeMine = false;
+  // Nur die Knöpfe, nicht die Liste: sonst wären offene Eingaben weg.
+  document.querySelectorAll('.probe-btn').forEach(showProbe);
+  clearTimeout(probeTimer);
+  if (probingId) probeTimer = setTimeout(checkProbe, 2000);
+}
+// Die Probe kann auch anders enden: Sender stumm, auf der Startseite umgeschaltet.
+async function checkProbe() {
+  const before = probingId;
+  const status = await api('/api/status').catch(() => null);
+  if (probingId !== before) return;  // inzwischen geklickt
+  if (status && !status.probe_id && status.switch_error && status.switch_error.id === before) {
+    showMsg(t('idx_buffered_gone', {name: status.switch_error.name}), true);
+  }
+  setProbing(status ? status.probe_id : before);
+}
+async function toggleProbe(s) {
+  const start = probingId !== s.id;
+  const before = probingId;
+  const mineBefore = probeMine;
+  setProbing(start ? s.id : null);
+  probeMine = start;
+  try {
+    await api(start ? '/api/config/stations/' + encodeURIComponent(s.id) + '/probe' : '/api/config/probe/stop',
+              {method: 'POST'});
+  } catch (e) {
+    showMsg(t('common_error', {msg: e.message}), true);
+    setProbing(before);
+    probeMine = mineBefore;
+  }
+}
+// Ohne offene Config-Seite gäbe es keinen STOP-Knopf mehr.
+window.addEventListener('pagehide', () => {
+  if (probeMine) navigator.sendBeacon('/api/config/probe/stop');
+});
+window.takeProbe = () => {  // für die Startseite, siehe removeConfigFrame()
+  const mine = probeMine;
+  probeMine = false;
+  return mine;
+};
+
 // Liefert die Zeile und, aufgeklappt oder beim Bearbeiten, die Detailzeile.
 function renderStationRows(s) {
   const row = document.createElement('tr');
@@ -5381,7 +5476,12 @@ function renderStationRows(s) {
     btn.setAttribute('aria-label', t(key) + ': ' + s.name);
     btn.onclick = onclick;
     actions.appendChild(btn);
+    return btn;
   };
+  const probeBtn = iconButton('', 'cfg_probe_title', () => toggleProbe(s));
+  probeBtn.classList.add('probe-btn');
+  probeBtn.dataset.id = s.id;
+  showProbe(probeBtn);
   iconButton('✎', 'common_edit', () => { editingId = s.id; renderStationsList(); });
   iconButton('🗑', 'common_delete', async () => {
     if (!confirm(t('cfg_delete_confirm', {name: s.name}))) return;
@@ -7727,6 +7827,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._handle_station_action()
             elif self.path.startswith("/api/config/categories/"):
                 self._handle_category_action()
+            elif self.path == "/api/config/probe/stop":
+                state.request_probe(False)
+                self._send_json({"ok": True})
             elif self.path == "/api/config/settings":
                 self._handle_update_settings()
             elif self.path == "/api/config/stt-languages":
@@ -8563,7 +8666,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._send_json({"ok": False, "error": str(e)}, status=400)
 
         def _handle_station_action(self):
-            # Pfadschema: /api/config/stations/<id>[/delete|/toggle|/weight|/info]
+            # Pfadschema: /api/config/stations/<id>[/delete|/toggle|/weight|/info|/probe]
             rest = self.path[len("/api/config/stations/"):]
             parts = [p for p in rest.split("/") if p]
             if not parts:
@@ -8604,6 +8707,14 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                         state.station_info.set_override(
                             station_id, str(payload.get("country") or ""),
                             str(payload.get("state") or ""), str(payload.get("logo_url") or ""))
+                    self._send_json({"ok": True})
+                elif action == "probe":
+                    # Aus der Datei, nicht aus state: auch deaktivierte und eben
+                    # erst angelegte Sender.
+                    station = next((s for s in stations_store.load_all() if s["id"] == station_id), None)
+                    if station is None:
+                        raise KeyError(station_id)
+                    state.request_probe(station)
                     self._send_json({"ok": True})
                 elif action == "delete":
                     stations_store.delete(station_id)

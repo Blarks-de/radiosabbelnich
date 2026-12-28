@@ -588,3 +588,7 @@ cfg_invalid_response=Réponse du serveur non valide
 cfg_host_path_mounted=📁 Actuellement monté depuis le chemin de l’hôte : {path} (à changer par {envVar} dans .env + redémarrage du conteneur)
 cfg_host_path_unknown=Chemin de l’hôte inconnu (le conteneur n’a pas encore tourné avec cet affichage -- il apparaîtra après docker compose up -d --build radiosabbelnich).
 cfg_language_saved=Langue enregistrée — rechargement de la page …
+cfg_probe=Essai
+cfg_probe_stop=STOP
+cfg_probe_title=Écouter cette station ; STOP revient à la précédente. Tous les auditeurs l'entendent.
+idx_probe_playing=Essai : {name}

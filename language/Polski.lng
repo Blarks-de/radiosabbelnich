@@ -588,3 +588,7 @@ cfg_invalid_response=Nieprawidłowa odpowiedź serwera
 cfg_host_path_mounted=📁 Zamontowano ze ścieżki hosta: {path} (zmiana przez {envVar} w .env + restart kontenera)
 cfg_host_path_unknown=Ścieżka hosta nieznana (kontener nie działał jeszcze z tym widokiem -- pojawi się po docker compose up -d --build radiosabbelnich).
 cfg_language_saved=Język zapisany — odświeżanie strony …
+cfg_probe=Próba
+cfg_probe_stop=STOP
+cfg_probe_title=Posłuchaj tej stacji; STOP wraca do poprzedniej. Słyszą ją wszyscy słuchacze.
+idx_probe_playing=Próba: {name}

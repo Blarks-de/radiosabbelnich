@@ -630,3 +630,7 @@ idx_weight_title=Gewicht {weight}: kommt häufiger dran
 idx_buffered_heading=Parallel gepuffert
 idx_buffered_back_title=Zuletzt gehörter Sender
 idx_buffered_gone={name} liefert gerade nichts, der laufende Sender bleibt.
+cfg_probe=Probe
+cfg_probe_stop=STOP
+cfg_probe_title=Sender probehören, STOP schaltet zum vorherigen zurück. Alle Hörer hören mit.
+idx_probe_playing=Probe: {name}

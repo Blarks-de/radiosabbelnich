@@ -24,6 +24,7 @@
   - [Sprache-Gate für den Pause-Start (seit 2026-08-21)](#sprache-gate-für-den-pause-start-seit-2026-08-21)
 - [Radio-/Musik-Modus (Top-Level-Fork)](#radio-musik-modus-top-level-fork)
 - [Anhalten und Fortsetzen](#anhalten-und-fortsetzen)
+- [Probehören](#probehören)
 - [Fernsteuer-API (remote_api.py)](#fernsteuer-api-remote_apipy)
 - [Ereignisprotokoll und Lese-API (events.py, read_api.py)](#ereignisprotokoll-und-lese-api-eventspy-read_apipy)
   - [Aussetzer beim Hörer (listener_watch.py)](#aussetzer-beim-hörer-listener_watchpy)
@@ -1547,6 +1548,25 @@ gewünschter Wechsel (`resume_wanted()`) läuft danach über den normalen Weg im
 Loop. Der setzt voraus, dass eine Quelle da ist, und ignoriert etwa einen Klick
 auf den laufenden Sender. Der Zustand wird nicht gespeichert. Änderungen an der
 Senderliste greifen wie im Musik-Modus erst danach.
+
+## Probehören
+
+Eigener Zustand im Hauptloop (`probe`), gebaut wie das Anhalten: alle Quellen
+weg, dann spielt nur der Probesender, der Rest des Loops läuft nicht. Ein
+normaler Senderwechsel taugte nicht: Der Filter hätte sofort weitergezappt, und
+deaktivierte Sender lehnt er ab.
+
+- `current` bleibt der alte Sender, dorthin geht es zurück. Bei einem Wechsel von
+  Probe zu Probe ändert sich das Ziel nicht. Statistik, Titel-Logbuch und
+  Ereignisprotokoll zählen die Probe nicht mit.
+- Liefert der Sender nichts, geht es nach vier leeren Versuchen zurück. Das muss
+  unter 10 s bleiben, sonst wirft Icecast die Quelle samt Hörern hinaus.
+- `probe_id` im Status zählt schon den noch nicht abgeholten Wunsch, sonst spränge
+  der Knopf kurz zurück.
+- Beim Schließen der eingeblendeten Config-Seite schickt die **Startseite** den
+  Stopp. Anfragen aus dem Rahmen (auch `sendBeacon`) gehen in Chromium verloren,
+  sobald er entfernt wird.
+- Änderungen an der Senderliste wirken erst nach der Probe.
 
 ## Fernsteuer-API (remote_api.py)
 

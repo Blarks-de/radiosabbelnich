@@ -587,3 +587,7 @@ cfg_invalid_response=Ogiltigt svar från servern
 cfg_host_path_mounted=📁 Monterad från värdsökvägen: {path} (ändras via {envVar} i .env + omstart av containern)
 cfg_host_path_unknown=Värdsökvägen är okänd (containern har inte körts med den här vyn än -- den visas efter docker compose up -d --build radiosabbelnich).
 cfg_language_saved=Språket är sparat — läser om sidan …
+cfg_probe=Prova
+cfg_probe_stop=STOP
+cfg_probe_title=Lyssna på stationen; STOP går tillbaka till den förra. Alla lyssnare hör den.
+idx_probe_playing=Provar: {name}

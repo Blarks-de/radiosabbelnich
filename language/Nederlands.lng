@@ -587,3 +587,7 @@ cfg_invalid_response=Ongeldig antwoord van de server
 cfg_host_path_mounted=📁 Nu gekoppeld vanaf het hostpad: {path} (wijzigen via {envVar} in .env + container herstarten)
 cfg_host_path_unknown=Hostpad onbekend (de container heeft nog niet met deze weergave gedraaid -- na docker compose up -d --build radiosabbelnich verschijnt het).
 cfg_language_saved=Taal opgeslagen — pagina wordt herladen …
+cfg_probe=Proef
+cfg_probe_stop=STOP
+cfg_probe_title=Deze zender beluisteren; STOP keert terug naar de vorige. Alle luisteraars horen het.
+idx_probe_playing=Proef: {name}

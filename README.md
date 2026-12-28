@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.40.0%20%C2%B7%202026-12-27%2016:56%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.41.0%20%C2%B7%202026-12-28%2005:37%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.41.0 (28.12.2026):** Sender lassen sich in der Senderliste probehören: "Probe" spielt ihn, "STOP" holt den vorherigen zurück.
 
 **v1.40.0 (27.12.2026):** `scripts/weltreise_csv.py` sucht Sender aus 16 fernen Ländern, testet sie und schreibt eine Datei für den CSV-Import.
 
@@ -1286,6 +1288,13 @@ Millisekunden statt erst beim nächsten Poll-Tick.
   (`#sender`, `#pausen`, `#sprache`, `#musik`, `#system`) und bleibt beim
   Neuladen erhalten. Jeder Abschnitt ist eine Karte; die ausführliche
   Erklärung klappt über ⓘ auf.
+- **Probehören** (Knopf "Probe" in der Senderliste): spielt den Sender sofort,
+  auch einen deaktivierten. Aus dem Knopf wird "STOP", ein Klick darauf holt den
+  vorherigen Sender zurück (oder Musiksammlung bzw. Stille). Es läuft über den
+  normalen Stream, also hören alle mit. Währenddessen wird nicht gezappt, auch
+  Nachrichten-Pausen starten nicht. Die Probe endet auch, wenn die Config-Seite
+  geschlossen, auf der Startseite ein Sender gewählt oder gezappt wird, und von
+  selbst nach einigen Sekunden, wenn der Sender keinen Ton liefert.
 - **Senderliste** (Reiter "Sender") — eine Tabelle je Kategorie mit Haken,
   Name, Herkunft, Codec/Bitrate und Sprache. Ein Klick auf die Zeile zeigt
   die Stream-URL, ✎ bearbeitet, 🗑 löscht (mit Rückfrage). Herkunft und
@@ -1994,7 +2003,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.40.0%20%C2%B7%202026-12-27%2016:56%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.41.0%20%C2%B7%202026-12-28%2005:37%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2007,6 +2016,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.41.0 (2026-12-28):** Try out stations in the station list: "Try" plays one, "STOP" brings back the previous one.
 
 **v1.40.0 (2026-12-27):** `scripts/weltreise_csv.py` finds stations from 16 distant countries, tests them and writes a file for the CSV import.
 
@@ -3131,6 +3142,13 @@ waiting for the next poll tick.
   zapping, speech detection, music, system. The tab is part of the address
   (`#sender`, `#pausen`, `#sprache`, `#musik`, `#system`) and survives a
   reload. Each section is a card; ⓘ expands the detailed explanation.
+- **Trying out a station** ("Try" button in the station list): plays the station
+  right away, even a disabled one. The button turns into "STOP"; clicking it
+  brings back the previous station (or the music library or silence). It uses the
+  normal stream, so everyone hears it. Nothing is zapped meanwhile and no news
+  break starts. It also ends when the config page is closed, when a station is
+  chosen or zapped on the start page, and by itself after a few seconds if the
+  station delivers no sound.
 - **Station list** ("Stations" tab) — one table per category with
   checkbox, name, origin, codec/bitrate and language. Clicking a row shows
   the stream URL, ✎ edits, 🗑 deletes (after confirmation). Origin and

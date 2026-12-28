@@ -12094,3 +12094,26 @@ neu, 5 vorhanden, 0 fehlerhaft. Unit-Tests im Container und auf dem Host grün.
 
 **Noch nicht:** der Import selbst. Das Verhalten des Sabbel-Filters bei Sprachen
 ohne Modell ist aus dem Code gelesen, nicht an diesen Sendern gemessen.
+
+## 2026-12-27: Probehören in der Senderliste (v1.41.0)
+
+**Auslöser:** Nutzerwunsch: Knopf "Probe" auf der Config-Seite, der den laufenden
+Sender stoppt und den Probesender spielt, "STOP" stellt den alten wieder ein.
+
+**Umsetzung:** Neuer Zustand `probe` im Hauptloop, Endpunkte
+`/api/config/stations/<id>/probe` und `/api/config/probe/stop`. Die Startseite zeigt
+"Probe: <Name>". Ergänzt, ohne dass es verlangt war: Die Probe endet auch beim
+Schließen der Config-Seite, sonst liefe ein Sender ohne Filter und ohne STOP-Knopf.
+
+**Sackgasse:** `sendBeacon` aus dem Config-Rahmen ging beim Schließen verloren, der
+Probesender lief weiter. Jetzt schickt die Startseite den Stopp.
+
+**Verifiziert:** Sieben neue Hauptloop-Tests. Eigene Instanz mit echten Streams auf
+einem Test-Mount, in Chromium bedient (360 und 1100 px breit): Probe, STOP, toter
+Sender (Rückkehr nach rund 1 s mit Meldung), Schließen per Knopf, Zurück-Taste und
+Tab, Beenden von einer zweiten Seite.
+
+**Bekannt:** Nach einer Probe beginnt ein Titel der Musiksammlung von vorn.
+
+**Deployt am 2026-12-28:** Am laufenden Dienst ohne Hörer geprüft: Probe von
+ANTENNE BAYERN, danach STOP, Rückkehr zu 105'5 Spreeradio Rock.

@@ -130,6 +130,12 @@ SILENCE_DURATION_LIMIT = 30.0  # Sekunden
 # Häppchen der Stille im angehaltenen Zustand; bestimmt auch, wie schnell
 # "Fortsetzen" bemerkt wird.
 SILENCE_CHUNK_SECONDS = 0.25
+# Probehören: kurze Lesefenster, damit STOP sofort wirkt. Nach so vielen leeren
+# Versuchen in Folge geht es zurück; zusammen unter den 10 s, nach denen Icecast
+# eine stumme Quelle samt Hörern hinauswirft.
+PROBE_WINDOW_SECONDS = 0.5
+PROBE_READ_TIMEOUT = 2.0
+PROBE_FAILURE_LIMIT = 4
 
 # VU-Meter im Web-Interface: pro 1s-Analysefenster werden VU_SLICES_PER_WINDOW
 # Pegelwerte statt nur einem geliefert (siehe sub_window_dbfs()) -- das
@@ -1652,9 +1658,8 @@ def main():
             dead_until.clear()
         do_switch(reason, why=why)
 
-    def pause_playback():
-        """Anhalten: alle Verbindungen weg, ab jetzt sendet der Loop Stille.
-        Die Icecast-Quelle bleibt absichtlich verbunden, sonst endete der
+    def release_playback():
+        """Alle Verbindungen weg, für Anhalten und Probehören. Die Icecast-Quelle bleibt absichtlich verbunden, sonst endete der
         Stream für alle Hörer."""
         nonlocal kept
         note_news_break_interrupted()
@@ -1674,6 +1679,10 @@ def main():
         state.set_current(current["id"])  # statt der Pausen-Anzeige
         if music_index >= 0:
             state.set_music_status(False)
+
+    def pause_playback():
+        """Anhalten: ab jetzt sendet der Loop Stille."""
+        release_playback()
         state.set_stopped(True)
         log.info("⏸  Wiedergabe angehalten (sende Stille).")
 
@@ -1702,17 +1711,80 @@ def main():
             fp_checked_this_run = False
         state.set_stopped(False)
 
+    def start_probe(station: dict):
+        """Probehören: `station` direkt an die Hörer, ohne Filter, Statistik und
+        Watchdog. `current` bleibt der Sender, zu dem es zurückgeht."""
+        nonlocal probe, probe_failures
+        if probe is None and not stopped:
+            release_playback()
+        probe, probe_failures = station, 0
+        if song_recognizer:
+            song_recognizer.reset()  # sonst stünde der alte Titel am Probesender
+        source.start(station["url"])
+        state.set_probe(station)
+        log.info("🎧 Probehören: %s", station["name"])
+
+    def end_probe(resume: bool = True):
+        """Zurück zu dem, was vorher war (Sender, Musik, Stille)."""
+        nonlocal probe
+        log.info("🎧 Probehören beendet: %s", probe["name"])
+        probe = None
+        source.stop()
+        state.set_probe(None)
+        if stopped:
+            state.set_stopped(True)
+        elif resume and (current_mode != "music" or probe_music):
+            resume_playback()
+
+    probe = None  # Sender, der gerade probegehört wird
+    probe_failures = 0
+    probe_music = False  # lief vor der Probe ein Titel der Musiksammlung?
     stopped = False
     silence = np.zeros(int(SAMPLE_RATE * SILENCE_CHUNK_SECONDS) * 2, dtype=np.int16)
     silence_due = 0.0
 
     try:
         while True:
-            state.set_real_station(current)
+            state.set_real_station(probe or current)
             state.loop_tick()
             event_log.tick(current, current_mode, has_listener(), time.time(), time.monotonic())
             station_stats.flush_if_due(time.time())
             playback = state.pop_playback_request()
+            wanted_probe = state.pop_probe_request()
+            if wanted_probe:
+                if probe is None:
+                    probe_music = music_index >= 0
+                start_probe(wanted_probe)
+            elif probe is not None:
+                # Was sonst nur der übersprungene Rest des Loops abholt, darf
+                # nach der Probe nicht verspätet auf den alten Sender wirken.
+                state.pop_music_stop_request()
+                state.pop_news_break_skip_request()
+                state.pop_christmas_mark_request()
+                if state.pop_filter_toggle_request():
+                    state.set_filter_enabled(not state.filter_enabled)
+                skip = state.pop_skip_request()  # "ZAPPEN!" gilt dem Probesender
+                if playback == "stop":
+                    end_probe(resume=False)
+                elif wanted_probe is False or skip or state.resume_wanted():
+                    end_probe()
+            if probe is not None:
+                pcm, pcm_stereo = source.read_window(PROBE_WINDOW_SECONDS, PROBE_READ_TIMEOUT)
+                if pcm.size:
+                    probe_failures = 0
+                    write_audio(pcm_stereo)
+                    state.set_audio_levels(sub_window_dbfs(pcm))
+                    state.set_stream_song(probe["id"], source.reads_titles, source.song, source.radio_text)
+                    continue
+                probe_failures += 1
+                if probe_failures < PROBE_FAILURE_LIMIT:
+                    write_audio(silence)
+                    time.sleep(SILENCE_CHUNK_SECONDS)  # beendetes ffmpeg antwortet sofort
+                    continue
+                log.warning("⚠ Probehören: '%s' liefert kein Audio (%s).",
+                            probe["name"], events.error_of(source))
+                state.set_switch_error(probe)
+                end_probe()
             if playback == "stop" and not stopped:
                 pause_playback()
                 stopped = True

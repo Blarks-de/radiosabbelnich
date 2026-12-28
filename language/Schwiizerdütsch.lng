@@ -587,3 +587,7 @@ cfg_invalid_response=Ungültigi Antwort vom Server
 cfg_host_path_mounted=📁 Grad vom Host-Pfad ghänkt: {path} (ändere über {envVar} i de .env + Container neu starte)
 cfg_host_path_unknown=Host-Pfad unbekannt (de Container isch no nöd mit dere Aasicht gloffe -- nach docker compose up -d --build radiosabbelnich erschint er).
 cfg_language_saved=Sprooch gspeicheret — Site wird neu glade …
+cfg_probe=Prob
+cfg_probe_stop=STOP
+cfg_probe_title=Sender probelose, STOP schaltet zum vorherige zrugg. Alli Hörer losed mit.
+idx_probe_playing=Prob: {name}

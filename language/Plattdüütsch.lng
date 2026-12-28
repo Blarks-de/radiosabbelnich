@@ -587,3 +587,7 @@ cfg_invalid_response=Ungüllige Antwoort vun den Server
 cfg_host_path_mounted=📁 Inhängt vun den Host-Padd: {path} (ännern över {envVar} in .env + Container nie starten)
 cfg_host_path_unknown=Host-Padd unbekannt (de Container is noch nich mit disse Ansicht lopen -- na docker compose up -d --build radiosabbelnich steiht he dor).
 cfg_language_saved=Spraak sekert — Siet warrt nie laadt …
+cfg_probe=Proov
+cfg_probe_stop=STOP
+cfg_probe_title=Sender to Proov hören, STOP geiht trüch na den vörigen. All Tohörers höört mit.
+idx_probe_playing=Proov: {name}

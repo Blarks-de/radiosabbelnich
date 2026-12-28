@@ -218,7 +218,7 @@ class MainLoopTests(unittest.TestCase):
             def stop(self):
                 pass
 
-            def read_window(self, seconds):
+            def read_window(self, seconds, timeout=None):
                 empty = np.array([], dtype=np.int16)
                 if threading.current_thread() is not threading.main_thread():
                     real_time.sleep(0.002)
@@ -320,6 +320,61 @@ class MainLoopTests(unittest.TestCase):
                       script={30: lambda state: state.request_switch("a")})
         self.assertEqual(self.recorded("start", "switch"),
                          [("start", "a", None), ("switch", "b", "speech"), ("switch", "a", "manual")])
+
+    def probe(self, state, wanted="x"):
+        state.request_probe(wanted and {"id": wanted, "name": wanted.upper(), "url": "http://" + wanted})
+
+    def test_probe_plays_without_zapping_and_returns(self):
+        seen = {}
+        self.run_loop(60, lambda url, sec: url == "http://x", script={
+            10: self.probe,
+            30: lambda state: seen.update(id=state.probe_id, now=state.current_station()["id"],
+                                          home=state.current_id),
+            40: lambda state: self.probe(state, False),
+            50: lambda state: seen.update(after=state.probe_id, back=state.current_station()["id"])})
+        self.assertEqual(seen, {"id": "x", "now": "x", "home": "a", "after": None, "back": "a"})
+        self.assertEqual(self.opened, ["http://a", "http://x", "http://a"])
+        self.assertEqual(self.recorded("switch"), [])
+
+    def test_probe_from_one_station_to_the_next_returns_to_the_first(self):
+        self.run_loop(60, lambda url, sec: False, script={
+            10: self.probe, 20: lambda state: self.probe(state, "y"), 30: lambda state: self.probe(state, False)})
+        self.assertEqual(self.opened, ["http://a", "http://x", "http://y", "http://a"])
+
+    def test_silent_probe_gives_up_by_itself(self):
+        seen = {}
+        self.run_loop(60, lambda url, sec: False, missing=lambda sec: 11.2 <= sec < 14, script={
+            10: self.probe, 30: lambda state: seen.update(id=state.probe_id, error=state._switch_error["id"])})
+        self.assertEqual(seen, {"id": None, "error": "x"})
+        self.assertEqual(self.opened, ["http://a", "http://x", "http://a"])
+
+    def test_choosing_a_station_or_zapping_ends_the_probe(self):
+        self.run_loop(60, lambda url, sec: False, script={
+            10: self.probe, 20: lambda state: state.request_switch("b")})
+        self.assertEqual(self.opened[-1], "http://b")
+        self.assertEqual(self.recorded("switch"), [("switch", "b", "manual")])
+        self.run_loop(60, lambda url, sec: False, script={
+            10: self.probe, 20: lambda state: state.request_skip()})
+        self.assertEqual(self.opened, ["http://a", "http://x", "http://a"])
+
+    def test_probe_while_stopped_returns_to_silence(self):
+        seen = {}
+        self.run_loop(60, lambda url, sec: False, script={
+            5: lambda state: state.request_playback("stop"), 10: self.probe,
+            20: lambda state: seen.update(probing=state.stopped),
+            30: lambda state: self.probe(state, False),
+            40: lambda state: seen.update(after=state.stopped),
+            50: lambda state: state.request_playback("play")})  # sonst endet der Testlauf nie
+        self.assertEqual(seen, {"probing": False, "after": True})
+        self.assertEqual(self.opened, ["http://a", "http://x", "http://a"])
+
+    def test_stop_during_probe_stops_everything(self):
+        seen = {}
+        self.run_loop(60, lambda url, sec: False, script={
+            10: self.probe, 20: lambda state: state.request_playback("stop"),
+            40: lambda state: seen.update(stopped=state.stopped, id=state.probe_id),
+            50: lambda state: state.request_playback("play")})
+        self.assertEqual(seen, {"stopped": True, "id": None})
 
     def test_events_show_a_dead_station_from_reconnect_to_switch(self):
         self.run_loop(40, lambda url, sec: False, missing=lambda sec: 10 <= sec < 16)
