@@ -626,5 +626,5 @@ ait_hits={hits} af {n} rigtige ({percent})
 ait_hit_hint=AI'ens kategori sammenlignes med din dom. "Usikker" tæller som fejl, dit "Ved ikke" tæller ikke med.
 ait_false_green=Musik fejlagtigt GRØN: {n}
 ait_false_red=Reklame/snak fejlagtigt RØD: {n}
-ait_cost=Omkostninger hidtil: {cost} for {n} samples
+ait_cost=Pris ifølge prisliste: {cost} for {n} samples (gratis niveau: 0)
 ait_cost_all=Fremskrevet til alle {n} gemte samples: {cost}

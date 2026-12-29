@@ -625,5 +625,5 @@ ait_hits={hits} z {n} správně ({percent})
 ait_hit_hint=Kategorie AI se porovnává s tvým posouzením. „Nejisté“ se počítá jako chyba, tvoje „Nevím“ se nezapočítává.
 ait_false_green=Hudba chybně ZELENÁ: {n}
 ait_false_red=Reklama/kecání chybně ČERVENÁ: {n}
-ait_cost=Dosavadní náklady: {cost} za {n} vzorků
+ait_cost=Náklady podle ceníku: {cost} za {n} vzorků (bezplatný tarif: 0)
 ait_cost_all=Odhad pro všech {n} uložených vzorků: {cost}

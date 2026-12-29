@@ -626,5 +626,5 @@ ait_hits={hits} de {n} correctas ({percent})
 ait_hit_hint=Se compara la categoría de la IA con tu valoración. «Dudoso» cuenta como error, tu «No lo sé» no se cuenta.
 ait_false_green=Música en VERDE por error: {n}
 ait_false_red=Publicidad/cháchara en ROJO por error: {n}
-ait_cost=Coste hasta ahora: {cost} por {n} muestras
+ait_cost=Coste según tarifa: {cost} por {n} muestras (plan gratuito: 0)
 ait_cost_all=Estimado para las {n} muestras guardadas: {cost}

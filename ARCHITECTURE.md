@@ -387,7 +387,7 @@ flowchart LR
     L[Hauptloop] -- Fenster, Sample, Umschalten --> R[SampleRecorder-Thread]
     R -- FLAC + aufnahmen.db --> D[(data/ki_test)]
     S[scripts/ki_pruefung.py auf dem Host] -- Auswahl, KI-Urteile --> D
-    S <--> G[Gemini]
+    S <--> G[Gemini, auf Wunsch OpenAI]
     W[Testseite /ki-test] -- Urteile des Nutzers --> D
 ```
 
@@ -403,6 +403,16 @@ flowchart LR
   wird, ist offen, ob umgeschaltet worden wäre.
 - **Der API-Schlüssel bleibt auf dem Host.** Der Container bekommt ihn nicht, denn
   die Weboberfläche hat keine Anmeldung.
+- **Kein Ausweichen auf einen anderen Anbieter.** OpenAI kostet Geld, deshalb
+  entscheidet allein `KI_ANBIETER`. Fehlt der Schlüssel des gewählten, bricht das
+  Skript ab, auch wenn der andere vorhanden ist.
+- **Erschöpfte Kontingente sind kein Fehler:** Bei Gemini wartet das Skript eine Minute
+  oder bis Mitternacht pazifischer Zeit. Google nennt die Limits des kostenlosen
+  Tarifs nur in AI Studio, daher sind sie einstellbar. Ausnahme ist "limit: 0", sonst
+  würde es ewig warten. Bei OpenAI heißt 429 oft "Guthaben leer", das bricht ab.
+- **OpenAI über die Responses API mit `gpt-6.3-astra`:** Nur dieses Modell hat laut Doku
+  Audio-Eingabe und Structured Outputs. FLAC nimmt es nicht, daher WAV; den Kopf
+  schreibt Python, weil ffmpeg in einer Pipe die Länge nicht nachtragen kann.
 - **Blind heißt serverseitig blind:** `/api/ki-test` enthält für offene Samples weder
   KI-Urteil noch Erkennungsart. Das erste Urteil des Nutzers ist endgültig.
 - Die KI bekommt die ganze Aufnahme und zusätzlich den herausgeschnittenen
@@ -2592,6 +2602,8 @@ sicherer: dessen Endpunkte bleiben offen.
   markiert, ein Import ersetzt sie (in der Vorschau sichtbar). Neue Sender werden
   nicht auf Audio geprüft.
 - Die Knopfleiste der Startseite ist bei 360 px Breite zu breit (rund 434 px).
+- KI-Prüfung: Die Vorgabe von 5 Anfragen pro Minute für Gemini ist vorsichtig geraten.
+  Die OpenAI-Anbindung ist nur nach der Doku gebaut und nie mit Audio gelaufen.
 - KI-Prüfung der Samples: Die Ampelschwelle (85 %) ist eine Vorgabe und noch nicht an
   echten Urteilen geprüft. Ein einzelnes Sample lässt sich weiter nur löschen, nicht
   deaktivieren; ein gelöschtes wird beim nächsten Vorkommen neu gelernt.

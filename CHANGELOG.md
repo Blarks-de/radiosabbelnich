@@ -155,6 +155,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-29
 
+- v1.43.0: KI-Prüfung mit Verbindungstest, Pause bei erreichten Limits und OpenAI als einstellbarer Alternative (`KI_ANBIETER`). Vorgabe bleibt Gemini im kostenlosen Tarif, ein automatischer Wechsel findet nie statt.
+
 - v1.42.0: Testlauf "KI prüft Samples": längere Testaufnahmen zu jeder Fingerprint-Erkennung (`SAMPLE_RECORDINGS_MAX_MB`, Vorgabe aus), `scripts/ki_pruefung.py` für Auswahl und Prüfung mit Gemini, Blindtest mit Ampel und Auswertung unter `/ki-test`.
 
 ## 2026-12-28

@@ -625,5 +625,5 @@ ait_hits={hits}/{n} oikein ({percent})
 ait_hit_hint=Tekoälyn luokkaa verrataan omaan arvioosi. ”Epävarma” lasketaan virheeksi, ”En tiedä” jätetään pois.
 ait_false_green=Musiikki virheellisesti VIHREÄ: {n}
 ait_false_red=Mainos/höpinä virheellisesti PUNAINEN: {n}
-ait_cost=Kulut tähän asti: {cost}, {n} näytettä
+ait_cost=Kulut hinnaston mukaan: {cost}, {n} näytettä (ilmaistaso: 0)
 ait_cost_all=Arvio kaikille {n} tallennetulle näytteelle: {cost}

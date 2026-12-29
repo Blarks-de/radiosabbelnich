@@ -625,5 +625,5 @@ ait_hits={hits} vo {n} richtig ({percent})
 ait_hit_hint=D KI-Kategorie wird mit dim Urteil vergliche. «Unsicher» zellt als Fähler, dis «Weiss nöd» zellt nöd mit.
 ait_false_green=Musig fälschlich GRÜEN: {n}
 ait_false_red=Werbig/Gschnurr fälschlich ROT: {n}
-ait_cost=Chöschte bis jetzt: {cost} für {n} Samples
+ait_cost=Chöschte nach Prislischte: {cost} für {n} Samples (im gratis Tarif: 0)
 ait_cost_all=Hochgrächnet uf alli {n} gspeicherete Samples: {cost}

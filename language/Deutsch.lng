@@ -668,5 +668,5 @@ ait_hits={hits} von {n} richtig ({percent})
 ait_hit_hint=Verglichen wird die KI-Kategorie mit deinem Urteil. „Unsicher“ zählt als Fehler, dein „Weiß nicht“ bleibt außen vor.
 ait_false_green=Musik fälschlich GRÜN: {n}
 ait_false_red=Werbung/Gesabbel fälschlich ROT: {n}
-ait_cost=Bisherige Kosten: {cost} für {n} Samples
+ait_cost=Kosten laut Preisliste: {cost} für {n} Samples (im kostenlosen Tarif: 0)
 ait_cost_all=Hochgerechnet auf alle {n} gespeicherten Samples: {cost}

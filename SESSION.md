@@ -12152,3 +12152,26 @@ Testseite geprüft. Die erste Aufnahme kam nach 16 Minuten Musik bei 113.fm: 11,
 Sample bei 8 bis 10 s, 612 KB, "neu gelernt, umgeschaltet".
 
 **Noch nicht:** Auswahl der 50 Samples und der Lauf damit.
+
+## 2026-12-29: KI-Prüfung mit Limits und zweitem Anbieter (v1.43.0)
+
+**Auslöser:** Vorgabe des Nutzers: Gemini im kostenlosen Tarif bleibt Standard, OpenAI
+nur auf ausdrückliche Umstellung, bei erreichten Limits pausieren statt abbrechen.
+
+**Umsetzung:** `KI_ANBIETER`, je Anbieter eigene Variablen für Schlüssel und Modell,
+Anfragezähler in `data/ki_test/anfragen.db` (überlebt Neustarts des Skripts), Schritt
+`verbindungstest`. Prompt, Kategorien, Ampel und Blindtest sind unverändert. Der
+Verbindungstest zeigt sein Urteil, das Sample ist deshalb von der Auswahl
+ausgeschlossen.
+
+**Laut Doku (2026-12-29):** `gemini-3.5-flash-lite` nimmt Audio an, die Eingabe ist im
+kostenlosen Tarif frei. Limits dafür stehen nur in AI Studio. OpenAI:
+`gpt-6.3-astra`, 8 / 40 USD je 1 Mio. Tokens, 20 Audio-Tokens/s, kein FLAC.
+Geschätzt für 50 Samples: Gemini 0,03 USD (falls abgerechnet), OpenAI 1,13 USD.
+
+**Verifiziert:** Alle 20 Testmodule im Container grün. Verbindungstest mit einer echten
+Aufnahme an Gemini: 605 Tokens Eingabe, 45 Ausgabe, Antwort "werbung", 100 %. Bei
+OpenAI nur Schlüssel und Modell abgefragt, kein Audio gesendet.
+
+**Noch nicht:** Der 50er-Lauf. Der geänderte Kostentext auf `/ki-test` erscheint erst
+nach dem nächsten Rebuild.

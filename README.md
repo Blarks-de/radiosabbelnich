@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.42.0%20%C2%B7%202026-12-29%2018:20%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.43.0%20%C2%B7%202026-12-29%2018:38%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.43.0 (29.12.2026):** Die KI-Prüfung hält die Limits des kostenlosen Gemini-Tarifs ein und macht nach einer Pause von selbst weiter. OpenAI ist als Alternative einstellbar.
 
 **v1.42.0 (29.12.2026):** Testlauf: Eine KI prüft, ob gelernte Werbe-Samples in Wirklichkeit Musik sind, mit Blindtest unter `/ki-test` ([Anleitung](#samples-von-einer-ki-prüfen-lassen-test)). Standardmäßig aus.
 
@@ -1377,19 +1379,31 @@ vermutlich Musik. Ein Testlauf mit 50 Samples zeigt, ob eine audiofähige KI
    Erkennung eine Aufnahme in `data/ki_test/aufnahmen/` (FLAC): bis zu 8 s Vorlauf,
    das Sample und was bis zum Umschalten noch kommt, höchstens 8 s. Ist das Limit
    erreicht, werden die ältesten gelöscht. Leer oder 0 schaltet das wieder ab.
-2. `python3 scripts/ki_pruefung.py status` zeigt, wie viele es schon sind,
-   `… auswahl` wählt 50 gemischt aus und kopiert sie.
-3. `GEMINI_API_KEY` in `.env` eintragen und `… pruefen` starten. Das Skript nennt
-   zuerst die geschätzten Kosten und sendet erst nach "ja". Nach einem Abbruch
-   einfach wiederholen, Geprüftes wird nicht erneut gesendet.
+2. `GEMINI_API_KEY` in `.env` eintragen, dazu am besten die eigenen Limits aus
+   [AI Studio](https://aistudio.google.com/rate-limit) (`GEMINI_LIMIT_PRO_MINUTE`,
+   `GEMINI_LIMIT_PRO_TAG`). `python3 scripts/ki_pruefung.py verbindungstest` sendet
+   zur Probe eine einzige Aufnahme und zeigt die Antwort. Dieses Sample kommt dafür
+   nicht mehr in die Auswahl.
+3. `… status` zeigt, wie viele Aufnahmen es gibt, `… auswahl` wählt 50 gemischt aus,
+   `… pruefen` sendet sie. Vorher stehen Anbieter, Modell, Anzahl und Kosten da,
+   gesendet wird erst nach "ja". Ist ein Limit erreicht, wartet das Skript und macht
+   dann weiter. Nach einem Abbruch einfach wiederholen, Geprüftes wird nicht erneut
+   gesendet.
 4. Unter `http://<rechner>:5000/ki-test` jedes Sample selbst anhören und
    beurteilen. Erst danach erscheint das KI-Urteil mit Ampel: grün (Werbung,
    Gesabbel, Jingle ab 85 %), rot (Musik ab 85 %), sonst gelb. Darunter stehen
    Trefferquote, Fehlurteile und Kosten. Die Schwelle ist dort einstellbar.
 
-Gesendet werden nur die Tonausschnitte, kein Sendername. Im kostenlosen Tarif darf
-Google sie laut eigener Doku zur Produktverbesserung nutzen. Anderes Modell:
-`KI_MODEL` in `.env` oder `--modell`, dazu `--preis EIN AUS` (USD je 1 Mio. Tokens).
+Gesendet werden nur die Tonausschnitte, kein Sendername. Im kostenlosen Tarif
+nutzt Google Eingaben zur Produktverbesserung, für Nutzer im EWR, in der Schweiz und
+in Großbritannien gelten laut Nutzungsbedingungen aber die Datenregeln des bezahlten.
+
+**OpenAI statt Gemini:** `KI_ANBIETER=openai` und `OPENAI_API_KEY` in `.env`. Das
+kostet Geld, für 50 Samples geschätzt gut 1 USD. Von selbst wechselt das Skript nie,
+auch nicht bei Fehlern. Für den Versand wird dabei in WAV umgewandelt.
+
+Andere Modelle: `GEMINI_MODEL` und `OPENAI_MODEL` in `.env` oder `--modell`, dazu
+`--preis EIN AUS` (USD je 1 Mio. Tokens).
 
 ### Im Heimnetz automatisch finden (DLNA)
 
@@ -2036,7 +2050,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.42.0%20%C2%B7%202026-12-29%2018:20%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.43.0%20%C2%B7%202026-12-29%2018:38%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2049,6 +2063,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.43.0 (2026-12-29):** The AI check respects the limits of the free Gemini tier and carries on by itself after a pause. OpenAI can be configured as an alternative.
 
 **v1.42.0 (2026-12-29):** Test run: an AI checks whether learned ad samples are actually music, with a blind test at `/ki-test` ([instructions](#having-an-ai-check-the-samples-test)). Off by default.
 
@@ -3259,19 +3275,31 @@ Gemini) detects that reliably. It does not change the zapping.
    leaves a recording in `data/ki_test/aufnahmen/` (FLAC): up to 8 s before, the
    sample itself and whatever follows until the switch, at most 8 s. Once the limit
    is reached, the oldest are deleted. Empty or 0 turns this off again.
-2. `python3 scripts/ki_pruefung.py status` shows how many there are,
-   `… auswahl` picks a mix of 50 and copies them.
-3. Put `GEMINI_API_KEY` into `.env` and run `… pruefen`. The script first shows the
-   estimated cost and only sends after you type "ja". If it was interrupted, just
-   repeat it, checked samples are not sent again.
+2. Put `GEMINI_API_KEY` into `.env`, ideally along with your own limits from
+   [AI Studio](https://aistudio.google.com/rate-limit) (`GEMINI_LIMIT_PRO_MINUTE`,
+   `GEMINI_LIMIT_PRO_TAG`). `python3 scripts/ki_pruefung.py verbindungstest` sends a
+   single recording as a trial and shows the answer. That sample is then left out of
+   the selection.
+3. `… status` shows how many recordings there are, `… auswahl` picks a mix of 50,
+   `… pruefen` sends them. It first shows provider, model, number and cost and only
+   sends after you type "ja". When a limit is reached, the script waits and then
+   carries on. If it was interrupted, just repeat it, checked samples are not sent
+   again.
 4. Open `http://<host>:5000/ki-test`, listen to each sample and judge it yourself.
    Only then does the AI verdict appear with its light: green (ad, chatter, jingle
    from 85 %), red (music from 85 %), otherwise yellow. Below you find hit rate,
    wrong verdicts and cost. The threshold can be changed there.
 
-Only the audio excerpts are sent, no station name. On the free tier Google may use
-them to improve its products, according to its own documentation. Another model:
-`KI_MODEL` in `.env` or `--modell`, plus `--preis IN OUT` (USD per 1M tokens).
+Only the audio excerpts are sent, no station name. On the free tier Google uses
+input to improve its products; for users in the EEA, Switzerland and the UK, however,
+the terms apply the data rules of the paid tier.
+
+**OpenAI instead of Gemini:** `KI_ANBIETER=openai` and `OPENAI_API_KEY` in `.env`.
+This costs money, an estimated 1 USD or a little more for 50 samples. The script
+never switches by itself, not even on errors. Audio is converted to WAV for sending.
+
+Other models: `GEMINI_MODEL` and `OPENAI_MODEL` in `.env` or `--modell`, plus
+`--preis IN OUT` (USD per 1M tokens).
 
 ### Automatic discovery on the home network (DLNA)
 

@@ -625,5 +625,5 @@ ait_hits={n} 个中 {hits} 个正确（{percent}）
 ait_hit_hint=将 AI 的类别与你的判断比较。AI 的“不确定”算作错误，你选“不确定是什么”的不计入。
 ait_false_green=音乐被误判为绿色：{n}
 ait_false_red=广告/闲聊被误判为红色：{n}
-ait_cost=目前费用：{n} 个样本共 {cost}
+ait_cost=按价目表计算的费用：{n} 个样本共 {cost}（免费层级：0）
 ait_cost_all=全部 {n} 个已存样本的预计费用：{cost}

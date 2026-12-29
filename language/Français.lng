@@ -626,5 +626,5 @@ ait_hits={hits} sur {n} corrects ({percent})
 ait_hit_hint=La catégorie de l'IA est comparée à votre avis. « Incertain » compte comme une erreur, votre « Je ne sais pas » est exclu.
 ait_false_green=Musique classée VERT à tort : {n}
 ait_false_red=Pub/bavardage classé ROUGE à tort : {n}
-ait_cost=Coût actuel : {cost} pour {n} extraits
+ait_cost=Coût selon le tarif : {cost} pour {n} extraits (offre gratuite : 0)
 ait_cost_all=Projection pour les {n} extraits enregistrés : {cost}

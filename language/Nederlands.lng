@@ -625,5 +625,5 @@ ait_hits={hits} van {n} goed ({percent})
 ait_hit_hint=De AI-categorie wordt vergeleken met jouw oordeel. "Onzeker" telt als fout, jouw "Weet niet" telt niet mee.
 ait_false_green=Muziek ten onrechte GROEN: {n}
 ait_false_red=Reclame/geklets ten onrechte ROOD: {n}
-ait_cost=Kosten tot nu toe: {cost} voor {n} samples
+ait_cost=Kosten volgens prijslijst: {cost} voor {n} samples (gratis versie: 0)
 ait_cost_all=Geschat voor alle {n} opgeslagen samples: {cost}

@@ -625,5 +625,5 @@ ait_hits={hits} av {n} riktige ({percent})
 ait_hit_hint=KI-ens kategori sammenlignes med din vurdering. «Usikker» teller som feil, ditt «Vet ikke» teller ikke med.
 ait_false_green=Musikk feilaktig GRØNN: {n}
 ait_false_red=Reklame/prat feilaktig RØD: {n}
-ait_cost=Kostnad så langt: {cost} for {n} samples
+ait_cost=Kostnad ifølge prislisten: {cost} for {n} samples (gratisnivå: 0)
 ait_cost_all=Beregnet for alle {n} lagrede samples: {cost}

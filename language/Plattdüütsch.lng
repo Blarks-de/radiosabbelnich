@@ -625,5 +625,5 @@ ait_hits={hits} vun {n} richtig ({percent})
 ait_hit_hint=De KI-Kategorie warrt mit dien Oordeel vergleken. „Nich seker“ tellt as Fehler, dien „Weet nich“ tellt nich mit.
 ait_false_green=Musik verkehrt GRÖÖN: {n}
 ait_false_red=Warven/Sabbel verkehrt ROOT: {n}
-ait_cost=Kosten bet nu: {cost} för {n} Samples
+ait_cost=Kosten na de Prieslist: {cost} för {n} Samples (in’n free Tarif: 0)
 ait_cost_all=Hoochrekent op all {n} spiekerten Samples: {cost}

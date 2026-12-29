@@ -625,5 +625,5 @@ ait_hits={hits} av {n} rätt ({percent})
 ait_hit_hint=AI:ns kategori jämförs med ditt omdöme. "Osäker" räknas som fel, ditt "Vet inte" räknas inte med.
 ait_false_green=Musik felaktigt GRÖN: {n}
 ait_false_red=Reklam/prat felaktigt RÖD: {n}
-ait_cost=Kostnad hittills: {cost} för {n} samplingar
+ait_cost=Kostnad enligt prislistan: {cost} för {n} samplingar (gratisnivå: 0)
 ait_cost_all=Beräknat för alla {n} sparade samplingar: {cost}

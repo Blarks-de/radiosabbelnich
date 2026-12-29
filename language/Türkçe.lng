@@ -626,5 +626,5 @@ ait_hits={n} örnekten {hits} doğru ({percent})
 ait_hit_hint=Yapay zekânın kategorisi senin kararınla karşılaştırılır. "Belirsiz" hata sayılır, senin "Bilmiyorum" yanıtın sayılmaz.
 ait_false_green=Yanlışlıkla YEŞİL olan müzik: {n}
 ait_false_red=Yanlışlıkla KIRMIZI olan reklam/gevezelik: {n}
-ait_cost=Şimdiye kadarki maliyet: {n} örnek için {cost}
+ait_cost=Fiyat listesine göre maliyet: {n} örnek için {cost} (ücretsiz katman: 0)
 ait_cost_all=Kayıtlı {n} örneğin tümü için tahmin: {cost}

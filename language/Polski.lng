@@ -626,5 +626,5 @@ ait_hits={hits} z {n} trafnych ({percent})
 ait_hit_hint=Kategoria AI jest porównywana z twoją oceną. „Niepewne” liczy się jako błąd, twoje „Nie wiem” jest pomijane.
 ait_false_green=Muzyka błędnie ZIELONA: {n}
 ait_false_red=Reklama/gadanie błędnie CZERWONE: {n}
-ait_cost=Dotychczasowy koszt: {cost} za {n} próbek
+ait_cost=Koszt według cennika: {cost} za {n} próbek (plan darmowy: 0)
 ait_cost_all=Szacunek dla wszystkich {n} zapisanych próbek: {cost}

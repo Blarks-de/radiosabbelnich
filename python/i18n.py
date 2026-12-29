@@ -559,7 +559,7 @@ _BASE_STRINGS = {
     'ait_hit_hint': 'The AI category is compared with your judgement. "Unsure" counts as a miss, your "Don\'t know" is left out.',
     'ait_false_green': 'Music wrongly GREEN: {n}',
     'ait_false_red': 'Ads/chatter wrongly RED: {n}',
-    'ait_cost': 'Cost so far: {cost} for {n} samples',
+    'ait_cost': 'Cost at list price: {cost} for {n} samples (free tier: 0)',
     'ait_cost_all': 'Projected for all {n} stored samples: {cost}',
     'idx_xmas_btn': 'Christmas!',
     'idx_xmas_title': 'Remember the current song as a Christmas song and switch on',

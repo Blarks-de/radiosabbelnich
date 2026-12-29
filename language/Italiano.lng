@@ -626,5 +626,5 @@ ait_hits={hits} di {n} corretti ({percent})
 ait_hit_hint=La categoria dell'IA viene confrontata con il tuo giudizio. "Incerto" conta come errore, il tuo "Non so" è escluso.
 ait_false_green=Musica erroneamente VERDE: {n}
 ait_false_red=Pubblicità/chiacchiere erroneamente ROSSO: {n}
-ait_cost=Costi finora: {cost} per {n} campioni
+ait_cost=Costo da listino: {cost} per {n} campioni (piano gratuito: 0)
 ait_cost_all=Stima per tutti i {n} campioni salvati: {cost}
