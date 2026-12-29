@@ -9,6 +9,7 @@
 - [Watchdog gegen tote Sender](#watchdog-gegen-tote-sender)
 - [Sprache-Erkennung (VAD, speech_detector.py)](#sprache-erkennung-vad-speech_detectorpy)
 - [Fingerprinting](#fingerprinting)
+  - [KI-Prüfung der Samples (sample_recorder.py, ai_review.py)](#ki-prüfung-der-samples-sample_recorderpy-ai_reviewpy)
 - [Sender-Titel (now_playing.py)](#sender-titel-now_playingpy)
 - [Album und Jahr (song_info.py)](#album-und-jahr-song_infopy)
 - [Interpreten-Schutzliste (protection.py)](#interpreten-schutzliste-protectionpy)
@@ -375,6 +376,38 @@ Hauptloop; `delete_clip()`/`clear_all()` öffnen aus dem Webserver-Thread
 bewusst eigene kurzlebige Connections, weil sqlite3-Connections nicht
 thread-übergreifend sicher sind — dasselbe Muster wie bei
 `music_query.py`/`music_scan.py` (siehe Musik-Library-Baukasten unten).
+
+### KI-Prüfung der Samples (sample_recorder.py, ai_review.py)
+
+Testlauf, ob eine audiofähige KI Fehlerkennungen findet. Drei Teile, die nur
+über `data/ki_test/` verbunden sind:
+
+```mermaid
+flowchart LR
+    L[Hauptloop] -- Fenster, Sample, Umschalten --> R[SampleRecorder-Thread]
+    R -- FLAC + aufnahmen.db --> D[(data/ki_test)]
+    S[scripts/ki_pruefung.py auf dem Host] -- Auswahl, KI-Urteile --> D
+    S <--> G[Gemini]
+    W[Testseite /ki-test] -- Urteile des Nutzers --> D
+```
+
+- **Der Rekorder hört nur mit.** Jede seiner Methoden fängt alle Fehler und
+  schaltet ihn dann ab; ffmpeg und SQLite laufen im eigenen Thread. Ein Test fährt
+  den Hauptloop mit und ohne ihn und vergleicht Zapps, Clip-Datenbank und Ausgabe.
+- **`last_switch_time` steckt im Schlüssel des Ringpuffers.** Sender und Quelle
+  allein reichen nicht: Ein Wechsel kann beim selben Sender auf derselben
+  `StreamSource` enden, dann hinge alter Ton am neuen.
+- **"Neu gelernt" erkennt nur die Clip-Nummer.** `match_or_learn()` gibt auch dann
+  `None` zurück, wenn es mangels Merkmalen nichts gelernt hat.
+- **Unklare Erkennungsart wird verworfen:** Reißt der Ton ab, während noch geredet
+  wird, ist offen, ob umgeschaltet worden wäre.
+- **Der API-Schlüssel bleibt auf dem Host.** Der Container bekommt ihn nicht, denn
+  die Weboberfläche hat keine Anmeldung.
+- **Blind heißt serverseitig blind:** `/api/ki-test` enthält für offene Samples weder
+  KI-Urteil noch Erkennungsart. Das erste Urteil des Nutzers ist endgültig.
+- Die KI bekommt die ganze Aufnahme und zusätzlich den herausgeschnittenen
+  Abschnitt, damit sie ihn nicht anhand von Zeitangaben suchen muss.
+- Ausgewählte Aufnahmen werden kopiert, die Originale fallen dem Limit zum Opfer.
 
 ## Sender-Titel (now_playing.py)
 
@@ -2559,6 +2592,9 @@ sicherer: dessen Endpunkte bleiben offen.
   markiert, ein Import ersetzt sie (in der Vorschau sichtbar). Neue Sender werden
   nicht auf Audio geprüft.
 - Die Knopfleiste der Startseite ist bei 360 px Breite zu breit (rund 434 px).
+- KI-Prüfung der Samples: Die Ampelschwelle (85 %) ist eine Vorgabe und noch nicht an
+  echten Urteilen geprüft. Ein einzelnes Sample lässt sich weiter nur löschen, nicht
+  deaktivieren; ein gelöschtes wird beim nächsten Vorkommen neu gelernt.
 - Die Fingerprint-DB wächst ohne Pruning. Gleiches gilt für die
   `song_fingerprints.db` (Song-Erkennung) — zusätzlich läuft deren Matching
   per Brute-Force gegen ALLE gecachten Songs, was nur bis zu einigen

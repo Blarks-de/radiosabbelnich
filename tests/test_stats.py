@@ -170,7 +170,7 @@ class MainLoopTests(unittest.TestCase):
 
     def run_loop(self, duration, speaking, news=None, silent=None, extra="",
                  prebuffer=0, script=None, dead_urls=(), songs=None, settings_extra="",
-                 missing=None):
+                 missing=None, fingerprint_db=None):
         """speaking(url, sek)/silent(sek)/missing(sek) -> bool, news=(von, bis) in Sekunden.
         script: {sek: f(state)}, läuft im Hauptloop-Thread. Puffer-Threads lassen
         die Uhr stehen; `dead_urls` (veränderbar) liefern ihnen nichts mehr."""
@@ -283,7 +283,8 @@ class MainLoopTests(unittest.TestCase):
         icecast = mock.Mock()
         icecast.return_value.write.side_effect = lambda pcm: written.append(clock[0] - test.START)
 
-        argv = ["x", "--icecast-url", "icecast://x@y/z", "--no-fingerprint",
+        argv = ["x", "--icecast-url", "icecast://x@y/z",
+                *(["--fingerprint-db", fingerprint_db] if fingerprint_db else ["--no-fingerprint"]),
                 "--no-song-recognition", "--title-log-db", db, "--log-file", "",
                 "--song-recognition-db", os.path.join(tmp.name, "songs.db")]
         with mock.patch.object(sys, "argv", argv), \

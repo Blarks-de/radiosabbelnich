@@ -153,6 +153,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-29
+
+- v1.42.0: Testlauf "KI prüft Samples": längere Testaufnahmen zu jeder Fingerprint-Erkennung (`SAMPLE_RECORDINGS_MAX_MB`, Vorgabe aus), `scripts/ki_pruefung.py` für Auswahl und Prüfung mit Gemini, Blindtest mit Ampel und Auswertung unter `/ki-test`.
+
 ## 2026-12-28
 
 - v1.41.0: Knopf "Probe" in der Senderliste spielt einen Sender zur Probe, auch einen deaktivierten. "STOP" schaltet zum vorherigen zurück.

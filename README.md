@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.41.0%20%C2%B7%202026-12-28%2005:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.42.0%20%C2%B7%202026-12-29%2018:20%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.42.0 (29.12.2026):** Testlauf: Eine KI prüft, ob gelernte Werbe-Samples in Wirklichkeit Musik sind, mit Blindtest unter `/ki-test` ([Anleitung](#samples-von-einer-ki-prüfen-lassen-test)). Standardmäßig aus.
 
 **v1.41.0 (28.12.2026):** Sender lassen sich in der Senderliste probehören: "Probe" spielt ihn, "STOP" holt den vorherigen zurück.
 
@@ -186,6 +188,7 @@ Jens aus Hamburg
   - [Manuelle Song-Kennzeichnung](#manuelle-song-kennzeichnung)
 - [Sprache des Web-Interfaces](#sprache-des-web-interfaces)
 - [Web-Interface](#web-interface)
+  - [Samples von einer KI prüfen lassen (Test)](#samples-von-einer-ki-prüfen-lassen-test)
   - [Im Heimnetz automatisch finden (DLNA)](#im-heimnetz-automatisch-finden-dlna)
   - [Fernsteuern per API](#fernsteuern-per-api)
   - [Statistik und Ereignisse per API abholen](#statistik-und-ereignisse-per-api-abholen)
@@ -223,6 +226,7 @@ Jens aus Hamburg
   - [Manual song tagging](#manual-song-tagging)
 - [Web interface language](#web-interface-language)
 - [Web interface](#web-interface-1)
+  - [Having an AI check the samples (test)](#having-an-ai-check-the-samples-test)
   - [Automatic discovery on the home network (DLNA)](#automatic-discovery-on-the-home-network-dlna)
   - [Remote control API](#remote-control-api)
   - [Fetching statistics and events via API](#fetching-statistics-and-events-via-api)
@@ -1362,6 +1366,31 @@ Millisekunden statt erst beim nächsten Poll-Tick.
 Der rohe Icecast-Stream bleibt parallel unter `http://<host>:8000/radiosabbelnich.mp3`
 erreichbar (z.B. für VLC).
 
+### Samples von einer KI prüfen lassen (Test)
+
+Gelernte Samples sind nur rund 2 Sekunden lang, und manches davon ist
+vermutlich Musik. Ein Testlauf mit 50 Samples zeigt, ob eine audiofähige KI
+(Vorgabe: Gemini) das zuverlässig erkennt. Am Zappen ändert er nichts.
+
+1. In `.env` `SAMPLE_RECORDINGS_MAX_MB=500` setzen, dann
+   `docker compose up -d --build radiosabbelnich`. Ab jetzt entsteht zu jeder
+   Erkennung eine Aufnahme in `data/ki_test/aufnahmen/` (FLAC): bis zu 8 s Vorlauf,
+   das Sample und was bis zum Umschalten noch kommt, höchstens 8 s. Ist das Limit
+   erreicht, werden die ältesten gelöscht. Leer oder 0 schaltet das wieder ab.
+2. `python3 scripts/ki_pruefung.py status` zeigt, wie viele es schon sind,
+   `… auswahl` wählt 50 gemischt aus und kopiert sie.
+3. `GEMINI_API_KEY` in `.env` eintragen und `… pruefen` starten. Das Skript nennt
+   zuerst die geschätzten Kosten und sendet erst nach "ja". Nach einem Abbruch
+   einfach wiederholen, Geprüftes wird nicht erneut gesendet.
+4. Unter `http://<rechner>:5000/ki-test` jedes Sample selbst anhören und
+   beurteilen. Erst danach erscheint das KI-Urteil mit Ampel: grün (Werbung,
+   Gesabbel, Jingle ab 85 %), rot (Musik ab 85 %), sonst gelb. Darunter stehen
+   Trefferquote, Fehlurteile und Kosten. Die Schwelle ist dort einstellbar.
+
+Gesendet werden nur die Tonausschnitte, kein Sendername. Im kostenlosen Tarif darf
+Google sie laut eigener Doku zur Produktverbesserung nutzen. Anderes Modell:
+`KI_MODEL` in `.env` oder `--modell`, dazu `--preis EIN AUS` (USD je 1 Mio. Tokens).
+
 ### Im Heimnetz automatisch finden (DLNA)
 
 Ein kleiner Zusatzdienst meldet das Radio als Medienserver "Radio SabbelNich"
@@ -1498,6 +1527,9 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/stats.py` | Statistik: Zähler je Stunde und Sender, Auswertung für `/api/stats` |
 | `python/stats_page.py` | HTML der Statistik-Seite (Diagramme ohne Bibliothek) |
 | `python/gaps.py` | Lückenprüfung: Stille und Aussetzer des laufenden Senders |
+| `python/sample_recorder.py` | Testaufnahmen zu Fingerprint-Samples (FLAC, Speicherlimit) |
+| `python/ai_review.py`, `python/ai_review_page.py` | KI-Prüfung der Samples: Auswahl, Ampel, Auswertung und Testseite `/ki-test` |
+| `scripts/ki_pruefung.py` | KI-Prüfung: Auswahl treffen, Kosten zeigen, Samples an die KI senden |
 | `python/christmas.py` | Weihnachtslieder: Erkennung, Markierungen, Zeitraum, Bremse, iTunes-Nachfrage |
 | `python/station_info.py` | Sender-Infos: radio-browser.info, Codec/Bitrate, Logos, Handwerte, Ampel |
 | `web/flags/` | Lokale Flaggen: Länder (flag-icons) und 16 Bundesländer (Wikimedia Commons), Lizenzen liegen dabei |
@@ -1549,6 +1581,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `data/fingerprints.db`, `data/fingerprint_clips/` | Fingerprint-Datenbank + gelernte Clip-Mitschnitte |
 | `data/song_fingerprints.db` | Song-Erkennung Phase 1: lokaler Chromaprint-Fingerprint-Cache (siehe `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Wertet `song_match_log` aus `data/song_fingerprints.db` aus, für die `similarity_threshold`-Kalibrierung (siehe "Song-Erkennung") |
+| `data/ki_test/` | KI-Prüfung: Aufnahmen, Auswahl, Urteile (nicht im Git) |
 | `data/titel/` | Titel-Logbuch (`title_log.db`); wird beim Start angelegt |
 | `data/logs/` | Rotierende Logdatei (siehe "Logging" unten) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Standard-Mountziele für `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/faster-whisper-Cache (überschreibbar in `.env`) |
@@ -2003,7 +2036,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.41.0%20%C2%B7%202026-12-28%2005:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.42.0%20%C2%B7%202026-12-29%2018:20%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2016,6 +2049,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.42.0 (2026-12-29):** Test run: an AI checks whether learned ad samples are actually music, with a blind test at `/ki-test` ([instructions](#having-an-ai-check-the-samples-test)). Off by default.
 
 **v1.41.0 (2026-12-28):** Try out stations in the station list: "Try" plays one, "STOP" brings back the previous one.
 
@@ -3213,6 +3248,31 @@ waiting for the next poll tick.
 The raw Icecast stream also remains reachable in parallel at
 `http://<host>:8000/radiosabbelnich.mp3` (e.g. for VLC).
 
+### Having an AI check the samples (test)
+
+Learned samples are only about 2 seconds long, and some of them are probably
+music. A test run with 50 samples shows whether an audio-capable AI (default:
+Gemini) detects that reliably. It does not change the zapping.
+
+1. Set `SAMPLE_RECORDINGS_MAX_MB=500` in `.env`, then run
+   `docker compose up -d --build radiosabbelnich`. From now on every detection
+   leaves a recording in `data/ki_test/aufnahmen/` (FLAC): up to 8 s before, the
+   sample itself and whatever follows until the switch, at most 8 s. Once the limit
+   is reached, the oldest are deleted. Empty or 0 turns this off again.
+2. `python3 scripts/ki_pruefung.py status` shows how many there are,
+   `… auswahl` picks a mix of 50 and copies them.
+3. Put `GEMINI_API_KEY` into `.env` and run `… pruefen`. The script first shows the
+   estimated cost and only sends after you type "ja". If it was interrupted, just
+   repeat it, checked samples are not sent again.
+4. Open `http://<host>:5000/ki-test`, listen to each sample and judge it yourself.
+   Only then does the AI verdict appear with its light: green (ad, chatter, jingle
+   from 85 %), red (music from 85 %), otherwise yellow. Below you find hit rate,
+   wrong verdicts and cost. The threshold can be changed there.
+
+Only the audio excerpts are sent, no station name. On the free tier Google may use
+them to improve its products, according to its own documentation. Another model:
+`KI_MODEL` in `.env` or `--modell`, plus `--preis IN OUT` (USD per 1M tokens).
+
 ### Automatic discovery on the home network (DLNA)
 
 A small extra service announces the radio as a media server called "Radio
@@ -3347,6 +3407,9 @@ beyond the debug signing (see above).
 | `python/stats.py` | Statistics: counters per hour and station, evaluation for `/api/stats` |
 | `python/stats_page.py` | HTML of the statistics page (charts without a library) |
 | `python/gaps.py` | Gap check: silence and dropouts of the playing station |
+| `python/sample_recorder.py` | Test recordings for fingerprint samples (FLAC, storage limit) |
+| `python/ai_review.py`, `python/ai_review_page.py` | AI check of the samples: selection, light, evaluation and test page `/ki-test` |
+| `scripts/ki_pruefung.py` | AI check: make the selection, show the cost, send samples to the AI |
 | `python/station_info.py` | Station info: radio-browser.info, codec/bitrate, logos, manual values, chatter light |
 | `web/flags/` | Local flags: countries (flag-icons) and the 16 German states (Wikimedia Commons), with licences |
 | `scripts/backup_titel_log.py` | Backs up the title logbook (verified, gzipped, 30 daily/12 monthly copies) |
@@ -3397,6 +3460,7 @@ beyond the debug signing (see above).
 | `data/fingerprints.db`, `data/fingerprint_clips/` | Fingerprint database + learned clip recordings |
 | `data/song_fingerprints.db` | Song recognition phase 1: local Chromaprint fingerprint cache (see `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Analyzes `song_match_log` from `data/song_fingerprints.db`, for `similarity_threshold` calibration (see "Song recognition") |
+| `data/ki_test/` | AI check: recordings, selection, verdicts (not in Git) |
 | `data/titel/` | Title logbook (`title_log.db`); created on start |
 | `data/logs/` | Rotating log file (see "Logging" below) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Default mount targets for `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/the faster-whisper cache (overridable in `.env`) |

@@ -55,6 +55,8 @@ import song_info
 import song_fingerprint
 import stats
 from stats_page import STATS_PAGE_HTML
+import ai_review
+from ai_review_page import AI_REVIEW_PAGE_HTML
 import station_import
 import stations_store
 import vosk_catalog
@@ -7476,6 +7478,7 @@ _PAGE_HTML_BYTES = _render_i18n_variants(_PAGE_HTML, "_PAGE_HTML")
 _MUSIC_PAGE_HTML_BYTES = _render_i18n_variants(_MUSIC_PAGE_HTML, "_MUSIC_PAGE_HTML")
 _CONFIG_PAGE_HTML_BYTES = _render_i18n_variants(_CONFIG_PAGE_HTML, "_CONFIG_PAGE_HTML")
 _STATS_PAGE_HTML_BYTES = _render_i18n_variants(STATS_PAGE_HTML, "STATS_PAGE_HTML")
+_AI_REVIEW_PAGE_HTML_BYTES = _render_i18n_variants(AI_REVIEW_PAGE_HTML, "AI_REVIEW_PAGE_HTML")
 
 
 def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: str,
@@ -7616,6 +7619,12 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.send_error(404)
             elif self.path == "/api/stats" or self.path.startswith("/api/stats?"):
                 self._handle_stats()
+            elif self.path == "/ki-test":
+                self._send(_AI_REVIEW_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
+            elif self.path == "/api/ki-test":
+                self._handle_ai_review()
+            elif re.fullmatch(r"/api/ki-test/audio/[0-9]{1,9}", self.path):
+                self._handle_ai_review_audio(int(self.path.rsplit("/", 1)[1]))
             elif self.path == "/musik":
                 self._send(_MUSIC_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
             elif self.path == "/radiosabbelnich.webp":
@@ -7817,6 +7826,10 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._handle_news_break_skip()
             elif self.path == "/api/filter/toggle":
                 self._handle_filter_toggle()
+            elif self.path == "/api/ki-test/rate":
+                self._handle_ai_review(lambda db, body: db.rate(body.get("id"), body.get("rating")))
+            elif self.path == "/api/ki-test/threshold":
+                self._handle_ai_review(self._set_ai_review_threshold)
             elif self.path == "/api/fingerprint/undo":
                 self._handle_fingerprint_undo()
             elif self.path == "/api/fingerprint/clear":
@@ -8586,6 +8599,52 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                      "(aktuell %s).", "an" if state.filter_enabled else "aus")
             state.request_filter_toggle()
             self._send_json({"ok": True})
+
+        def _handle_ai_review(self, change=None):
+            """Testseite /ki-test (ai_review.py). `change(db, body)` -> bool."""
+            try:
+                body = self._read_json_body() if change else None
+                if change and (not self._is_json_request() or not isinstance(body, dict)):
+                    self._send_json({"ok": False, "error": "JSON erwartet"}, status=400)
+                    return
+                with ai_review.ReviewDB() as db:
+                    if change and not change(db, body):
+                        self._send_json({"ok": False, "error": "Schon bewertet oder ungültige Angabe."}, status=409)
+                        return
+                    self._send_json(db.build(self._stored_samples()))
+            except FileNotFoundError:  # noch keine Auswahl
+                self._send_json({"samples": [], "threshold": ai_review.DEFAULT_THRESHOLD},
+                                status=404 if change else 200)
+            except sqlite3.Error as e:
+                log.warning("⚠ KI-Test: %s", e)
+                self._send_json({"ok": False, "error": f"Datenbankfehler: {e}"}, status=500)
+
+        @staticmethod
+        def _set_ai_review_threshold(db, body: dict) -> bool:
+            value = body.get("threshold")
+            if type(value) is not int or not 50 <= value <= 100:
+                return False
+            db.threshold = value
+            return True
+
+        @staticmethod
+        def _stored_samples() -> int:
+            conn = sqlite3.connect(f"file:{fingerprint_db_path}?mode=ro", uri=True, timeout=5)
+            try:
+                return conn.execute("SELECT COUNT(*) FROM clips").fetchone()[0]
+            finally:
+                conn.close()
+
+        def _handle_ai_review_audio(self, sample_id: int):
+            try:
+                with ai_review.ReviewDB() as db:
+                    name = db.audio_file(sample_id)
+            except (FileNotFoundError, sqlite3.Error):
+                name = None
+            if not name:
+                self.send_error(404)
+                return
+            self._send_file(os.path.join(ai_review.FOLDER, ai_review.AUDIO_FOLDER), name, "audio/flac")
 
         def _handle_fingerprint_undo(self):
             # "Zapping-Fehler"-Knopf: der letzte automatische Wechsel kam

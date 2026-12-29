@@ -12117,3 +12117,38 @@ Tab, Beenden von einer zweiten Seite.
 
 **Deployt am 2026-12-28:** Am laufenden Dienst ohne Hörer geprüft: Probe von
 ANTENNE BAYERN, danach STOP, Rückkehr zu 105'5 Spreeradio Rock.
+
+## 2026-12-29: Testlauf "KI prüft Samples" (v1.42.0)
+
+**Auslöser:** Unter den gelernten Fingerprint-Samples ist vermutlich Musik. Eine
+audiofähige KI soll das an 50 Samples zeigen, der Nutzer hört blind dagegen.
+
+**Bestand:** 18.472 Samples seit 2. August, davon 16.261 nie wiedererkannt. Audio gab
+es nur zu den letzten 100 Erkennungen (je 2,0 s, rund 13 Stunden): 72 neu gelernt und
+umgeschaltet, 12 neu gelernt ohne Umschalten, 16 wiedererkannt.
+
+**Umsetzung:** Auf Wunsch des Nutzers längere Testaufnahmen statt der 2-s-Clips:
+`sample_recorder.py` (8 s Vorlauf, Sample, Rest bis zum Umschalten), `ai_review.py`,
+`scripts/ki_pruefung.py`, Testseite `/ki-test`. Selbst festgelegt: Ohne Umschalten
+endet die Aufnahme nach 8 s Nachlauf. Aufnahmen sind per Vorgabe aus, weil das Repo
+öffentlich ist. Die Original-Datenbank wird gar nicht erst kopiert: Das Skript
+öffnet sie nie, alles Nötige steht bei den Aufnahmen.
+
+**Gemini:** Modell `gemini-3.5-flash-lite` über die Interactions API, `store: false`.
+Preis laut Doku 0,30 / 2,50 USD je 1 Mio. Tokens, Audio 32 Tokens/s.
+
+**Gefunden beim Testen:** `"sicherheit": Infinity` in der KI-Antwort ließ den ganzen
+Lauf abstürzen, jetzt zählt das als ungültige Antwort.
+
+**Verifiziert:** Alle Tests im Container grün, darunter der echte Hauptloop mit und
+ohne Rekorder: gleiche Zapps, Clip-Datenbank und Ausgabe. Eigene Instanz an echten
+Streams (LBC, eigener Mount): fünf Aufnahmen in 50 s, eingeschwungen 11,0 s mit dem
+Sample bei 8 bis 10 s, rund 520 KB als FLAC. Die Arten "nicht umgeschaltet" und
+"wiedererkannt" kamen live nicht vor, sie sind nur im Hauptloop-Test geprüft.
+Testseite in Chromium (390 px) mit Beispieldaten durchgespielt.
+
+**Deployt am 2026-12-29, 18:21 Uhr** mit `SAMPLE_RECORDINGS_MAX_MB=500`. Stream und
+Testseite geprüft. Die erste Aufnahme kam nach 16 Minuten Musik bei 113.fm: 11,0 s,
+Sample bei 8 bis 10 s, 612 KB, "neu gelernt, umgeschaltet".
+
+**Noch nicht:** Auswahl der 50 Samples und der Lauf damit.

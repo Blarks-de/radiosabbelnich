@@ -77,6 +77,7 @@ import stt_filter
 import webui
 from ad_skip_prebuffer import AdSkipPrebuffer
 import rotation
+import sample_recorder
 from speech_detector import SpeechDetector
 from stream_source import StreamSource, STREAM_READ_TIMEOUT
 
@@ -876,6 +877,14 @@ def main():
                                     host_paths=host_paths, log_file_path=log_path,
                                     music_library_db_path=args.music_library_db,
                                     music_library_covers_dir=args.music_library_covers_dir)
+
+    # Testaufnahmen für die KI-Prüfung der Samples (sample_recorder.py): hört
+    # nur mit, ohne SAMPLE_RECORDINGS_MAX_MB in .env ganz aus.
+    recorder = None
+    if fp_db and sample_recorder.limit_mb():
+        recorder = sample_recorder.SampleRecorder(
+            sample_recorder.FOLDER, sample_recorder.limit_mb(), SAMPLE_RATE)
+        log.info("🎙  Testaufnahmen zu Samples: aktiv (höchstens %.0f MB).", sample_recorder.limit_mb())
 
     source = StreamSource(SAMPLE_RATE)
     current = active[0]  # aktuell gespielter Sender (dict: id/name/url/category/enabled)
@@ -2282,6 +2291,8 @@ def main():
                 # WATCHDOG: erst ein paar Reconnects (ein kurzer Hänger soll
                 # keinen Senderwechsel auslösen), dann ist der Sender raus.
                 stream_failures += 1
+                if recorder:
+                    recorder.reset()
                 if state.gap_check_cfg["enabled"]:
                     gap_detector.missing(current, has_listener(), time.time())
                 if stream_failures < STREAM_FAILURE_LIMIT:
@@ -2332,6 +2343,15 @@ def main():
             # ist das hier ein reines Passthrough wie vor Einführung des
             # Delays, kein Sonderfall nötig.
             push_and_drain(pcm, pcm_stereo)
+
+            if recorder:
+                if news_break_active:
+                    recorder.reset()
+                else:
+                    # last_switch_time gehört in den Schlüssel: ein Wechsel kann
+                    # beim selben Sender und derselben Quelle enden.
+                    recorder.window((current["id"], id(source), last_switch_time),
+                                    current, pcm, time.time())
 
             # VU-Meter im Web-Interface: bewusst VOR dem news_break_active-
             # Gate unten und unabhängig vom Sabbelfilter -- der Pegel soll
@@ -2468,7 +2488,12 @@ def main():
                         and not protected_artist()):
                     fp_checked_this_run = True
                     combined = np.concatenate(speech_buffer)
+                    clip_before = sample_recorder.last_clip_id(fp_db) if recorder else 0
                     match = fp_db.match_or_learn(combined, SAMPLE_RATE, current["name"])
+                    if recorder:
+                        clip_id = match["clip_id"] if match else sample_recorder.last_clip_id(fp_db)
+                        if match or clip_id != clip_before:
+                            recorder.sample(current, bool(match), clip_id, len(speech_buffer), time.time())
                     ts = time.strftime("%Y%m%d-%H%M%S")
                     if match:
                         save_fingerprint_debug_clip(
@@ -2484,6 +2509,8 @@ def main():
                         speech_streak = 0
                         speech_buffer = []
                         fp_checked_this_run = False
+                        if recorder:
+                            recorder.switched()
                         do_switch("Bekannte Werbung/Jingle erkannt", "jingle")
                         continue
                     else:
@@ -2495,6 +2522,8 @@ def main():
                 speech_streak = 0
                 speech_buffer = []
                 fp_checked_this_run = False
+                if recorder:
+                    recorder.speech_ended()
                 protect_logged.clear()
 
                 # Song-Erkennung Phase 1 (siehe ARCHITECTURE.md): läuft nur
@@ -2577,6 +2606,8 @@ def main():
                 if hit:
                     log_prevented("Moderation erkannt", hit)
                 else:
+                    if recorder:
+                        recorder.switched()
                     do_switch("Moderation erkannt", "speech")
 
     except KeyboardInterrupt:
@@ -2594,6 +2625,8 @@ def main():
             pb.stop()
         stop_ad_skip_bg()
         gap_detector.finish()
+        if recorder:
+            recorder.close()
         station_stats.close()
         event_log.close()
         output.close()
