@@ -9,6 +9,7 @@
 - [Watchdog gegen tote Sender](#watchdog-gegen-tote-sender)
 - [Sprache-Erkennung (VAD, speech_detector.py)](#sprache-erkennung-vad-speech_detectorpy)
 - [Fingerprinting](#fingerprinting)
+  - [Aufnahmen beim ZAPPEN (zap_recorder.py)](#aufnahmen-beim-zappen-zap_recorderpy)
   - [KI-Prüfung der Samples (sample_recorder.py, ai_review.py)](#ki-prüfung-der-samples-sample_recorderpy-ai_reviewpy)
 - [Sender-Titel (now_playing.py)](#sender-titel-now_playingpy)
 - [Album und Jahr (song_info.py)](#album-und-jahr-song_infopy)
@@ -376,6 +377,29 @@ Hauptloop; `delete_clip()`/`clear_all()` öffnen aus dem Webserver-Thread
 bewusst eigene kurzlebige Connections, weil sqlite3-Connections nicht
 thread-übergreifend sicher sind — dasselbe Muster wie bei
 `music_query.py`/`music_scan.py` (siehe Musik-Library-Baukasten unten).
+
+### Aufnahmen beim ZAPPEN (zap_recorder.py)
+
+```mermaid
+flowchart LR
+    B["Browser: ZAPPEN<br/>+ Rückstand des Players"] --> H[Hauptloop]
+    H -- "snapshot(), nur Verweise" --> J[Aufnahme im Speicher]
+    H -- umschalten --> U[nächster Sender]
+    U -- "save()" --> T["Thread zap-rec<br/>ffmpeg, nice 15"]
+    J --> T --> D[(data/zapp_aufnahmen)]
+```
+
+- **Nichts davon liegt vor dem Umschalten**, außer dem Kopieren einer Liste mit
+  Verweisen. Fenster werden einzeln an ffmpeg geschrieben: 9 MB am Stück zu
+  kopieren hielte den Hauptloop auf.
+- **Zwei Stellen statt einer.** Der Loop liest dem Hörer um den Playout-Delay voraus,
+  der Player hinkt noch einmal hinterher. Nur der Browser kennt seinen Rückstand
+  (`buffered` minus `currentTime`). Was zwischen Icecast und Browser unterwegs ist,
+  fehlt darin.
+- **`adopt()`:** Ein vorgepufferter Sender bringt Ton mit, den der Hörer erst noch
+  hört. Ohne ihn fehlte der Anfang der Aufnahme.
+- **Eigener Ringpuffer** statt dem von `sample_recorder.py`: Beide laufen unabhängig
+  und lassen sich einzeln abschalten.
 
 ### KI-Prüfung der Samples (sample_recorder.py, ai_review.py)
 

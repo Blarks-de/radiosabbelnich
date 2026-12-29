@@ -171,6 +171,8 @@ services:
       # Testaufnahmen zu Fingerprint-Samples (sample_recorder.py), leer = aus.
       # Der KI-Schlüssel fehlt hier mit Absicht: nur scripts/ki_pruefung.py braucht ihn.
       - SAMPLE_RECORDINGS_MAX_MB=${SAMPLE_RECORDINGS_MAX_MB:-}
+      # Aufnahmen beim Druck auf ZAPPEN (zap_recorder.py), leer = aus.
+      - ZAPP_RECORDINGS_MAX_MB=${ZAPP_RECORDINGS_MAX_MB:-}
     ports:
       - "${WEBUI_PORT:-5000}:5000"
     volumes:
@@ -191,6 +193,8 @@ services:
       - ./data/fingerprint_clips:/app/fingerprint_clips
       # Aufnahmen, Auswahl und Urteile der KI-Prüfung (/ki-test).
       - ./data/ki_test:/app/ki_test
+      # Ton zu jedem Druck auf ZAPPEN (zap_recorder.py).
+      - ./data/zapp_aufnahmen:/app/zapp_aufnahmen
       # Musik-Library-Scan (music_scan.py, Phase 1 der Roadmap): eigene
       # SQLite-DB, komplett getrennt von fingerprints.db (andere Domäne),
       # gleiches "muss vorher als Datei existieren"-Muster wie oben --

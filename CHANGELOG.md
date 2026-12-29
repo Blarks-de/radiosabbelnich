@@ -155,6 +155,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-29
 
+- v1.45.0: Druck auf ZAPPEN speichert auf Wunsch die letzten 90 s des Senders als FLAC (`ZAPP_RECORDINGS_MAX_MB`, Vorgabe aus), mit der Stelle des Knopfdrucks und dem Rückstand des Players.
+
 - v1.44.0: Nachrichten-Pause mit beliebig vielen MP3-Ordnern (`mp3_folders`, der bisherige Ordner wird übernommen). Wiederholung erst, wenn alle Titel liefen, auch nach einem Neustart. Eingelesen wird im Hintergrund, fehlende Ordner werden übersprungen und markiert.
 
 - v1.43.0: KI-Prüfung mit Verbindungstest, Pause bei erreichten Limits und OpenAI als einstellbarer Alternative (`KI_ANBIETER`). Vorgabe bleibt Gemini im kostenlosen Tarif, ein automatischer Wechsel findet nie statt.

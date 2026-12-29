@@ -12203,3 +12203,29 @@ Version kennt nur `mp3_folder`. Die Android-App hat weiter einen Ordner.
 **Deployt am 2026-12-29, 19:01 Uhr:** Ordner übernommen (761 MP3s), Stream und Seiten
 geprüft. Direkt nach dem Start lief eine echte Pause mit zwei Titeln und kehrte zu
 105'5 Spreeradio 80er zurück. Die Testaufnahmen laufen weiter (nächste um 19:23 Uhr).
+
+## 2026-12-29: Aufnahmen beim ZAPPEN (v1.45.0)
+
+**Auslöser:** Der Nutzer will Trailer über den ZAPPEN-Knopf lernen lassen. Dieser Schritt
+sammelt nur Material, KI-Test, Erkennung und Umschalten bleiben unverändert.
+
+**Umsetzung:** `zap_recorder.py` mit eigenem Ringpuffer und Thread, `/api/skip` nimmt den
+Rückstand des Players entgegen, Schalter `ZAPP_RECORDINGS_MAX_MB` (Vorgabe aus).
+
+**Selbst festgelegt:** Senderwahl in der Liste zählt nicht als Zappen, die Fernsteuer-API
+schon. Der Ton nach dem Knopfdruck, der schon gelesen war, bleibt als Nachlauf dran.
+
+**Verifiziert:** Neue Tests, darunter der Hauptloop mit und ohne Aufnahme (gleiche
+Ausgabe, gleiche Zapps), alle Module im Container grün. Im Hauptloop kosten Merken und
+Übergeben zusammen rund 0,05 ms, während des Schreibens (90 ms für 121 s Ton) wurde ein
+zweiter Thread höchstens 0,06 ms aufgehalten. Eigene Instanz an echten Sendern, in
+Chromium gezappt: ohne Ton kein Rückstand, mit Ton 2,3 s, drei Aufnahmen.
+
+**Nebenbei gemessen (für die geplante Trailer-Erkennung):** Vergleich gegen 300 Samples
+kostet 7,7 ms CPU je 3-s-Fenster. In rund 6.900 Fenstern Musik (255 Titel) kamen 6
+Zufallstreffer auf 25 oder 26 Punkte, keiner auf 30. Von 30 echten Samples (2 s, nach MP3
+mit 96 kbit/s) blieben 4 unter 40 und 1 unter 25 Punkten.
+
+**Deployt am 2026-12-29, 22:48 Uhr:** Limit 500 MB, Stream mit Ton, Seiten antworten, Ordner
+beschreibbar, keine Fehler im Log. ZAPPEN im echten System nicht gedrückt, das hätte
+eine falsche Aufnahme in die Sammlung gelegt.

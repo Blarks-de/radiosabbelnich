@@ -219,6 +219,7 @@ class SwitcherState:
         self._switch_error = None
         self._reload_requested = False
         self._skip_requested = False
+        self.last_skip = (0.0, None)  # (Zeitpunkt, Rückstand des Players in s oder None)
         self._news_break_skip_requested = False
         self._last_fingerprint_clip = None  # {"clip_id", "label", "previous_station_id"}
         self._filter_enabled = True
@@ -714,11 +715,13 @@ class SwitcherState:
             self._reload_requested = False
             return flag
 
-    def request_skip(self):
+    def request_skip(self, player_delay=None):
         """"ZAPPEN!"-Knopf: Nutzer hat selbst erkannt, dass gerade
         geredet wird, auch wenn VAD/Heuristik (noch) nicht angeschlagen
-        haben — sofort weg vom aktuellen Sender, wie ein Auto-Switch."""
+        haben — sofort weg vom aktuellen Sender, wie ein Auto-Switch.
+        `player_delay` braucht nur zap_recorder.py."""
         with self._lock:
+            self.last_skip = (time.time(), player_delay)
             self._skip_requested = True
 
     def pop_skip_request(self) -> bool:
@@ -3338,9 +3341,19 @@ document.getElementById('btn-xmas').addEventListener('click', async () => {
   }
 });
 
+// Wie weit dieser Player dem Stream hinterherhinkt: geladen, aber noch nicht
+// gespielt. null, wenn der Ton hier nicht läuft (VLC, anderes Gerät).
+function playerDelay() {
+  const loaded = audioEl.buffered;
+  if (audioEl.paused || audioEl.readyState < 3 || !loaded.length) return null;
+  const delay = loaded.end(loaded.length - 1) - audioEl.currentTime;
+  return Number.isFinite(delay) ? Math.round(delay * 10) / 10 : null;
+}
+
 document.getElementById('btn-gesabbel').addEventListener('click', async () => {
   try {
-    await fetch('/api/skip', {method: 'POST'});
+    await fetch('/api/skip', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                              body: JSON.stringify({player_delay: playerDelay()})});
     setActionMsg(t('idx_zap_switching'));
     setTimeout(refresh, 1500);
   } catch (e) {
@@ -8665,7 +8678,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             # wenn VAD/Heuristik (noch) nicht angeschlagen haben -> sofort
             # weiterschalten, ohne auf die automatische Erkennung zu warten.
             log.info("🎛  Web-Interface: '⚡ ZAPPEN!' gedrückt.")
-            state.request_skip()
+            body = self._read_json_body()
+            state.request_skip(body.get("player_delay") if isinstance(body, dict) else None)
             self._send_json({"ok": True})
 
         def _handle_news_break_skip(self):

@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.44.0%20%C2%B7%202026-12-29%2018:55%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.45.0%20%C2%B7%202026-12-29%2020:04%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.45.0 (29.12.2026):** Auf Wunsch speichert jeder Druck auf ZAPPEN die letzten 90 Sekunden des Senders, als Material für eine spätere Trailer-Erkennung ([Anleitung](#beim-zappen-den-ton-aufheben)). Standardmäßig aus.
 
 **v1.44.0 (29.12.2026):** Die Nachrichten-Pause spielt aus beliebig vielen MP3-Ordnern. Ein Titel kommt erst wieder dran, wenn alle einmal liefen, auch über einen Neustart hinweg.
 
@@ -192,6 +194,7 @@ Jens aus Hamburg
   - [Manuelle Song-Kennzeichnung](#manuelle-song-kennzeichnung)
 - [Sprache des Web-Interfaces](#sprache-des-web-interfaces)
 - [Web-Interface](#web-interface)
+  - [Beim Zappen den Ton aufheben](#beim-zappen-den-ton-aufheben)
   - [Samples von einer KI prüfen lassen (Test)](#samples-von-einer-ki-prüfen-lassen-test)
   - [Im Heimnetz automatisch finden (DLNA)](#im-heimnetz-automatisch-finden-dlna)
   - [Fernsteuern per API](#fernsteuern-per-api)
@@ -230,6 +233,7 @@ Jens aus Hamburg
   - [Manual song tagging](#manual-song-tagging)
 - [Web interface language](#web-interface-language)
 - [Web interface](#web-interface-1)
+  - [Keeping the audio when you zap](#keeping-the-audio-when-you-zap)
   - [Having an AI check the samples (test)](#having-an-ai-check-the-samples-test)
   - [Automatic discovery on the home network (DLNA)](#automatic-discovery-on-the-home-network-dlna)
   - [Remote control API](#remote-control-api)
@@ -1374,6 +1378,24 @@ Millisekunden statt erst beim nächsten Poll-Tick.
 Der rohe Icecast-Stream bleibt parallel unter `http://<host>:8000/radiosabbelnich.mp3`
 erreichbar (z.B. für VLC).
 
+### Beim Zappen den Ton aufheben
+
+Sammelt Material für eine spätere Trailer-Erkennung. Am Zappen ändert es nichts.
+
+1. In `.env` `ZAPP_RECORDINGS_MAX_MB=500` setzen, dann
+   `docker compose up -d --build radiosabbelnich`.
+2. Jeder Druck auf ⚡ ZAPPEN! (auch über die Fernsteuer-API) legt eine FLAC-Datei
+   in `data/zapp_aufnahmen/`. Automatisches Umschalten, die Senderwahl in der
+   Liste, Nachrichten-Pause und Probehören nehmen nichts auf.
+3. Lief der Sender erst kurz, ist die Aufnahme kürzer als 90 Sekunden. Unter 3
+   Sekunden entsteht keine. Ist das Limit erreicht, fallen die ältesten weg.
+
+`zapp_aufnahmen.db` im selben Ordner nennt zu jeder Datei Sender, Zeit und zwei
+Stellen in Sekunden: `sent_at` ging beim Drücken gerade an die Hörer, `heard_at`
+war im Player der Startseite zu hören. Bei VLC und anderen Playern ist der
+Rückstand unbekannt, `heard_at` bleibt dann leer. Nach `sent_at` folgt noch Ton, den
+RadioSabbelNich schon gelesen, aber nicht mehr gesendet hat.
+
 ### Samples von einer KI prüfen lassen (Test)
 
 Gelernte Samples sind nur rund 2 Sekunden lang, und manches davon ist
@@ -1547,6 +1569,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/stats.py` | Statistik: Zähler je Stunde und Sender, Auswertung für `/api/stats` |
 | `python/stats_page.py` | HTML der Statistik-Seite (Diagramme ohne Bibliothek) |
 | `python/gaps.py` | Lückenprüfung: Stille und Aussetzer des laufenden Senders |
+| `python/zap_recorder.py` | Ton zu jedem Druck auf ZAPPEN (FLAC, Speicherlimit) |
 | `python/sample_recorder.py` | Testaufnahmen zu Fingerprint-Samples (FLAC, Speicherlimit) |
 | `python/ai_review.py`, `python/ai_review_page.py` | KI-Prüfung der Samples: Auswahl, Ampel, Auswertung und Testseite `/ki-test` |
 | `scripts/ki_pruefung.py` | KI-Prüfung: Auswahl treffen, Kosten zeigen, Samples an die KI senden |
@@ -1603,6 +1626,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `data/song_fingerprints.db` | Song-Erkennung Phase 1: lokaler Chromaprint-Fingerprint-Cache (siehe `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Wertet `song_match_log` aus `data/song_fingerprints.db` aus, für die `similarity_threshold`-Kalibrierung (siehe "Song-Erkennung") |
 | `data/ki_test/` | KI-Prüfung: Aufnahmen, Auswahl, Urteile (nicht im Git) |
+| `data/zapp_aufnahmen/` | Aufnahmen beim Druck auf ZAPPEN (nicht im Git) |
 | `data/news_state/` | Nachrichten-Pause: gespielte Titel und Ordnerlisten; wird beim Start angelegt |
 | `data/titel/` | Titel-Logbuch (`title_log.db`); wird beim Start angelegt |
 | `data/logs/` | Rotierende Logdatei (siehe "Logging" unten) |
@@ -2058,7 +2082,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.44.0%20%C2%B7%202026-12-29%2018:55%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.45.0%20%C2%B7%202026-12-29%2020:04%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2071,6 +2095,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.45.0 (2026-12-29):** On request, every press of ZAP saves the station's last 90 seconds, as material for detecting trailers later ([instructions](#keeping-the-audio-when-you-zap)). Off by default.
 
 **v1.44.0 (2026-12-29):** The news break plays from any number of MP3 folders. A title only repeats once all have played, even across a restart.
 
@@ -3277,6 +3303,24 @@ waiting for the next poll tick.
 The raw Icecast stream also remains reachable in parallel at
 `http://<host>:8000/radiosabbelnich.mp3` (e.g. for VLC).
 
+### Keeping the audio when you zap
+
+Collects material for detecting trailers later. It does not change the zapping.
+
+1. Set `ZAPP_RECORDINGS_MAX_MB=500` in `.env`, then run
+   `docker compose up -d --build radiosabbelnich`.
+2. Every press of ⚡ ZAP! (also through the remote control API) leaves a FLAC file
+   in `data/zapp_aufnahmen/`. Automatic switching, picking a station from the
+   list, the news break and trying out stations record nothing.
+3. If the station had only just started, the recording is shorter than 90 seconds.
+   Below 3 seconds there is none. At the limit, the oldest ones are removed.
+
+`zapp_aufnahmen.db` in the same folder lists station, time and two positions in
+seconds for each file: `sent_at` was just going out to listeners when you pressed,
+`heard_at` was audible in the start page's player. For VLC and other players the
+lag is unknown and `heard_at` stays empty. After `sent_at` there is some audio that
+RadioSabbelNich had read but no longer sent.
+
 ### Having an AI check the samples (test)
 
 Learned samples are only about 2 seconds long, and some of them are probably
@@ -3448,6 +3492,7 @@ beyond the debug signing (see above).
 | `python/stats.py` | Statistics: counters per hour and station, evaluation for `/api/stats` |
 | `python/stats_page.py` | HTML of the statistics page (charts without a library) |
 | `python/gaps.py` | Gap check: silence and dropouts of the playing station |
+| `python/zap_recorder.py` | Audio for every press of ZAP (FLAC, storage limit) |
 | `python/sample_recorder.py` | Test recordings for fingerprint samples (FLAC, storage limit) |
 | `python/ai_review.py`, `python/ai_review_page.py` | AI check of the samples: selection, light, evaluation and test page `/ki-test` |
 | `scripts/ki_pruefung.py` | AI check: make the selection, show the cost, send samples to the AI |
@@ -3503,6 +3548,7 @@ beyond the debug signing (see above).
 | `data/song_fingerprints.db` | Song recognition phase 1: local Chromaprint fingerprint cache (see `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Analyzes `song_match_log` from `data/song_fingerprints.db`, for `similarity_threshold` calibration (see "Song recognition") |
 | `data/ki_test/` | AI check: recordings, selection, verdicts (not in Git) |
+| `data/zapp_aufnahmen/` | Recordings made when pressing ZAP (not in Git) |
 | `data/news_state/` | News break: played titles and folder lists; created on start |
 | `data/titel/` | Title logbook (`title_log.db`); created on start |
 | `data/logs/` | Rotating log file (see "Logging" below) |

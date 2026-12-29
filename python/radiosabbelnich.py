@@ -79,6 +79,7 @@ import webui
 from ad_skip_prebuffer import AdSkipPrebuffer
 import rotation
 import sample_recorder
+import zap_recorder
 from speech_detector import SpeechDetector
 from stream_source import StreamSource, STREAM_READ_TIMEOUT
 
@@ -887,6 +888,13 @@ def main():
             sample_recorder.FOLDER, sample_recorder.limit_mb(), SAMPLE_RATE)
         log.info("🎙  Testaufnahmen zu Samples: aktiv (höchstens %.0f MB).", sample_recorder.limit_mb())
 
+    # Ton zu jedem Druck auf ZAPPEN (zap_recorder.py), ohne
+    # ZAPP_RECORDINGS_MAX_MB in .env aus.
+    zap_rec = None
+    if zap_recorder.limit_mb():
+        zap_rec = zap_recorder.ZapRecorder(zap_recorder.FOLDER, zap_recorder.limit_mb(), SAMPLE_RATE)
+        log.info("🎙  ZAPPEN-Aufnahmen: aktiv (höchstens %.0f MB).", zap_recorder.limit_mb())
+
     # MP3-Ordner der Nachrichten-Pause, liest im Hintergrund ein.
     pause_music = news_folders.NewsFolders(state.news_break_cfg).start()
     state.news_folders = pause_music
@@ -968,6 +976,8 @@ def main():
         einzigen Fenster fast die volle Verzögerung. Preis: bis zum nächsten
         Wechsel weniger Vorlauf für die Erkennung."""
         nonlocal playout, playout_primed, playout_depth
+        if zap_rec:
+            zap_rec.adopt([mono for mono, _ in windows], time.time())
         playout = collections.deque(windows)
         # Das älteste Fenster sofort ausgeben: erst beim nächsten Push käme es
         # ein ganzes Lesefenster (plus Puffer-Aufräumen) später, obwohl es
@@ -2105,11 +2115,18 @@ def main():
                 # "ZAPPEN!"-Knopf: Nutzer hat selbst Sprache erkannt,
                 # auch wenn VAD/Heuristik (noch) nicht angeschlagen haben
                 count = stats_counting()  # VOR dem Beenden der Pause fragen
+                zapped = None
+                if zap_rec and not news_break_active:
+                    pressed_at, player_delay = state.last_skip
+                    unsent = sum(mono.size for mono, _ in playout) / SAMPLE_RATE
+                    zapped = zap_rec.snapshot(current, pressed_at, player_delay, unsent, time.time())
                 note_news_break_interrupted()
                 speech_streak = 0
                 speech_buffer = []
                 fp_checked_this_run = False
                 do_switch("Nutzer meldete Gesabbel (ZAPPEN!-Knopf)", "manual", count)
+                if zapped:
+                    zap_rec.save(zapped)  # erst jetzt, das Umschalten geht vor
                 continue
 
             if state.pop_christmas_mark_request() and christmas_marks:
@@ -2287,6 +2304,8 @@ def main():
                 stream_failures += 1
                 if recorder:
                     recorder.reset()
+                if zap_rec:
+                    zap_rec.reset()
                 if state.gap_check_cfg["enabled"]:
                     gap_detector.missing(current, has_listener(), time.time())
                 if stream_failures < STREAM_FAILURE_LIMIT:
@@ -2346,6 +2365,12 @@ def main():
                     # beim selben Sender und derselben Quelle enden.
                     recorder.window((current["id"], id(source), last_switch_time),
                                     current, pcm, time.time())
+
+            if zap_rec:
+                if news_break_active:
+                    zap_rec.reset()
+                else:
+                    zap_rec.window((current["id"], id(source), last_switch_time), pcm, time.time())
 
             # VU-Meter im Web-Interface: bewusst VOR dem news_break_active-
             # Gate unten und unabhängig vom Sabbelfilter -- der Pegel soll
@@ -2621,6 +2646,8 @@ def main():
         gap_detector.finish()
         if recorder:
             recorder.close()
+        if zap_rec:
+            zap_rec.close()
         pause_music.close()
         station_stats.close()
         event_log.close()
