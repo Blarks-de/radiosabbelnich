@@ -60,16 +60,16 @@ DEFAULTS = {
     # Container-Neustart übersteht (Nutzer-Vorgabe).
     "current_mode": "radio",
     "music_library": {
-        # Container-interner Pfad, gleiches Muster wie news_break.mp3_folder
+        # Container-interner Pfad, gleiches Muster wie news_break.mp3_folders
         # unten -- siehe docker-compose.yml (MUSIC_LIBRARY_FOLDER-Bind-Mount)
         # und README. NICHT der Host-Pfad. Default = Mount-Root selbst.
         "path": "/app/music_library",
     },
     "news_break": {
         "enabled": False,
-        # Container-interner Pfad — siehe docker-compose.yml
-        # (NEWS_MP3_FOLDER-Bind-Mount) und README. NICHT der Host-Pfad.
-        "mp3_folder": "/app/news_mp3",
+        # Container-interne Pfade unter dem NEWS_MP3_FOLDER-Bind-Mount (siehe
+        # docker-compose.yml und README), NICHT die Host-Pfade.
+        "mp3_folders": ["/app/news_mp3"],
         "window_minutes": 2.0,
         "enabled_hours": None,  # None = rund um die Uhr, sonst [start, end), z.B. [6, 22]
         # Werbeblock-Vorbuffering (siehe ARCHITECTURE.md, Abschnitt
@@ -338,7 +338,7 @@ def _defaults_copy() -> dict:
     sind seit der Mehrsprachigkeit (siehe SESSION.md) selbst wieder
     verschachtelte dicts -- deshalb hier deepcopy() statt eines weiteren
     Handkopie-Levels."""
-    return {**DEFAULTS, "news_break": dict(DEFAULTS["news_break"]),
+    return {**DEFAULTS, "news_break": copy.deepcopy(DEFAULTS["news_break"]),
             "music_library": dict(DEFAULTS["music_library"]),
             "stt_filter": copy.deepcopy(DEFAULTS["stt_filter"]),
             "song_recognition": dict(DEFAULTS["song_recognition"]),
@@ -382,6 +382,24 @@ def _migrate_stt_filter(v: dict) -> dict:
     return v
 
 
+def _migrate_news_break(v: dict) -> dict:
+    """Bis v1.43 gab es genau einen Ordner ("mp3_folder"), er wird der erste
+    Eintrag der Liste. Nur beim Lesen wie oben: gespeichert wird die neue Form
+    mit der nächsten Änderung."""
+    folders = v.get("mp3_folders", [v["mp3_folder"]] if "mp3_folder" in v else None)
+    if not isinstance(folders, list):  # fehlt oder von Hand kaputt bearbeitet
+        return {k: x for k, x in v.items() if k != "mp3_folders"}
+    return {**v, "mp3_folders": _clean_folders([f for f in folders if isinstance(f, str)])}
+
+
+def _clean_folders(folders) -> list:
+    """Ohne Leereinträge und Wiederholungen. Ob ein Ordner existiert, prüft erst
+    news_folders.py: ein Netzlaufwerk kann beim Speichern gerade fehlen."""
+    if not isinstance(folders, list) or not all(isinstance(f, str) for f in folders):
+        raise ValueError("news_break_mp3_folders muss eine Liste von Pfaden sein.")
+    return list(dict.fromkeys(os.path.normpath(f.strip()) for f in folders if f.strip()))
+
+
 def _read_raw() -> dict:
     if not os.path.exists(SETTINGS_FILE):
         _write(DEFAULTS)
@@ -398,7 +416,7 @@ def _read_raw() -> dict:
             # "news_break") oder mit nur teilweise gesetzten Unterfeldern
             # funktioniert unverändert weiter.
             merged["news_break"].update(
-                {kk: vv for kk, vv in v.items() if kk in DEFAULTS["news_break"]}
+                {kk: vv for kk, vv in _migrate_news_break(v).items() if kk in DEFAULTS["news_break"]}
             )
         elif k == "music_library" and isinstance(v, dict):
             # Gleiches Muster wie "news_break" direkt oben: ein
@@ -480,7 +498,7 @@ def load() -> dict:
 def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            stream_url=None, tls_enabled=None, language=None,
            current_mode=None, music_library_path=None,
-           news_break_enabled=None, news_break_mp3_folder=None,
+           news_break_enabled=None, news_break_mp3_folders=None,
            news_break_window_minutes=None, news_break_enabled_hours=UNSET,
            news_break_ad_prebuffer_enabled=None,
            news_break_ad_prebuffer_lead_seconds=None,
@@ -537,10 +555,12 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
     dem Sinn des Features (nächtlicher, ressourcenschonender Scan)
     zuwiderlaufend, aber technisch nicht verboten, siehe README.
 
-    news_break_mp3_folder wird bewusst NICHT auf Existenz/Lesbarkeit
+    news_break_mp3_folders wird bewusst NICHT auf Existenz/Lesbarkeit
     geprüft — das ist typischerweise ein SMB-Mount, der beim Speichern der
     Einstellung noch nicht verfügbar sein kann. Die eigentliche Prüfung
-    passiert erst zur Laufzeit in news_break.pick_random_mp3().
+    passiert erst zur Laufzeit in news_folders.py, die auf den erlaubten
+    Basisordner in webui.py (außerhalb der Sperre hier: sie greift auf das
+    Laufwerk zu, und der Hauptloop liest unter derselben Sperre).
 
     music_library_path aus demselben Grund ebenfalls ungeprüft -- die
     eigentliche Prüfung passiert in music_library.list_tracks() beim
@@ -609,8 +629,8 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
         nb = data["news_break"]
         if news_break_enabled is not None:
             nb["enabled"] = bool(news_break_enabled)
-        if news_break_mp3_folder is not None:
-            nb["mp3_folder"] = str(news_break_mp3_folder).strip()
+        if news_break_mp3_folders is not None:
+            nb["mp3_folders"] = _clean_folders(news_break_mp3_folders)
         if news_break_window_minutes is not None:
             lo, hi = LIMITS["news_break_window_minutes"]
             try:

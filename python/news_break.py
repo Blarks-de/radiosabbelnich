@@ -8,33 +8,19 @@
 news_break.py — "Nachrichten-Pause": zur vollen und halben Stunde
 verlesen praktisch alle Radiosender Nachrichten. Statt dessen spielt
 RadioSabbelNich für ein kurzes, konfigurierbares Zeitfenster eine zufällige
-MP3 aus einem lokalen Ordner (z.B. ein SMB-Mount mit eigenen Jingles/
-Musikstücken) statt eines Radiosenders.
+MP3 aus lokalen Ordnern (z.B. ein SMB-Mount mit eigenen Jingles/
+Musikstücken, siehe news_folders.py) statt eines Radiosenders.
 
 Reine Domänenlogik hier drin — KEIN Zugriff auf StreamSource/SwitcherState/
 den Hauptloop-Zustand. Der Hauptloop (radiosabbelnich.py) entscheidet anhand
-von active_slot(), ob gerade ein Fenster läuft, und ruft bei Bedarf
-pick_random_mp3() auf; alles Audio-Routing (Sender pausieren, MP3
+von active_slot(), ob gerade ein Fenster läuft, und holt sich bei Bedarf
+einen Titel aus news_folders.py; alles Audio-Routing (Sender pausieren, MP3
 abspielen, zurückschalten) bleibt bewusst dort, weil dort schon die
 gesamte Switch-Infrastruktur (switch_to_station() etc.) existiert, die
 hier nicht dupliziert werden soll.
 """
 
-import logging
-import os
-import random
 from datetime import datetime, timedelta
-
-import music_library
-
-log = logging.getLogger("newsbreak")
-
-# Wie viele zuletzt gespielte Dateien pick_random_mp3() bei der
-# Zufallsauswahl ausschließt -- klein genug, dass auch kleinere Ordner
-# (4-5 Dateien) noch eine echte Auswahl behalten, groß genug, dass eine
-# Datei nicht schon nach 1-2 Wechseln wieder drankommt (reines "letzte
-# Datei ausschließen" reichte in der Praxis nicht, siehe SESSION.md).
-RECENT_HISTORY_SIZE = 3
 
 
 def _nearest_half_hour(now: datetime) -> datetime:
@@ -71,41 +57,3 @@ def active_slot(cfg: dict, now: datetime = None) -> str | None:
     if abs((slot - now).total_seconds()) <= window * 60:
         return slot.isoformat()
     return None
-
-
-def pick_random_mp3(folder: str, recent=None) -> str | None:
-    """Liefert einen zufälligen Pfad zu einer .mp3-Datei aus `folder` —
-    seit 2026-08-14 auch aus dessen Unterordnern, bis zu
-    music_library.MAX_SCAN_DEPTH Ebenen tief (Nutzervorgabe, dieselbe
-    Tiefenbegrenzung wie beim Musik-Player, siehe dortiges Modul).
-
-    None (mit Log-Warnung, nicht mehr) falls der Ordner nicht konfiguriert,
-    nicht lesbar ist oder keine .mp3-Dateien enthält — Anforderung ist
-    "Feature still überspringen, ins Log schreiben, normal weiterlaufen",
-    kein Fehler, der den Hauptloop stören dürfte.
-
-    `recent` (Iterable der zuletzt gespielten, zu `folder` RELATIVEN Pfade,
-    siehe RECENT_HISTORY_SIZE) wird bei der Auswahl vermieden, sofern
-    danach noch mindestens eine Datei übrig bleibt. Enthält der Ordner
-    insgesamt nicht mehr Dateien als `recent` (z.B. nur 1-2 MP3s
-    insgesamt), lässt der Ausschluss nichts mehr übrig -- dann lieber eine
-    Wiederholung als eine fehlschlagende Nachrichten-Pause."""
-    if not folder:
-        log.warning("⚠ Nachrichten-Pause aktiv, aber kein mp3_folder konfiguriert — übersprungen.")
-        return None
-    try:
-        os.listdir(folder)  # nur zur Fehlerprüfung, siehe unten
-    except OSError as e:
-        log.warning("⚠ Nachrichten-Pause: Ordner %s nicht lesbar (%s) — übersprungen.", folder, e)
-        return None
-
-    files = list(music_library.iter_files_recursive(folder, (".mp3",)))
-    if not files:
-        log.warning("⚠ Nachrichten-Pause: keine .mp3-Dateien in %s (auch nicht in bis zu %d "
-                    "Unterordner-Ebenen) — übersprungen.", folder, music_library.MAX_SCAN_DEPTH)
-        return None
-
-    recent = recent or ()
-    candidates = [f for f in files if f not in recent] or files
-    choice = random.choice(candidates)
-    return os.path.join(folder, choice)

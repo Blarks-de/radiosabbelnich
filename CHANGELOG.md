@@ -155,6 +155,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-29
 
+- v1.44.0: Nachrichten-Pause mit beliebig vielen MP3-Ordnern (`mp3_folders`, der bisherige Ordner wird übernommen). Wiederholung erst, wenn alle Titel liefen, auch nach einem Neustart. Eingelesen wird im Hintergrund, fehlende Ordner werden übersprungen und markiert.
+
 - v1.43.0: KI-Prüfung mit Verbindungstest, Pause bei erreichten Limits und OpenAI als einstellbarer Alternative (`KI_ANBIETER`). Vorgabe bleibt Gemini im kostenlosen Tarif, ein automatischer Wechsel findet nie statt.
 
 - v1.42.0: Testlauf "KI prüft Samples": längere Testaufnahmen zu jeder Fingerprint-Erkennung (`SAMPLE_RECORDINGS_MAX_MB`, Vorgabe aus), `scripts/ki_pruefung.py` für Auswahl und Prüfung mit Gemini, Blindtest mit Ampel und Auswertung unter `/ki-test`.

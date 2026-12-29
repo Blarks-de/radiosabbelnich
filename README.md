@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.43.0%20%C2%B7%202026-12-29%2018:38%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.44.0%20%C2%B7%202026-12-29%2018:55%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.44.0 (29.12.2026):** Die Nachrichten-Pause spielt aus beliebig vielen MP3-Ordnern. Ein Titel kommt erst wieder dran, wenn alle einmal liefen, auch über einen Neustart hinweg.
 
 **v1.43.0 (29.12.2026):** Die KI-Prüfung hält die Limits des kostenlosen Gemini-Tarifs ein und macht nach einer Pause von selbst weiter. OpenAI ist als Alternative einstellbar.
 
@@ -370,7 +372,7 @@ der Config-Seite (`/config`) oder direkt per API:
 ```json
 "news_break": {
   "enabled": false,
-  "mp3_folder": "/app/news_mp3",
+  "mp3_folders": ["/app/news_mp3"],
   "window_minutes": 2.0,
   "enabled_hours": null,
   "ad_prebuffer_enabled": false,
@@ -383,20 +385,24 @@ der Config-Seite (`/config`) oder direkt per API:
 ```
 
 - **`enabled`** — Feature an/aus.
-- **`mp3_folder`** — Container-interner Pfad (nicht der Host-Pfad!), auf
-  der Config-Seite über eine Breadcrumb-Ordnerauswahl gesetzt (durch die
-  Unterordner von `/app/news_mp3` klicken statt den Pfad einzutippen).
-  Der eigentliche Host-Ordner wird über `NEWS_MP3_FOLDER` in `.env` von
-  außen reingemountet (siehe `docker-compose.yml`), typischerweise ein
-  SMB-Mount — dafür braucht es einen Container-Neustart, kein Feld auf der
-  Config-Seite. Die Auswahl durchsucht auch Unterordner,
-  bis zu 5 Ebenen tief. Ordner fehlt/ist leer/enthält (auch in den
-  Unterordnern) keine MP3s/nicht lesbar → Feature wird für dieses
-  Zeitfenster einfach übersprungen, mit Logeintrag, kein Fehler.
-  Unter dem Feld zeigt die Config-Seite zur Orientierung read-only den
-  echten Host-Pfad an (aus `NEWS_MP3_FOLDER` durchgereicht) — der
-  Container kennt ihn sonst grundsätzlich nicht, Docker übersetzt
-  Host→Container-Pfad nur einmalig beim Start.
+- **`mp3_folders`** — beliebig viele Container-interne Pfade (nicht die
+  Host-Pfade!). Auf der Config-Seite im Ordner-Browser auswählen, "Ordner
+  hinzufügen", speichern. ✕ entfernt nur den Eintrag, nie Dateien. Erlaubt ist
+  alles unter `/app/news_mp3`, das ist der Host-Ordner `NEWS_MP3_FOLDER` aus
+  `.env` (Änderung braucht einen Container-Neustart). Musik außerhalb davon
+  geht nur, wenn dieser Ordner weiter oben ansetzt.
+  - Unterordner zählen mit, bis zu 5 Ebenen tief. Überlappen sich Ordner, zählt
+    jede Datei einmal.
+  - Gespielt wird zufällig über alle Titel, eine Wiederholung gibt es erst,
+    wenn alle einmal liefen. Der Stand liegt in `data/news_state/` und übersteht
+    Neustarts.
+  - Eingelesen wird im Hintergrund: beim Start, nach Änderungen und alle sechs
+    Stunden.
+  - Fehlende oder leere Ordner werden übersprungen, in der Liste markiert, im
+    Log gemeldet und alle fünf Minuten neu geprüft. Ist keiner nutzbar, läuft
+    das Radio weiter, und die Startseite weist darauf hin.
+  - Der einzelne Ordner `mp3_folder` aus Versionen bis v1.43 wird automatisch
+    der erste Eintrag.
 - **`window_minutes`** — wie viele Minuten vor/nach :00 und :30 aktiv.
 - **`enabled_hours`** — optional `[start, end]`, z.B. `[6, 22]` für "nur
   6–22 Uhr"; `null` = rund um die Uhr. Kein Übernacht-Wraparound (22–6
@@ -1564,7 +1570,8 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/listener_watch.py` | Aussetzer beim Hörer: Geräteart, Trennungen aus den Icecast-Protokollen, Meldungen der Startseite |
 | `docs/API.md` | Anleitung zu Fernsteuer- und Lese-API mit curl-Beispielen |
 | `python/logging_setup.py` | Zentrale Logging-Konfiguration (Konsole + rotierende Logdatei) |
-| `python/news_break.py` | Nachrichten-Pause: Zeitfenster-Logik + zufällige MP3-Auswahl |
+| `python/news_break.py` | Nachrichten-Pause: Zeitfenster-Logik |
+| `python/news_folders.py` | Nachrichten-Pause: MP3-Ordner einlesen, Zufall ohne Wiederholung |
 | `python/audio_tags.py` | Format-übergreifende Tag-Anzeige (Titel/Interpret/Album/Jahr) via mutagen, geteilt zwischen News-Break/Musik-Player-Live-Anzeige und dem Musik-Scan |
 | `python/mp3_tagger.py` | Fehlende Tags in Pausen-MP3s nachtragen (Option) |
 | `python/music_library.py` | Musiksammlung-Modus: Dateien eines Ordners auflisten (rekursiv, bis zu 5 Ebenen) |
@@ -1596,6 +1603,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `data/song_fingerprints.db` | Song-Erkennung Phase 1: lokaler Chromaprint-Fingerprint-Cache (siehe `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Wertet `song_match_log` aus `data/song_fingerprints.db` aus, für die `similarity_threshold`-Kalibrierung (siehe "Song-Erkennung") |
 | `data/ki_test/` | KI-Prüfung: Aufnahmen, Auswahl, Urteile (nicht im Git) |
+| `data/news_state/` | Nachrichten-Pause: gespielte Titel und Ordnerlisten; wird beim Start angelegt |
 | `data/titel/` | Titel-Logbuch (`title_log.db`); wird beim Start angelegt |
 | `data/logs/` | Rotierende Logdatei (siehe "Logging" unten) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Standard-Mountziele für `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/faster-whisper-Cache (überschreibbar in `.env`) |
@@ -2050,7 +2058,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.43.0%20%C2%B7%202026-12-29%2018:38%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.44.0%20%C2%B7%202026-12-29%2018:55%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2063,6 +2071,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.44.0 (2026-12-29):** The news break plays from any number of MP3 folders. A title only repeats once all have played, even across a restart.
 
 **v1.43.0 (2026-12-29):** The AI check respects the limits of the free Gemini tier and carries on by itself after a pause. OpenAI can be configured as an alternative.
 
@@ -2330,7 +2340,7 @@ of the config page (`/config`), or directly via the API:
 ```json
 "news_break": {
   "enabled": false,
-  "mp3_folder": "/app/news_mp3",
+  "mp3_folders": ["/app/news_mp3"],
   "window_minutes": 2.0,
   "enabled_hours": null,
   "ad_prebuffer_enabled": false,
@@ -2343,20 +2353,23 @@ of the config page (`/config`), or directly via the API:
 ```
 
 - **`enabled`** — feature on/off.
-- **`mp3_folder`** — a container-internal path (not the host path!), set
-  on the config page via a breadcrumb folder picker (click through the
-  subfolders of `/app/news_mp3` instead of typing the path). The
-  actual host folder is mounted in from outside via `NEWS_MP3_FOLDER`
-  in `.env` (see `docker-compose.yml`), typically an SMB mount — that
-  needs a container restart, not a field on the config page.
-  The picker also searches subfolders, up to 5 levels deep.
-  Folder missing/empty/no MP3s (including in subfolders)/unreadable →
-  the feature is simply skipped for that time window, with a log entry,
-  no error. Below the field, the config
-  page shows the real host path read-only for reference (passed
-  through from `NEWS_MP3_FOLDER`) — the container otherwise has no way
-  to know it, Docker translates host→container path only once at
-  startup.
+- **`mp3_folders`** — any number of container-internal paths (not the host
+  paths!). On the config page, pick one in the folder browser, "Add folder",
+  save. ✕ removes only the entry, never files. Anything below `/app/news_mp3`
+  is allowed, which is the host folder `NEWS_MP3_FOLDER` from `.env` (changing
+  it needs a container restart). Music outside of it only works if that folder
+  starts further up.
+  - Subfolders are included, up to 5 levels deep. If folders overlap, each file
+    counts once.
+  - Titles are picked at random across all folders and only repeat once all
+    have played. The progress lives in `data/news_state/` and survives restarts.
+  - Reading happens in the background: on start, after changes and every six
+    hours.
+  - Missing or empty folders are skipped, marked in the list, logged and checked
+    again every five minutes. If none is usable, the radio keeps playing and the
+    start page says so.
+  - The single `mp3_folder` from versions up to v1.43 automatically becomes the
+    first entry.
 - **`window_minutes`** — how many minutes before/after :00 and :30 the
   feature is active.
 - **`enabled_hours`** — optional `[start, end]`, e.g. `[6, 22]` for
@@ -3457,7 +3470,8 @@ beyond the debug signing (see above).
 | `python/listener_watch.py` | Listener-side interruptions: device type, disconnects from the Icecast logs, reports from the start page |
 | `docs/API.md` | Guide to the remote control and read-only APIs with curl examples (in German) |
 | `python/logging_setup.py` | Central logging config (console + rotating log file) |
-| `python/news_break.py` | News break: time-window logic + random MP3 selection |
+| `python/news_break.py` | News break: time-window logic |
+| `python/news_folders.py` | News break: reads the MP3 folders, random without repeats |
 | `python/audio_tags.py` | Format-agnostic tag display (title/artist/album/year) via mutagen, shared between the news-break/music-player live display and the music scan |
 | `python/mp3_tagger.py` | Adds missing tags to news break MP3s (option) |
 | `python/music_library.py` | Music library mode: list a folder's files (recursive, up to 5 levels) |
@@ -3489,6 +3503,7 @@ beyond the debug signing (see above).
 | `data/song_fingerprints.db` | Song recognition phase 1: local Chromaprint fingerprint cache (see `python/song_fingerprint.py`) |
 | `check_song_calibration.py` | Analyzes `song_match_log` from `data/song_fingerprints.db`, for `similarity_threshold` calibration (see "Song recognition") |
 | `data/ki_test/` | AI check: recordings, selection, verdicts (not in Git) |
+| `data/news_state/` | News break: played titles and folder lists; created on start |
 | `data/titel/` | Title logbook (`title_log.db`); created on start |
 | `data/logs/` | Rotating log file (see "Logging" below) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Default mount targets for `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/the faster-whisper cache (overridable in `.env`) |

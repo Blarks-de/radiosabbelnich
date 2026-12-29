@@ -93,6 +93,7 @@ COPY python/station_import.py .
 COPY python/csv_import.py .
 COPY python/logging_setup.py .
 COPY python/news_break.py .
+COPY python/news_folders.py .
 COPY python/audio_tags.py .
 COPY python/mp3_tagger.py .
 COPY python/music_library.py .

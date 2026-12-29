@@ -212,6 +212,9 @@ services:
       # Update auf Knopfdruck: hier legt die Webseite ihre Anforderung ab, der
       # Helfer auf dem Host (scripts/update_helper.sh) antwortet mit dem Stand.
       - ./data/update:/app/update
+      # Nachrichten-Pause: welche MP3s schon liefen und die eingelesenen Listen
+      # (news_folders.py). Verzeichnis aus demselben Grund wie data/titel oben.
+      - ./data/news_state:/app/news_state
       - icecast-logs:/app/icecast_logs:ro
       # Rotierende Logdatei (immer DEBUG, siehe logging_setup.py) — hier
       # gemountet, damit man sie ohne `docker exec` direkt vom Host lesen
@@ -219,8 +222,8 @@ services:
       - ./data/logs:/app/logs
       # Nachrichten-Pause (news_break.py): Ordner mit MP3s, die zur vollen/
       # halben Stunde statt eines Radiosenders laufen. settings.json'
-      # "news_break.mp3_folder" zeigt auf den Container-internen Pfad
-      # rechts vom Doppelpunkt (/app/news_mp3) -- NICHT auf NEWS_MP3_FOLDER
+      # "news_break.mp3_folders" nennt Container-interne Pfade unterhalb
+      # des Ziels rechts vom Doppelpunkt (/app/news_mp3) -- NICHT auf NEWS_MP3_FOLDER
       # selbst, das ist nur der Host-Pfad (z.B. ein SMB-Mount), der hier
       # reingemountet wird. Immer aktiv (auch wenn das Feature per
       # settings.json deaktiviert ist) -- ein leerer/fehlender Ordner wird

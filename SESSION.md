@@ -12175,3 +12175,31 @@ OpenAI nur Schlüssel und Modell abgefragt, kein Audio gesendet.
 
 **Noch nicht:** Der 50er-Lauf. Der geänderte Kostentext auf `/ki-test` erscheint erst
 nach dem nächsten Rebuild.
+
+## 2026-12-29: Mehrere MP3-Ordner für die Nachrichten-Pause (v1.44.0)
+
+**Auslöser:** Wunsch des Nutzers: beliebig viele Ordner statt einem, Wiederholung erst
+nach einer vollen Runde (auch über Neustarts), Einlesen ohne Einfluss auf den Stream.
+
+**Umsetzung:** `news_folders.py` mit zwei Threads, `mp3_folder` wird beim Laden zu
+`mp3_folders`, Ordnerliste im Dialog, Hinweis auf der Startseite. Zufallsstand und
+eingelesene Listen in `data/news_state/` (neuer Mount). Für die Musik selbst reicht der
+vorhandene Mount: `NEWS_MP3_FOLDER` ist hier schon die ganze Freigabe.
+
+**Selbst festgelegt:** höchstens 5 Ebenen je Ordner wie bisher, neu einlesen alle
+6 Stunden, fehlende Ordner alle 5 Minuten. Übersprungene Titel gelten als gespielt.
+
+**Verifiziert:** Neue Tests für Migration, Zufall, Neustart, fehlende Ordner, Pfade
+außerhalb und ein hängendes Laufwerk, alle Module im Container grün. Eigene Instanz an
+echten Streams: Dialog in Chromium (390 px), Neustart mitten in der Runde. Ganze
+Freigabe (nur lesend eingebunden): 161.808 MP3s in rund 15 s, die 761 Favoriten darin
+nicht doppelt gezählt. Beim ersten Zugriff am selben Tag waren es nach 40 s erst
+154.000, danach half der Cache. Stream währenddessen gegen eine Instanz ohne Einlesen
+verglichen: gleiche Abstände zur selben Sekunde, sie kommen vom Sender.
+
+**Bekannt:** Wer auf v1.43 oder älter zurückgeht, muss den Ordner neu wählen, die alte
+Version kennt nur `mp3_folder`. Die Android-App hat weiter einen Ordner.
+
+**Deployt am 2026-12-29, 19:01 Uhr:** Ordner übernommen (761 MP3s), Stream und Seiten
+geprüft. Direkt nach dem Start lief eine echte Pause mit zwei Titeln und kehrte zu
+105'5 Spreeradio 80er zurück. Die Testaufnahmen laufen weiter (nächste um 19:23 Uhr).

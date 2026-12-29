@@ -38,7 +38,7 @@ def list_subfolders(root: str, rel_path: str = "") -> dict:
     weiter als bis zum Root zurückspringen.
 
     Gibt IMMER ein dict zurück, nie eine Exception (Toleranz-Muster wie
-    news_break.pick_random_mp3()/music_library.list_tracks()):
+    music_library.list_tracks()):
     {"path": <normalisierter rel_path, "/"-getrennt>,
      "breadcrumb": [{"name": ..., "path": ...}, ...] (erster Eintrag = Root),
      "folders": [...Namen, alphabetisch...],

@@ -170,7 +170,7 @@ class MainLoopTests(unittest.TestCase):
 
     def run_loop(self, duration, speaking, news=None, silent=None, extra="",
                  prebuffer=0, script=None, dead_urls=(), songs=None, settings_extra="",
-                 missing=None, fingerprint_db=None):
+                 missing=None, fingerprint_db=None, pause_mp3="/x/pause.mp3"):
         """speaking(url, sek)/silent(sek)/missing(sek) -> bool, news=(von, bis) in Sekunden.
         script: {sek: f(state)}, läuft im Hauptloop-Thread. Puffer-Threads lassen
         die Uhr stehen; `dead_urls` (veränderbar) liefern ihnen nichts mehr."""
@@ -283,6 +283,10 @@ class MainLoopTests(unittest.TestCase):
         icecast = mock.Mock()
         icecast.return_value.write.side_effect = lambda pcm: written.append(clock[0] - test.START)
 
+        pause_music = mock.Mock()
+        pause_music.start.return_value = pause_music
+        pause_music.take.side_effect = lambda: pause_mp3 and radiosabbelnich.news_folders.Track(pause_mp3, "pause.mp3")
+
         argv = ["x", "--icecast-url", "icecast://x@y/z",
                 *(["--fingerprint-db", fingerprint_db] if fingerprint_db else ["--no-fingerprint"]),
                 "--no-song-recognition", "--title-log-db", db, "--log-file", "",
@@ -297,9 +301,7 @@ class MainLoopTests(unittest.TestCase):
                 mock.patch.object(r, "IcecastOutput", icecast), \
                 mock.patch.object(r, "time", Clock()), \
                 mock.patch.object(r.news_break, "active_slot", slot), \
-                mock.patch.object(r.news_break, "pick_random_mp3", return_value="/x/pause.mp3"), \
-                mock.patch.object(r.audio_tags, "read_display_tags", return_value=None), \
-                mock.patch.object(r.audio_tags, "read_duration_seconds", return_value=None):
+                mock.patch.object(r.news_folders, "NewsFolders", return_value=pause_music):
             r.main()
 
         conn = sqlite3.connect(db)
@@ -465,6 +467,14 @@ class MainLoopTests(unittest.TestCase):
         self.assertEqual(speech, 3)  # die drei Fenster bis zum Wegschalten
         self.assertEqual(rows["b"][2], 0)
         self.assertEqual(rows["b"][3:], (1, 0))  # einmal geprüft, Musik
+
+    def test_radio_goes_on_without_a_pause_mp3(self):
+        seen = []
+        rows = self.run_loop(60, lambda url, sec: False, news=(20, 40), pause_mp3=None,
+                             script={30: lambda state: seen.append((state.news_break_active, state.current_id))})
+        self.assertEqual((seen, self.opened), ([(False, "a")], ["http://a"]))
+        self.assertGreater(rows["a"][0], 55)
+        self.assertGreaterEqual(len(self.written), 58)  # keine Lücke im Stream
 
     def test_news_break_counts_neither_time_nor_zap(self):
         # Pause von Sekunde 30 an, die MP3 dauert 60 s.

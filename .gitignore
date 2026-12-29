@@ -16,6 +16,7 @@ data/vosk-model-*/
 data/vosk-models/
 data/whisper_cache/
 data/titel/
+data/news_state/
 data/ki_test/*
 !data/ki_test/.gitkeep
 data/update/*

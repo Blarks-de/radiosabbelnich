@@ -107,7 +107,7 @@ def read_display_tags(full_path: str) -> dict:
     - Datei nicht lesbar oder kein unterstütztes Format (MutagenError/
       OSError) -> alles None außer title (Dateiname-Fallback) -- kein
       Fehler, der den Hauptloop stören dürfte, gleiches Toleranz-Muster
-      wie news_break.pick_random_mp3()/music_library.list_tracks()."""
+      wie music_library.list_tracks()."""
     ext = os.path.splitext(full_path)[1].lower()
     fallback_title = os.path.splitext(os.path.basename(full_path))[0]
     try:

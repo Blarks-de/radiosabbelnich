@@ -67,6 +67,7 @@ import music_scan
 import logbook
 import christmas
 import news_break
+import news_folders
 import protection
 import settings_store
 import stations_store
@@ -886,6 +887,10 @@ def main():
             sample_recorder.FOLDER, sample_recorder.limit_mb(), SAMPLE_RATE)
         log.info("🎙  Testaufnahmen zu Samples: aktiv (höchstens %.0f MB).", sample_recorder.limit_mb())
 
+    # MP3-Ordner der Nachrichten-Pause, liest im Hintergrund ein.
+    pause_music = news_folders.NewsFolders(state.news_break_cfg).start()
+    state.news_folders = pause_music
+
     source = StreamSource(SAMPLE_RATE)
     current = active[0]  # aktuell gespielter Sender (dict: id/name/url/category/enabled)
     source.start(current["url"])
@@ -1225,10 +1230,7 @@ def main():
     # korrekten Daten weiter, nur `source` zeigt vorübergehend auf die MP3.
     news_break_active = False
     news_break_resume_id = None   # id des Senders, zu dem danach zurückgeschaltet wird
-    # Zuletzt gespielte Dateien (Basename), jüngste zuletzt -> vermeidet
-    # nicht nur die direkt vorige, sondern die letzten RECENT_HISTORY_SIZE
-    # Dateien bei der Zufallsauswahl (siehe news_break.pick_random_mp3()).
-    news_break_recent_files = collections.deque(maxlen=news_break.RECENT_HISTORY_SIZE)
+    news_break_file = None        # laufende MP3, relativ zum MP3-Basisordner
     news_break_served_slot = None  # welcher Slot (siehe news_break.active_slot) schon dran war
 
     # Werbeblock-Vorbuffering (siehe ad_skip_prebuffer.py, SESSION.md
@@ -1357,24 +1359,16 @@ def main():
         beim Erstbetreten des Fensters als auch wenn die vorige MP3 zu Ende
         ist, das Fenster (window_minutes) selbst aber noch läuft. Ohne das
         endete die Pause ursprünglich nach genau einer Datei, auch wenn vom
-        Zeitfenster noch viel übrig war (siehe SESSION.md). Die letzten
-        news_break.RECENT_HISTORY_SIZE Dateien werden bei der Auswahl
-        vermieden, sofern der Ordner genug andere MP3s enthält. Gibt False
-        zurück, wenn keine MP3 verfügbar ist (Ordner leer/nicht lesbar) —
-        der Aufrufer entscheidet dann, was stattdessen passiert."""
-        nonlocal news_break_mp3_duration, news_break_mp3_started_at
-        path = news_break.pick_random_mp3(cfg.get("mp3_folder"), recent=news_break_recent_files)
-        if path is None:
+        Zeitfenster noch viel übrig war (siehe SESSION.md). Gibt False
+        zurück, wenn keine MP3 bereitliegt (Ordner fehlen, sind leer oder
+        antworten nicht) — der Aufrufer entscheidet dann, was stattdessen
+        passiert. Hier auf nichts warten: der Stream hängt daran."""
+        nonlocal news_break_mp3_duration, news_break_mp3_started_at, news_break_file
+        track = pause_music.take()
+        if track is None:
+            log.warning("⚠ Nachrichten-Pause: keine MP3 bereit.")
             return False
-        # deque.append() mutiert nur das bestehende Objekt, kein Rebinding
-        # des Namens -> kein "nonlocal" nötig (anders als bei der früheren
-        # einzelnen news_break_last_file-Variable, die hier reassigned wurde).
-        # Seit der Unterordner-Rekursion (siehe music_library.py) relativ
-        # zu mp3_folder statt nur Basename -- sonst würden gleichnamige
-        # Dateien aus unterschiedlichen Unterordnern beim Dedup-Vergleich
-        # in news_break.pick_random_mp3() fälschlich als dieselbe Datei
-        # gelten.
-        news_break_recent_files.append(os.path.relpath(path, cfg.get("mp3_folder")))
+        path, news_break_file = track.path, track.name
         # Playout-Deque leeren/unprimed: eine evtl. noch gefüllte Deque vom
         # PAUSIERTEN Sender darf nicht mit MP3-Fenstern vermischt werden
         # (siehe push_and_drain()). Während der Pause wird ohnehin nicht
@@ -1387,8 +1381,7 @@ def main():
         # alte Verbindung (den pausierten Sender bzw. die vorige MP3)
         # selbst auf.
         source.start(path, realtime=True)
-        tags = audio_tags.read_display_tags(path)
-        file_name = news_break_recent_files[-1]
+        tags, file_name = track.tags, track.name
         state.set_news_break(True, file_name, tags=tags)
         if cfg.get("tag_missing"):
             mp3_tagger.start(path, tags, lambda: state.news_break_active
@@ -1397,7 +1390,7 @@ def main():
         # (Restzeit = Dauer minus verstrichene Zeit). None, falls mutagen
         # die Datei nicht lesen kann -- der Trigger prüft das und bleibt in
         # dem Fall einfach inaktiv (kein Fehler, siehe audio_tags.py).
-        news_break_mp3_duration = audio_tags.read_duration_seconds(path)
+        news_break_mp3_duration = track.duration
         news_break_mp3_started_at = time.time()
         quick_forward()
         return True
@@ -1972,6 +1965,7 @@ def main():
                 prev_statistics = state.statistics_cfg
                 prev_station_info = state.station_info_cfg
                 state.reload()
+                pause_music.configure(state.news_break_cfg)
                 if state.station_info_cfg != prev_station_info:
                     log_station_info_state()
                 if state.station_info:
@@ -2151,7 +2145,7 @@ def main():
                 if news_break_active:
                     if start_news_break_mp3(state.news_break_cfg):
                         log.info("📰 Nachrichten-Pause: andere MP3 gewählt (Skip-Knopf): '%s'",
-                                 news_break_recent_files[-1])
+                                 news_break_file)
                     else:
                         log.warning("⚠ Nachrichten-Pause-Skip: keine (weitere) MP3 verfügbar, "
                                     "aktuelle läuft weiter.")
@@ -2219,7 +2213,7 @@ def main():
                 if start_news_break_mp3(news_break_cfg):
                     news_break_active = True
                     log.info("📰 Nachrichten-Pause: spiele '%s' (zurück zu '%s' danach)",
-                             news_break_recent_files[-1], current["name"])
+                             news_break_file, current["name"])
                     last_switch_time = time.time()
                     speech_streak = 0
                     speech_buffer = []
@@ -2280,7 +2274,7 @@ def main():
                     # fälschlich als "noch dasselbe Fenster" behandelt wird.
                     if (news_break.active_slot(state.news_break_cfg) == news_break_served_slot
                             and start_news_break_mp3(state.news_break_cfg)):
-                        log.info("📰 Nachrichten-Pause: nächste MP3 '%s'", news_break_recent_files[-1])
+                        log.info("📰 Nachrichten-Pause: nächste MP3 '%s'", news_break_file)
                         last_switch_time = time.time()
                         speech_streak = 0
                         speech_buffer = []
@@ -2627,6 +2621,7 @@ def main():
         gap_detector.finish()
         if recorder:
             recorder.close()
+        pause_music.close()
         station_stats.close()
         event_log.close()
         output.close()

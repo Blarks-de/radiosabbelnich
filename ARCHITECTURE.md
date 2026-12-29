@@ -1301,7 +1301,7 @@ Abfrage, sortiert wird danach lokal.
 
 ## Nachrichten-Pause (news_break.py)
 
-Reine Domänenlogik (Zeitfenster-Berechnung, MP3-Auswahl), getrennt vom
+Reine Domänenlogik (Zeitfenster-Berechnung), getrennt vom
 Hauptloop, der die eigentliche Audio-Umschaltung übernimmt —
 `news_break.py` kennt weder `StreamSource` noch `SwitcherState`.
 
@@ -1354,15 +1354,39 @@ stattdessen einfach `start_news_break_mp3(cfg)` ERNEUT aus, während
 weil `start_news_break_mp3()` ohnehin für den Erstaufruf gebaut ist:
 `source.start(path, realtime=True)` räumt die noch laufende alte MP3
 selbst auf (gleiches Verhalten wie beim Wechsel Sender→MP3), und
-`news_break.pick_random_mp3(..., recent=news_break_recent_files)`
-schließt die gerade zu Ende gebrachte Datei automatisch von der Auswahl
-aus (dieselbe Dedup-Liste, die auch normale Wiederholungen über mehrere
-Pausen hinweg vermeidet) — ein Skip liefert also so gut wie nie zweimal
-hintereinander dieselbe Datei. Im Web-Interface nur klickbar, während
+`news_folders` gibt eine Datei erst nach einer vollen Runde wieder heraus —
+ein Skip liefert also so gut wie nie zweimal hintereinander dieselbe Datei. Im Web-Interface nur klickbar, während
 `news_break_active` true ist (`disabled`-Attribut wie bei den
 Musiksammlung-Track-Buttons); der Hauptloop ignoriert eine Anfrage
 außerhalb einer aktiven Pause zusätzlich selbst (Verteidigung gegen einen
 Race zwischen Klick und Pausen-Ende).
+
+### MP3-Ordner (news_folders.py)
+
+```mermaid
+flowchart LR
+    S["Thread news-scan<br/>liest Ordner ein"] --> P[("Titel, je Datei einmal")]
+    P --> N["Thread news-next<br/>wählt, prüft, liest Tags"]
+    N --> T["ein Titel liegt bereit"]
+    T -->|"take()"| H[Hauptloop]
+    S & N <--> D[("data/news_state")]
+```
+
+- **Der Hauptloop fasst für die Auswahl keine Datei an.** Bis v1.43 las er bei jedem
+  Pausenstart den Ordner ein. Bei 160.000 MP3s stünde der Stream, bei einem
+  hängenden SMB-Mount unbegrenzt.
+- **Zwei Threads**, damit während eines langen Einlesens weiter Titel bereitliegen.
+  Hängt das Laufwerk, veraltet die Prüfung des bereitliegenden Titels:
+  `take()` gibt nach 60 s nichts mehr heraus, das Radio läuft weiter. Geprüft wird
+  nur rund um die Pause, sonst schliefe die Platte im NAS nie.
+- **Eine Runde statt der letzten drei Titel:** `played` merkt sich, was lief. Zurückgesetzt
+  werden nur die gerade vorhandenen Titel, ein fehlender Ordner behält seinen Stand.
+- **Eigene Suche statt `iter_files_recursive()`:** Sie muss abbrechen können, meldet einen
+  verschwundenen Ordner und prüft Symlinks, ohne für jede Datei übers Netz zu fragen.
+- **Basisordner:** `is_allowed()` löst Symlinks auf. Geprüft wird beim Speichern (400)
+  und noch einmal beim Einlesen, denn `settings.json` ist auch von Hand änderbar.
+  Beim Speichern passiert das vor der Sperre von `settings_store`, unter der auch
+  der Hauptloop liest.
 
 ### Werbeblock-Vorbuffering (ad_skip_prebuffer.py, seit 2026-08-21)
 
@@ -2442,7 +2466,7 @@ flach.
   (`icegen` kennt `<location>`/`<admin>` nicht, und ohne
   `rm -f icecast.xml` hängt es bei jedem Neustart eine zweite Kopie an →
   ungültiges XML, Absturzschleife).
-- `news_break.mp3_folder`/`music_library.path` in `settings.json` sind
+- `news_break.mp3_folders`/`music_library.path` in `settings.json` sind
   **Container-interne** Pfade (Default `/app/news_mp3` bzw.
   `/app/music_library`), nicht die Host-Pfade — letztere kommen über
   `NEWS_MP3_FOLDER`/`MUSIC_LIBRARY_FOLDER` in `.env` rein. Beide Mounts

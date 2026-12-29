@@ -36,8 +36,8 @@ log = logging.getLogger("musiclib")
 AUDIO_EXTENSIONS = (".mp3", ".flac", ".ogg", ".m4a", ".aac", ".wav", ".ape")
 
 # Nutzervorgabe 2026-08-14: sowohl der Musik-Player (list_tracks() unten)
-# als auch die Nachrichten-Pause (news_break.pick_random_mp3(), nutzt
-# iter_files_recursive() unten mit) sollen nicht mehr nur den Wurzelordner
+# als auch die Nachrichten-Pause (news_folders.py, eigene Suche mit
+# derselben Tiefe) sollen nicht mehr nur den Wurzelordner
 # selbst durchsuchen, sondern bis zu 5 Verzeichnisebenen darunter. Ein
 # fester Wert statt unbegrenzter Rekursion, damit ein versehentlich zu
 # hoch (z.B. auf den SMB-Mount-Root) konfigurierter Ordner keinen
@@ -53,11 +53,7 @@ def iter_files_recursive(folder: str, extensions: tuple[str, ...],
     Verhalten vor der Rekursion-Erweiterung). Bricht den Abstieg gezielt
     per `dirnames[:] = []` ab, sobald die Tiefe erreicht ist, statt
     os.walk() den kompletten (u.U. sehr großen) Baum durchlaufen zu
-    lassen und danach zu filtern.
-
-    Geteilt zwischen list_tracks() unten und news_break.pick_random_mp3()
-    — beide brauchen exakt dieselbe Tiefenbegrenzung, nur mit
-    unterschiedlicher Endungsliste (AUDIO_EXTENSIONS vs. nur ".mp3")."""
+    lassen und danach zu filtern."""
     for dirpath, dirnames, filenames in os.walk(folder):
         rel_dir = os.path.relpath(dirpath, folder)
         depth = 0 if rel_dir == "." else rel_dir.count(os.sep) + 1
@@ -80,7 +76,7 @@ def list_tracks(folder: str) -> list[str]:
 
     Leere Liste (mit Log-Warnung, kein Fehler) falls der Ordner nicht
     konfiguriert, nicht lesbar ist oder keine passenden Dateien enthält —
-    gleiches Toleranz-Muster wie news_break.pick_random_mp3(): der Aufrufer
+    kein Grund, den Hauptloop zu stören: der Aufrufer
     entscheidet, was dann passiert (hier: Play-Klick bleibt wirkungslos,
     siehe radiosabbelnich.py)."""
     if not folder:

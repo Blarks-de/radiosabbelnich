@@ -44,6 +44,7 @@ import music_library
 import music_query
 import music_scan
 import listener_watch
+import news_folders
 import read_api
 import remote_api
 import rotation
@@ -74,13 +75,13 @@ NEWS_BREAK_STATION_ID = "__news_break__"
 
 # Feste Docker-Mount-Grenzen für die Breadcrumb-Ordner-Browser-Komponente
 # (siehe folder_browse.py) -- EIN gemeinsamer Baustein, zwei unabhängig
-# gespeicherte Ziele (news_break.mp3_folder bzw. music_library.path,
+# gespeicherte Ziele (news_break.mp3_folders bzw. music_library.path,
 # siehe settings_store.py). Absichtlich hier als Konstante statt aus
 # settings.json abgeleitet: der Mount-Pfad selbst ist über Docker fix
 # (docker-compose.yml), nur der jeweils AUSGEWÄHLTE Unterordner darunter
 # ist konfigurierbar.
 _BROWSE_ROOTS = {
-    "news_break": "/app/news_mp3",
+    "news_break": news_folders.ROOT,
     "music_library": "/app/music_library",
 }
 
@@ -267,6 +268,7 @@ class SwitcherState:
         self._gap_check_cfg = dict(settings_store.DEFAULTS["gap_check"])
         self._station_info_cfg = dict(settings_store.DEFAULTS["station_info"])
         self.station_info = None  # station_info.StationInfo, vom Hauptloop gesetzt
+        self.news_folders = None  # news_folders.NewsFolders, ebenso
         self._christmas_cfg = dict(settings_store.DEFAULTS["christmas"])
         self.christmas_marks = None  # christmas.Marks, vom Hauptloop gesetzt
         self.christmas_markable = False  # läuft gerade ein benennbarer Titel?
@@ -506,7 +508,7 @@ class SwitcherState:
     def set_news_break(self, active: bool, file_name: str = None, tags: dict = None):
         """Vom Hauptloop aufgerufen, sobald eine Nachrichten-Pause beginnt
         oder endet (siehe news_break.py). `file_name` (Pfad der gerade
-        laufenden MP3 relativ zu mp3_folder, seit der Unterordner-
+        laufenden MP3 relativ zu /app/news_mp3, seit der Unterordner-
         Rekursion kein reiner Basename mehr) füttert das "Jetzt läuft"-
         Feld im Web-Interface — dieselbe Anzeige, die sonst ICY-Metadaten
         zeigt. `tags` (seit 2026-08-15, siehe audio_tags.read_display_tags())
@@ -1833,6 +1835,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "filter_enabled": state.filter_enabled,
         "statistics_enabled": state.statistics_cfg["enabled"],
         "news_break_active": state.news_break_active,
+        "news_break_unusable": bool(state.news_break_cfg.get("enabled") and state.news_folders
+                                    and state.news_folders.status()["unusable"]),
         "stt_status": state.stt_status,
         "speech_probability": state.speech_probability,
         "audio_levels_dbfs": state.audio_levels,
@@ -1977,10 +1981,10 @@ _PAGE_HTML = """<!doctype html>
     display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1.2rem;
     margin-top: .5rem; font-size: .8rem;
   }
-  #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle, #tags-added {
+  #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle, #tags-added, #news-break-unusable {
     font-size: .9rem; padding: .15rem 1rem 0 1rem; color: #555; min-height: 1.1em;
   }
-  #now-playing:empty, #now-playing-song:empty, #now-playing-title:empty, #now-playing-subtitle:empty, #tags-added:empty { display: none; }
+  #now-playing:empty, #now-playing-song:empty, #now-playing-title:empty, #now-playing-subtitle:empty, #tags-added:empty, #news-break-unusable:empty { display: none; }
   #tags-added { white-space: pre-line; overflow-wrap: anywhere; font-size: .85rem; }
   #address-row { display: flex; gap: .6rem; margin-top: .6rem; }
   #address-row button {
@@ -1995,7 +1999,7 @@ _PAGE_HTML = """<!doctype html>
   @media (prefers-color-scheme: dark) {
     #now-playing-box, #buffered-box { background: #2a2a2a; }
     .buffered-title { color: #aaa; }
-    #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle, #tags-added { color: #aaa; }
+    #now-playing, #now-playing-song, #now-playing-title, #now-playing-subtitle, #tags-added, #news-break-unusable { color: #aaa; }
   }
   .config-frame {
     position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000;
@@ -2256,6 +2260,7 @@ _PAGE_HTML = """<!doctype html>
   <div id="now-playing-subtitle"></div>
   <!-- In Pausen-MP3s nachgetragene Tags, 15 Minuten lang (mp3_tagger.py). -->
   <div id="tags-added"></div>
+  <div id="news-break-unusable" role="status"></div>
 </div>
 <!-- Direkt unter der Anzeige: der häufigste Griff, soll sofort zu treffen sein. -->
 <button id="btn-gesabbel" title="Sofort weiterschalten, weil hier gerade geredet wird" data-i18n="idx_gesabbel_btn" data-i18n-title="idx_gesabbel_title">⚡ ZAPPEN!</button>
@@ -2616,6 +2621,7 @@ function applyStatus(data) {
     npSubtitleText = parts.join(' · ');
   }
   document.getElementById('now-playing-subtitle').textContent = npSubtitleText;
+  document.getElementById('news-break-unusable').textContent = data.news_break_unusable ? t('news_break_unusable') : '';
   document.getElementById('tags-added').textContent = (data.tags_added || [])
     .map((n) => '🏷 ' + t('idx_tags_added', {file: n.file, tags: n.tags.join(', ')})).join('\\n');
 
@@ -4135,6 +4141,12 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   button { cursor: pointer; }
   .card button, dialog button { font-size: .9rem; padding: .45rem .9rem; }
   .card form button[type=submit], dialog form button[type=submit] { justify-self: start; }
+  .folder-list { list-style: none; margin: 0 0 .4rem; padding: 0; }
+  .folder-list li { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid #8884; }
+  .folder-list span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .folder-list small { display: block; opacity: .8; }
+  .folder-list .bad small { font-weight: bold; opacity: 1; }
+  .card .folder-list button { flex: none; width: auto; min-width: 2.4rem; margin: 0; padding: .35rem .6rem; }
   .folder-browser { border: 1px solid #8884; border-radius: .4rem; padding: .5rem; }
   .folder-browser-breadcrumb { font-size: .85rem; margin-bottom: .4rem; }
   .folder-browser-breadcrumb a { cursor: pointer; text-decoration: underline; }
@@ -4383,6 +4395,7 @@ _CONFIG_PAGE_HTML = """<!doctype html>
     <code>.env</code> nach <code>/app/news_mp3</code> gemountet und braucht
     dafür einen Neustart des Containers. Darunter kannst du per Klick den
     gewünschten Unterordner auswählen.</p>
+    <p class="hint" data-i18n="cfg_nb_folders_hint">Gespielt wird zufällig aus allen Ordnern samt Unterordnern. Ein Titel kommt erst wieder dran, wenn alle einmal liefen. ✕ entfernt nur den Eintrag, nie Dateien. Änderungen gelten nach dem Speichern.</p>
     <p class="hint" data-i18n="cfg_nb_adskip_hint">Verbindet sich in den letzten Sekunden der Pause-MP3 schon im
     Hintergrund mit dem Sender und hört auf Musik — wird sie rechtzeitig erkannt, steigt die Wiedergabe direkt
     in der Musik ein statt in einem live laufenden Werbeblock. Best-Effort: ein Live-Radiostream lässt sich
@@ -4396,8 +4409,11 @@ _CONFIG_PAGE_HTML = """<!doctype html>
   <label class="checkbox">
     <input type="checkbox" id="nb-enabled"> <span data-i18n="cfg_active_label">aktiv</span>
   </label>
-  <label><span data-i18n="cfg_nb_folder_label">MP3-Ordner (Container-Pfad)</span></label>
+  <label><span data-i18n="cfg_nb_folder_label">MP3-Ordner (Container-Pfade)</span></label>
+  <ul class="folder-list" id="nb-folders"></ul>
+  <p class="hint" id="nb-folders-total" role="status"></p>
   <div class="folder-picker" id="nb-folder-picker"></div>
+  <button type="button" id="nb-folder-add" data-i18n="cfg_nb_folder_add">Ordner hinzufügen</button>
   <div class="mount-line">
     <p class="hint" id="nb-mp3-folder-host"></p>
     <span class="badge restart" data-i18n="cfg_restart_badge" data-i18n-title="cfg_restart_mount_title">Neustart nötig</span>
@@ -6234,11 +6250,10 @@ async function loadSettings() {
 
     const nb = settings.news_break || {};
     document.getElementById('nb-enabled').checked = !!nb.enabled;
-    document.getElementById('nb-folder-value').value = nb.mp3_folder || '';
-    document.getElementById('nb-folder-selected').textContent =
-      t('cfg_folder_selected', {path: nb.mp3_folder || t('common_unknown')});
+    nbFolders = nb.mp3_folders || [];
+    loadNewsFolders();
     document.getElementById('nb-mp3-folder-host').textContent =
-      hostPathHint(hostPaths.news_break_mp3_folder, 'NEWS_MP3_FOLDER');
+      hostPathHint(hostPaths.news_break_mp3_folders, 'NEWS_MP3_FOLDER');
     document.getElementById('nb-window').value = nb.window_minutes;
     const hours = nb.enabled_hours;
     document.getElementById('nb-hours-enabled').checked = !!hours;
@@ -6588,7 +6603,7 @@ document.getElementById('language-form').addEventListener('submit', async (ev) =
 document.getElementById('news-break-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const news_break_enabled = document.getElementById('nb-enabled').checked;
-  const news_break_mp3_folder = document.getElementById('nb-folder-value').value;
+  const news_break_mp3_folders = nbFolders;
   const news_break_window_minutes = parseFloat(document.getElementById('nb-window').value);
   const hoursEnabled = document.getElementById('nb-hours-enabled').checked;
   let news_break_enabled_hours = null;
@@ -6608,7 +6623,7 @@ document.getElementById('news-break-form').addEventListener('submit', async (ev)
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
-        news_break_enabled, news_break_mp3_folder, news_break_window_minutes,
+        news_break_enabled, news_break_mp3_folders, news_break_window_minutes,
         news_break_enabled_hours,
         news_break_ad_prebuffer_enabled, news_break_ad_prebuffer_lead_seconds,
         news_break_require_speech_in_window, news_break_speech_gate_window_minutes,
@@ -6616,6 +6631,7 @@ document.getElementById('news-break-form').addEventListener('submit', async (ev)
       }),
     });
     showMsg(t('cfg_news_break_saved'), false);
+    loadNewsFolders();
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -6643,6 +6659,9 @@ document.getElementById('music-library-form').addEventListener('submit', async (
 // beschrieben wird, entscheidet nur, welches "els"-Objekt initFolderBrowser()
 // für die jeweilige Instanz zusammenstellt -- browseFolder() selbst kennt
 // keinen der beiden Config-Keys.
+// nbFolders ist der Stand im Formular (gilt erst nach "Speichern"), nbStatus der des Dienstes.
+let nbFolders = [], nbStatus = {folders: [], total: 0}, nbTimer;
+
 async function browseFolder(target, relPath, els, updateSelection) {
   let data;
   try {
@@ -6713,6 +6732,60 @@ function initFolderBrowser(target, prefix) {
   browseFolder(target, '', els, false);
 }
 initFolderBrowser('news_break', 'nb');
+
+document.getElementById('nb-folder-add').addEventListener('click', () => {
+  const path = document.getElementById('nb-folder-value').value;
+  if (!path) showMsg(t('cfg_nb_folder_choose'), true);
+  else if (nbFolders.includes(path)) showMsg(t('cfg_nb_folder_known'), true);
+  else {
+    nbFolders = nbFolders.concat(path);
+    renderNewsFolders();
+  }
+});
+
+function renderNewsFolders() {
+  document.getElementById('nb-folders').replaceChildren(...nbFolders.map((path) => {
+    const info = nbStatus.folders.find((f) => f.path === path);
+    const li = document.createElement('li');
+    const text = document.createElement('span');
+    const state = document.createElement('small');
+    const remove = document.createElement('button');
+    text.textContent = path;
+    // Ausgeschrieben, sonst fände die Prüfung der Übersetzungen die Texte nicht.
+    state.textContent = !info ? t('cfg_nb_folder_unsaved') : {
+      ok: t('cfg_nb_folder_count', {n: info.count}),
+      empty: t('cfg_nb_folder_empty'),
+      missing: t('cfg_nb_folder_missing'),
+      forbidden: t('cfg_nb_folder_forbidden'),
+      pending: t('cfg_nb_folder_pending'),
+    }[info.state];
+    if (info && !['ok', 'pending'].includes(info.state)) li.className = 'bad';
+    remove.type = 'button';
+    remove.textContent = '✕';
+    remove.title = t('cfg_nb_folder_remove');
+    remove.setAttribute('aria-label', t('cfg_nb_folder_remove') + ': ' + path);
+    remove.addEventListener('click', () => {
+      nbFolders = nbFolders.filter((p) => p !== path);
+      renderNewsFolders();
+    });
+    text.append(state);
+    li.append(text, remove);
+    return li;
+  }));
+  document.getElementById('nb-folders-total').textContent = nbStatus.unusable
+    ? t('news_break_unusable') : t('cfg_nb_folders_total', {n: nbStatus.total});
+}
+
+async function loadNewsFolders() {
+  clearTimeout(nbTimer);
+  try {
+    nbStatus = await api('/api/config/news-folders');
+  } catch (e) {
+    return;
+  }
+  renderNewsFolders();
+  if (nbStatus.folders.some((f) => f.state === 'pending' || f.scanning)) nbTimer = setTimeout(loadNewsFolders, 2000);
+}
 initFolderBrowser('music_library', 'ml');
 
 document.getElementById('stt-form').addEventListener('submit', async (ev) => {
@@ -7738,9 +7811,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 # Rein informativ, kein Settings-Feld -- siehe make_handler()-
                 # Docstring. Die Config-Seite zeigt das read-only neben den
                 # jeweiligen Container-Pfad-Feldern an.
-                data["_news_break_writable"] = mp3_tagger.can_write(data["news_break"].get("mp3_folder"))
+                data["_news_break_writable"] = mp3_tagger.can_write(_BROWSE_ROOTS["news_break"])
                 data["_host_paths"] = {
-                    "news_break_mp3_folder": host_paths.get("news_mp3_folder"),
+                    "news_break_mp3_folders": host_paths.get("news_mp3_folder"),
                     "stt_filter_vosk_model_path": host_paths.get("vosk_model_folder"),
                     "music_library_path": host_paths.get("music_library_folder"),
                 }
@@ -7749,6 +7822,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 # die ✅/⚠-Anzeige pro Zeile in der Sprachen-Tabelle.
                 data["_stt_language_status"] = state.stt_language_status
                 self._send_json(data)
+            elif self.path == "/api/config/news-folders":
+                self._send_json(state.news_folders.status() if state.news_folders
+                                else {"folders": [], "total": 0, "unusable": False})
             elif self.path == "/api/config/import/status":
                 self._send_json(import_state.snapshot())
             elif self.path == "/api/config/stt-languages/catalog":
@@ -7930,9 +8006,22 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             state.request_reload()
             self._send_json({"ok": True, "changed": changed})
 
+        def _check_news_folders(self, folders):
+            """Neue Ordner nur unter dem Mount. Schon gespeicherte dürfen bleiben:
+            ein übernommener alter Pfad außerhalb soll das Speichern der übrigen
+            Felder nicht verhindern, gelesen wird er ohnehin nicht."""
+            if not isinstance(folders, list):
+                return  # den Typ prüft settings_store
+            saved = settings_store.load()["news_break"]["mp3_folders"]
+            for folder in folders:
+                if isinstance(folder, str) and folder.strip() and folder not in saved:
+                    if "\0" in folder or not news_folders.is_allowed(folder.strip()):
+                        raise ValueError(f"Ordner nicht erlaubt, nur unter {news_folders.ROOT}: {folder}")
+
         def _handle_update_settings(self):
             payload = self._read_json_body()
             try:
+                self._check_news_folders(payload.get("news_break_mp3_folders"))
                 settings = settings_store.update(
                     prebuffer_seconds=payload.get("prebuffer_seconds"),
                     prebuffer_count=payload.get("prebuffer_count"),
@@ -7942,7 +8031,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     language=payload.get("language"),
                     music_library_path=payload.get("music_library_path"),
                     news_break_enabled=payload.get("news_break_enabled"),
-                    news_break_mp3_folder=payload.get("news_break_mp3_folder"),
+                    news_break_mp3_folders=payload.get("news_break_mp3_folders"),
                     news_break_window_minutes=payload.get("news_break_window_minutes"),
                     # payload.get(...) allein würde "Feld fehlt" und "Feld
                     # ist null" nicht unterscheiden können — beides ergäbe
@@ -8002,6 +8091,9 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     night_scan_concurrency=payload.get("night_scan_concurrency"),
                 )
                 state.request_reload()
+                if state.news_folders:
+                    # Nicht erst über das Neuladen: das ruht im Musik-Modus.
+                    state.news_folders.configure(settings["news_break"])
                 self._send_json({"ok": True, "settings": settings})
             except ValueError as e:
                 self._send_json({"ok": False, "error": str(e)}, status=400)
@@ -8027,7 +8119,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             # folder_browse.py) -- EIN Endpoint, "target" wählt nur die
             # feste Mount-Grenze (_BROWSE_ROOTS), beschreibt aber selbst
             # gar keinen Config-Wert. Welcher der beiden Config-Keys
-            # (news_break_mp3_folder/music_library_path) am Ende mit dem
+            # (news_break_mp3_folders/music_library_path) am Ende mit dem
             # zurückgelieferten absolute_path gespeichert wird, entscheidet
             # ausschließlich das Formular im Frontend, das diesen Endpoint
             # aufgerufen hat.
