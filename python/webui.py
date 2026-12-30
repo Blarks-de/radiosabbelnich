@@ -40,10 +40,11 @@ import fingerprint
 import folder_browse
 import i18n
 import mp3_tagger
-import music_library
 import music_query
 import music_scan
 import listener_watch
+import folder_scan
+import music_folders
 import news_folders
 import read_api
 import remote_api
@@ -75,14 +76,14 @@ NEWS_BREAK_STATION_ID = "__news_break__"
 
 # Feste Docker-Mount-Grenzen für die Breadcrumb-Ordner-Browser-Komponente
 # (siehe folder_browse.py) -- EIN gemeinsamer Baustein, zwei unabhängig
-# gespeicherte Ziele (news_break.mp3_folders bzw. music_library.path,
+# gespeicherte Ziele (news_break.mp3_folders bzw. music_library.paths,
 # siehe settings_store.py). Absichtlich hier als Konstante statt aus
 # settings.json abgeleitet: der Mount-Pfad selbst ist über Docker fix
 # (docker-compose.yml), nur der jeweils AUSGEWÄHLTE Unterordner darunter
 # ist konfigurierbar.
 _BROWSE_ROOTS = {
     "news_break": news_folders.ROOT,
-    "music_library": "/app/music_library",
+    "music_library": music_folders.ROOT,
 }
 
 # Deckel pro Stufe (Sprache/Musik) im STT-Kalibrierungs-Wizard (siehe
@@ -269,6 +270,7 @@ class SwitcherState:
         self._gap_check_cfg = dict(settings_store.DEFAULTS["gap_check"])
         self._station_info_cfg = dict(settings_store.DEFAULTS["station_info"])
         self.station_info = None  # station_info.StationInfo, vom Hauptloop gesetzt
+        self.music_folders = None  # music_folders.MusicFolders, vom Hauptloop gesetzt
         self.news_folders = None  # news_folders.NewsFolders, ebenso
         self._christmas_cfg = dict(settings_store.DEFAULTS["christmas"])
         self.christmas_marks = None  # christmas.Marks, vom Hauptloop gesetzt
@@ -1077,18 +1079,18 @@ class SwitcherState:
             return self._mode
 
     @property
-    def music_library_path(self) -> str:
+    def music_library_paths(self) -> list:
         """Bewusst NICHT über reload()/einen Cache geführt, sondern bei
         jedem Zugriff frisch von der Platte gelesen (wie z.B.
         GET /api/config/stations) -- der Musik-Tick im Hauptloop läuft
         komplett unabhängig vom pop_reload_request()-Zweig (der nur im
         radio-Zweig geprüft wird), ein gecachter Wert würde dort also nie
         aktualisiert, selbst nach einer Änderung über /config."""
-        return settings_store.load()["music_library"]["path"]
+        return settings_store.load()["music_library"]["paths"]
 
     def request_music_play(self, tracks: list = None):
         """tracks: None (Default) => Ordner-Modus, der Hauptloop baut die
-        Trackliste selbst aus music_library_path (Grundgerüst,
+        Trackliste selbst aus music_folders.py (Grundgerüst,
         unverändert). Eine bereits aufgelöste Liste => Query-Ergebnis
         (Phase 2, siehe music_query.py) -- die eigentliche SQLite-Abfrage
         läuft VOR diesem Aufruf synchron im Webserver-Thread
@@ -1694,7 +1696,7 @@ def _music_library_host_path(container_path: str, host_root: str) -> str:
     elif container_path.startswith(container_root + "/"):
         rel = container_path[len(container_root) + 1:]
     else:
-        # Sollte nicht vorkommen (music_library.path wird nur über die
+        # Sollte nicht vorkommen (music_library.paths wird nur über die
         # Breadcrumb-Auswahl unterhalb dieses Roots gesetzt) -- lieber
         # unverändert anzeigen als eine falsche Übersetzung vortäuschen.
         return container_path
@@ -1709,6 +1711,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         icecast_cfg.get("password"), icecast_cfg.get("mount"),
     )
     music = state.music_status
+    music_paths = state.music_library_paths
     radio_text = None  # reine Anzeige -- nie für Schutzliste/Logbuch/Lernen
     radio_box = False
     release_info = None  # Album/Jahr zum Song, kommt ggf. erst beim nächsten Abruf
@@ -1850,11 +1853,11 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "fingerprint_last_match_ts": state.fp_last_match_ts,
         "mode": state.mode,
         "music": music,
-        "music_library_path": state.music_library_path,
+        "music_library_paths": [
+            _music_library_host_path(path, (host_paths or {}).get("music_library_folder")) or path
+            for path in music_paths],
         "buffered": [] if state.mode == "music" else state.buffered(),
         "switch_error": state.switch_error(),
-        "music_library_host_path": _music_library_host_path(
-            state.music_library_path, (host_paths or {}).get("music_library_folder")),
         "version": state.version,
     }
 
@@ -3893,7 +3896,7 @@ function applyStatus(data) {
   // beim Start nicht mitgegeben wurde (siehe cfg_host_path_unknown-Fall
   // auf der Config-Seite).
   document.getElementById('root-path').textContent =
-    data.music_library_host_path || data.music_library_path || t('common_unknown');
+    (data.music_library_paths || []).join(', ') || t('common_unknown');
 
   const m = data.music || {active: false, file: null, label: null, index: -1, total: 0, tags: null};
   musicActive = !!m.active;
@@ -4397,9 +4400,11 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 <div class="tab-panel" id="tab-pausen" role="tabpanel" hidden>
 <section class="card" id="news-break-card">
   <div class="card-head">
-    <h2 data-i18n="cfg_news_break_heading">📰 Nachrichten-Pause</h2>
+    <h2 data-i18n="cfg_news_break_heading">📰 Musik in der Nachrichtenpause</h2>
   </div>
   <p class="desc" data-i18n="cfg_desc_news">Zur vollen und halben Stunde läuft eine eigene MP3 statt Radio.</p>
+  <p class="hint"><span data-i18n="cfg_nb_not_player">Diese Ordner gelten nur für die Pause. Die Ordner des Players stehen unter</span>
+    <a href="#musik" data-card="player-card" data-i18n="cfg_music_library_heading">🎵 Musiksammlung (Player)</a></p>
   <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
     <p class="hint" data-i18n-html="cfg_news_break_hint">Spielt zur vollen/halben Stunde statt eines Radiosenders
     eine zufällige lokale MP3 ab. Der Ordner unten liegt unter einem
@@ -4829,16 +4834,20 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 <div class="tab-panel" id="tab-musik" role="tabpanel" hidden>
 <section class="card" id="player-card">
   <div class="card-head">
-    <h2 data-i18n="cfg_music_library_heading">🎵 Player</h2>
+    <h2 data-i18n="cfg_music_library_heading">🎵 Musiksammlung (Player)</h2>
   </div>
   <p class="desc" data-i18n="cfg_desc_player">Ordner mit deiner Musiksammlung.</p>
+  <p class="hint"><span data-i18n="cfg_ml_not_break">Diese Ordner gelten nur für den Player. Die Ordner der Pause stehen unter</span>
+    <a href="#pausen" data-card="news-break-card" data-i18n="cfg_news_break_heading">📰 Musik in der Nachrichtenpause</a></p>
   <details class="info"><summary data-i18n-title="cfg_info_toggle" data-i18n-aria-label="cfg_info_toggle">ⓘ</summary>
-    <p class="hint" data-i18n="cfg_music_library_hint">Root-Ordner für den Player-Modus (Play/Stop auf der
-    /musik-Seite) — Container-interner Pfad, gemountet über MUSIC_LIBRARY_FOLDER in .env.</p>
+    <p class="hint" data-i18n="cfg_music_library_hint">Der Player spielt die Ordner in der Reihenfolge der Liste, darin alphabetisch, jede Datei nur einmal. Unterordner zählen mit. ✕ entfernt nur den Eintrag, nie Dateien. Änderungen gelten nach dem Speichern, für die laufende Wiedergabe ab dem nächsten Start.</p>
   </details>
 <form id="music-library-form">
-  <label><span data-i18n="cfg_music_library_folder_label">Musik-Ordner (Container-Pfad)</span></label>
+  <label><span data-i18n="cfg_music_library_folder_label">Musikordner (Container-Pfade)</span></label>
+  <ul class="folder-list" id="ml-folders"></ul>
+  <p class="hint" id="ml-folders-total" role="status"></p>
   <div class="folder-picker" id="ml-folder-picker"></div>
+  <button type="button" id="ml-folder-add" data-i18n="cfg_nb_folder_add">Ordner hinzufügen</button>
   <div class="mount-line">
     <p class="hint" id="ml-folder-host"></p>
     <span class="badge restart" data-i18n="cfg_restart_badge" data-i18n-title="cfg_restart_mount_title">Neustart nötig</span>
@@ -6263,8 +6272,7 @@ async function loadSettings() {
 
     const nb = settings.news_break || {};
     document.getElementById('nb-enabled').checked = !!nb.enabled;
-    nbFolders = nb.mp3_folders || [];
-    loadNewsFolders();
+    folderLists.nb.set(nb.mp3_folders || []);
     document.getElementById('nb-mp3-folder-host').textContent =
       hostPathHint(hostPaths.news_break_mp3_folders, 'NEWS_MP3_FOLDER');
     document.getElementById('nb-window').value = nb.window_minutes;
@@ -6281,9 +6289,7 @@ async function loadSettings() {
     document.getElementById('nb-tag-readonly').hidden = settings._news_break_writable !== false;
 
     const ml = settings.music_library || {};
-    document.getElementById('ml-folder-value').value = ml.path || '';
-    document.getElementById('ml-folder-selected').textContent =
-      t('cfg_folder_selected', {path: ml.path || t('common_unknown')});
+    folderLists.ml.set(ml.paths || []);
     document.getElementById('ml-folder-host').textContent =
       hostPathHint(hostPaths.music_library_path, 'MUSIC_LIBRARY_FOLDER');
 
@@ -6616,7 +6622,7 @@ document.getElementById('language-form').addEventListener('submit', async (ev) =
 document.getElementById('news-break-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const news_break_enabled = document.getElementById('nb-enabled').checked;
-  const news_break_mp3_folders = nbFolders;
+  const news_break_mp3_folders = folderLists.nb.folders;
   const news_break_window_minutes = parseFloat(document.getElementById('nb-window').value);
   const hoursEnabled = document.getElementById('nb-hours-enabled').checked;
   let news_break_enabled_hours = null;
@@ -6644,7 +6650,7 @@ document.getElementById('news-break-form').addEventListener('submit', async (ev)
       }),
     });
     showMsg(t('cfg_news_break_saved'), false);
-    loadNewsFolders();
+    folderLists.nb.refresh();
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -6652,14 +6658,15 @@ document.getElementById('news-break-form').addEventListener('submit', async (ev)
 
 document.getElementById('music-library-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const music_library_path = document.getElementById('ml-folder-value').value;
+  const music_library_paths = folderLists.ml.folders;
   try {
     await api('/api/config/settings', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({music_library_path}),
+      body: JSON.stringify({music_library_paths}),
     });
     showMsg(t('cfg_music_library_saved'), false);
+    folderLists.ml.refresh();
   } catch (e) {
     showMsg(t('common_error', {msg: e.message}), true);
   }
@@ -6672,9 +6679,6 @@ document.getElementById('music-library-form').addEventListener('submit', async (
 // beschrieben wird, entscheidet nur, welches "els"-Objekt initFolderBrowser()
 // für die jeweilige Instanz zusammenstellt -- browseFolder() selbst kennt
 // keinen der beiden Config-Keys.
-// nbFolders ist der Stand im Formular (gilt erst nach "Speichern"), nbStatus der des Dienstes.
-let nbFolders = [], nbStatus = {folders: [], total: 0}, nbTimer;
-
 async function browseFolder(target, relPath, els, updateSelection) {
   let data;
   try {
@@ -6744,21 +6748,16 @@ function initFolderBrowser(target, prefix) {
   // stillschweigend auf den Root zurücksetzen.
   browseFolder(target, '', els, false);
 }
-initFolderBrowser('news_break', 'nb');
 
-document.getElementById('nb-folder-add').addEventListener('click', () => {
-  const path = document.getElementById('nb-folder-value').value;
-  if (!path) showMsg(t('cfg_nb_folder_choose'), true);
-  else if (nbFolders.includes(path)) showMsg(t('cfg_nb_folder_known'), true);
-  else {
-    nbFolders = nbFolders.concat(path);
-    renderNewsFolders();
-  }
-});
-
-function renderNewsFolders() {
-  document.getElementById('nb-folders').replaceChildren(...nbFolders.map((path) => {
-    const info = nbStatus.folders.find((f) => f.path === path);
+// Die Ordnerliste unter dem Browser, je einmal für Nachrichten-Pause und Player.
+// `folders` ist der Stand im Formular (gilt erst nach "Speichern"), `status` der
+// des Dienstes. `texts` sind die Stellen, an denen sich beide unterscheiden.
+function folderList(target, prefix, url, texts) {
+  initFolderBrowser(target, prefix);
+  const list = {folders: []};
+  let status = {folders: [], total: 0}, timer;
+  function row(path) {
+    const info = status.folders.find((f) => f.path === path);
     const li = document.createElement('li');
     const text = document.createElement('span');
     const state = document.createElement('small');
@@ -6766,8 +6765,8 @@ function renderNewsFolders() {
     text.textContent = path;
     // Ausgeschrieben, sonst fände die Prüfung der Übersetzungen die Texte nicht.
     state.textContent = !info ? t('cfg_nb_folder_unsaved') : {
-      ok: t('cfg_nb_folder_count', {n: info.count}),
-      empty: t('cfg_nb_folder_empty'),
+      ok: texts.count(info.count),
+      empty: texts.empty(),
       missing: t('cfg_nb_folder_missing'),
       forbidden: t('cfg_nb_folder_forbidden'),
       pending: t('cfg_nb_folder_pending'),
@@ -6778,28 +6777,52 @@ function renderNewsFolders() {
     remove.title = t('cfg_nb_folder_remove');
     remove.setAttribute('aria-label', t('cfg_nb_folder_remove') + ': ' + path);
     remove.addEventListener('click', () => {
-      nbFolders = nbFolders.filter((p) => p !== path);
-      renderNewsFolders();
+      list.folders = list.folders.filter((p) => p !== path);
+      render();
     });
     text.append(state);
     li.append(text, remove);
     return li;
-  }));
-  document.getElementById('nb-folders-total').textContent = nbStatus.unusable
-    ? t('news_break_unusable') : t('cfg_nb_folders_total', {n: nbStatus.total});
-}
-
-async function loadNewsFolders() {
-  clearTimeout(nbTimer);
-  try {
-    nbStatus = await api('/api/config/news-folders');
-  } catch (e) {
-    return;
   }
-  renderNewsFolders();
-  if (nbStatus.folders.some((f) => f.state === 'pending' || f.scanning)) nbTimer = setTimeout(loadNewsFolders, 2000);
+  function render() {
+    document.getElementById(prefix + '-folders').replaceChildren(...list.folders.map(row));
+    document.getElementById(prefix + '-folders-total').textContent = status.unusable
+      ? texts.unusable() : t('cfg_nb_folders_total', {n: status.total});
+  }
+  list.refresh = async () => {
+    clearTimeout(timer);
+    try {
+      status = await api(url);
+    } catch (e) {
+      return;
+    }
+    render();
+    if (status.folders.some((f) => f.state === 'pending' || f.scanning)) timer = setTimeout(list.refresh, 2000);
+  };
+  list.set = (folders) => {
+    list.folders = folders;
+    render();
+    list.refresh();
+  };
+  document.getElementById(prefix + '-folder-add').addEventListener('click', () => {
+    const path = document.getElementById(prefix + '-folder-value').value;
+    if (!path) showMsg(t('cfg_nb_folder_choose'), true);
+    else if (list.folders.includes(path)) showMsg(t('cfg_nb_folder_known'), true);
+    else {
+      list.folders = list.folders.concat(path);
+      render();
+    }
+  });
+  return list;
 }
-initFolderBrowser('music_library', 'ml');
+const folderLists = {
+  nb: folderList('news_break', 'nb', '/api/config/news-folders', {
+    count: (n) => t('cfg_nb_folder_count', {n}), empty: () => t('cfg_nb_folder_empty'),
+    unusable: () => t('news_break_unusable')}),
+  ml: folderList('music_library', 'ml', '/api/config/music-folders', {
+    count: (n) => t('cfg_ml_folder_count', {n}), empty: () => t('cfg_ml_folder_empty'),
+    unusable: () => t('cfg_ml_unusable')}),
+};
 
 document.getElementById('stt-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -7363,6 +7386,14 @@ document.querySelectorAll('.tabs [data-tab]').forEach((button) => button.addEven
   showTab(button.dataset.tab);
   window.scrollTo(0, 0);
 }));
+// Verweis auf einen Kasten in einem anderen Reiter
+document.querySelectorAll('a[data-card]').forEach((link) => link.addEventListener('click', (ev) => {
+  ev.preventDefault();
+  const tab = link.hash.slice(1);
+  history.replaceState(history.state, '', '#' + tab);
+  showTab(tab);
+  document.getElementById(link.dataset.card).scrollIntoView();
+}));
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 showTab(location.hash.slice(1));
 
@@ -7835,6 +7866,11 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 # die ✅/⚠-Anzeige pro Zeile in der Sprachen-Tabelle.
                 data["_stt_language_status"] = state.stt_language_status
                 self._send_json(data)
+            elif self.path == "/api/config/music-folders":
+                if state.music_folders:
+                    state.music_folders.refresh()
+                self._send_json(state.music_folders.status() if state.music_folders
+                                else {"folders": [], "total": 0, "unusable": False})
             elif self.path == "/api/config/news-folders":
                 self._send_json(state.news_folders.status() if state.news_folders
                                 else {"folders": [], "total": 0, "unusable": False})
@@ -8019,22 +8055,25 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             state.request_reload()
             self._send_json({"ok": True, "changed": changed})
 
-        def _check_news_folders(self, folders):
+        def _check_folders(self, folders, saved, root):
             """Neue Ordner nur unter dem Mount. Schon gespeicherte dürfen bleiben:
             ein übernommener alter Pfad außerhalb soll das Speichern der übrigen
             Felder nicht verhindern, gelesen wird er ohnehin nicht."""
             if not isinstance(folders, list):
                 return  # den Typ prüft settings_store
-            saved = settings_store.load()["news_break"]["mp3_folders"]
             for folder in folders:
                 if isinstance(folder, str) and folder.strip() and folder not in saved:
-                    if "\0" in folder or not news_folders.is_allowed(folder.strip()):
-                        raise ValueError(f"Ordner nicht erlaubt, nur unter {news_folders.ROOT}: {folder}")
+                    if "\0" in folder or not folder_scan.is_allowed(folder.strip(), root):
+                        raise ValueError(f"Ordner nicht erlaubt, nur unter {root}: {folder}")
 
         def _handle_update_settings(self):
             payload = self._read_json_body()
             try:
-                self._check_news_folders(payload.get("news_break_mp3_folders"))
+                saved = settings_store.load()
+                self._check_folders(payload.get("news_break_mp3_folders"),
+                                    saved["news_break"]["mp3_folders"], news_folders.ROOT)
+                self._check_folders(payload.get("music_library_paths"),
+                                    saved["music_library"]["paths"], music_folders.ROOT)
                 settings = settings_store.update(
                     prebuffer_seconds=payload.get("prebuffer_seconds"),
                     prebuffer_count=payload.get("prebuffer_count"),
@@ -8042,7 +8081,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     stream_url=payload.get("stream_url"),
                     tls_enabled=payload.get("tls_enabled"),
                     language=payload.get("language"),
-                    music_library_path=payload.get("music_library_path"),
+                    music_library_paths=payload.get("music_library_paths"),
                     news_break_enabled=payload.get("news_break_enabled"),
                     news_break_mp3_folders=payload.get("news_break_mp3_folders"),
                     news_break_window_minutes=payload.get("news_break_window_minutes"),
@@ -8107,6 +8146,8 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 if state.news_folders:
                     # Nicht erst über das Neuladen: das ruht im Musik-Modus.
                     state.news_folders.configure(settings["news_break"])
+                if state.music_folders:
+                    state.music_folders.set_folders(settings["music_library"]["paths"])
                 self._send_json({"ok": True, "settings": settings})
             except ValueError as e:
                 self._send_json({"ok": False, "error": str(e)}, status=400)
@@ -8132,7 +8173,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             # folder_browse.py) -- EIN Endpoint, "target" wählt nur die
             # feste Mount-Grenze (_BROWSE_ROOTS), beschreibt aber selbst
             # gar keinen Config-Wert. Welcher der beiden Config-Keys
-            # (news_break_mp3_folders/music_library_path) am Ende mit dem
+            # (news_break_mp3_folders/music_library_paths) am Ende mit dem
             # zurückgelieferten absolute_path gespeichert wird, entscheidet
             # ausschließlich das Formular im Frontend, das diesen Endpoint
             # aufgerufen hat.
@@ -8572,7 +8613,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
         def _handle_library_scan_start(self):
             # Backend-Trigger für Phase 1 der Musik-Library-Roadmap (siehe
             # README/CLAUDE.md): rekursiver ID3-Scan der aktuell unter
-            # music_library.path konfigurierten Musiksammlung in
+            # music_library.paths konfigurierten Musiksammlung in
             # music_library.db. Bewusst OHNE UI-Anschluss in dieser Phase --
             # nur der Endpoint, siehe SESSION.md. Gleiches Hintergrund-
             # Thread-/Progress-Poll-Muster wie _handle_import_start() oben.
@@ -8583,16 +8624,16 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 }, status=409)
                 return
 
-            root = state.music_library_path
+            roots = state.music_library_paths
 
             def worker():
                 try:
                     result = music_scan.scan_library(
-                        root, db_path=music_library_db_path,
+                        roots, db_path=music_library_db_path,
                         covers_dir=music_library_covers_dir, progress=library_scan_state)
                     library_scan_state.finish(result)
                 except Exception as e:
-                    log.exception("⚠ Musik-Scan fehlgeschlagen (%s).", root)
+                    log.exception("⚠ Musik-Scan fehlgeschlagen (%s).", roots)
                     library_scan_state.fail(str(e))
 
             threading.Thread(target=worker, daemon=True, name="libscan").start()

@@ -10,7 +10,7 @@ auf der Config-Seite: wird sowohl für den News-Break-MP3-Pfad als auch für
 den Musiksammlung-Root verwendet (siehe CLAUDE.md/webui.py _BROWSE_ROOTS).
 
 Reine Domänenlogik hier drin — kein Bezug zu settings_store/StreamSource/
-SwitcherState, analog zu news_break.py/music_library.py. Welcher
+SwitcherState, analog zu news_break.py/music_folders.py. Welcher
 Config-Key mit dem Ergebnis (absolute_path) am Ende beschrieben wird,
 entscheidet ausschließlich der Aufrufer in webui.py — diese Funktion kennt
 nur einen festen Root (eine Docker-Mount-Grenze) und einen relativen
@@ -38,7 +38,7 @@ def list_subfolders(root: str, rel_path: str = "") -> dict:
     weiter als bis zum Root zurückspringen.
 
     Gibt IMMER ein dict zurück, nie eine Exception (Toleranz-Muster wie
-    music_library.list_tracks()):
+    folder_scan.py):
     {"path": <normalisierter rel_path, "/"-getrennt>,
      "breadcrumb": [{"name": ..., "path": ...}, ...] (erster Eintrag = Root),
      "folders": [...Namen, alphabetisch...],

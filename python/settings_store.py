@@ -63,7 +63,7 @@ DEFAULTS = {
         # Container-interner Pfad, gleiches Muster wie news_break.mp3_folders
         # unten -- siehe docker-compose.yml (MUSIC_LIBRARY_FOLDER-Bind-Mount)
         # und README. NICHT der Host-Pfad. Default = Mount-Root selbst.
-        "path": "/app/music_library",
+        "paths": ["/app/music_library"],
     },
     "news_break": {
         "enabled": False,
@@ -339,7 +339,7 @@ def _defaults_copy() -> dict:
     verschachtelte dicts -- deshalb hier deepcopy() statt eines weiteren
     Handkopie-Levels."""
     return {**DEFAULTS, "news_break": copy.deepcopy(DEFAULTS["news_break"]),
-            "music_library": dict(DEFAULTS["music_library"]),
+            "music_library": copy.deepcopy(DEFAULTS["music_library"]),
             "stt_filter": copy.deepcopy(DEFAULTS["stt_filter"]),
             "song_recognition": dict(DEFAULTS["song_recognition"]),
             "artist_protection": copy.deepcopy(DEFAULTS["artist_protection"]),
@@ -386,17 +386,21 @@ def _migrate_news_break(v: dict) -> dict:
     """Bis v1.43 gab es genau einen Ordner ("mp3_folder"), er wird der erste
     Eintrag der Liste. Nur beim Lesen wie oben: gespeichert wird die neue Form
     mit der nächsten Änderung."""
-    folders = v.get("mp3_folders", [v["mp3_folder"]] if "mp3_folder" in v else None)
+    return _folder_to_list(v, "mp3_folder", "mp3_folders")
+
+
+def _folder_to_list(v: dict, old: str, new: str) -> dict:
+    folders = v.get(new, [v[old]] if old in v else None)
     if not isinstance(folders, list):  # fehlt oder von Hand kaputt bearbeitet
-        return {k: x for k, x in v.items() if k != "mp3_folders"}
-    return {**v, "mp3_folders": _clean_folders([f for f in folders if isinstance(f, str)])}
+        return {k: x for k, x in v.items() if k != new}
+    return {**v, new: _clean_folders([f for f in folders if isinstance(f, str)])}
 
 
 def _clean_folders(folders) -> list:
     """Ohne Leereinträge und Wiederholungen. Ob ein Ordner existiert, prüft erst
-    news_folders.py: ein Netzlaufwerk kann beim Speichern gerade fehlen."""
+    folder_scan.py: ein Netzlaufwerk kann beim Speichern gerade fehlen."""
     if not isinstance(folders, list) or not all(isinstance(f, str) for f in folders):
-        raise ValueError("news_break_mp3_folders muss eine Liste von Pfaden sein.")
+        raise ValueError("Ordner müssen eine Liste von Pfaden sein.")
     return list(dict.fromkeys(os.path.normpath(f.strip()) for f in folders if f.strip()))
 
 
@@ -422,9 +426,10 @@ def _read_raw() -> dict:
             # Gleiches Muster wie "news_break" direkt oben: ein
             # settings.json von vor diesem Feature funktioniert dadurch
             # unverändert weiter (fehlt der Block komplett, bleibt der
-            # Default-Root aus _defaults_copy() stehen).
+            # Default-Root aus _defaults_copy() stehen). Bis v1.45 gab es
+            # genau einen Ordner ("path").
             merged["music_library"].update(
-                {kk: vv for kk, vv in v.items() if kk in DEFAULTS["music_library"]}
+                {kk: vv for kk, vv in _folder_to_list(v, "path", "paths").items() if kk in DEFAULTS["music_library"]}
             )
         elif k == "stt_filter" and isinstance(v, dict):
             # Gleiches Muster wie "news_break" direkt oben: ein
@@ -497,7 +502,7 @@ def load() -> dict:
 
 def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
            stream_url=None, tls_enabled=None, language=None,
-           current_mode=None, music_library_path=None,
+           current_mode=None, music_library_paths=None,
            news_break_enabled=None, news_break_mp3_folders=None,
            news_break_window_minutes=None, news_break_enabled_hours=UNSET,
            news_break_ad_prebuffer_enabled=None,
@@ -562,9 +567,7 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
     Basisordner in webui.py (außerhalb der Sperre hier: sie greift auf das
     Laufwerk zu, und der Hauptloop liest unter derselben Sperre).
 
-    music_library_path aus demselben Grund ebenfalls ungeprüft -- die
-    eigentliche Prüfung passiert in music_library.list_tracks() beim
-    nächsten Play-Klick. current_mode wird vom Hauptloop selbst gesetzt,
+    music_library_paths genauso (music_folders.py). current_mode wird vom Hauptloop selbst gesetzt,
     NACHDEM der tatsächliche Übergang (Sender/Track stoppen, neu
     verbinden) abgeschlossen ist -- siehe radiosabbelnich.py main(), nicht
     direkt vom Toggle-Klick im Webserver-Thread (player-kritischer
@@ -623,8 +626,8 @@ def update(prebuffer_seconds=None, prebuffer_count=None, import_url=None,
             if current_mode not in CURRENT_MODES:
                 raise ValueError(f"current_mode muss eine von {sorted(CURRENT_MODES)} sein.")
             data["current_mode"] = current_mode
-        if music_library_path is not None:
-            data["music_library"]["path"] = str(music_library_path).strip()
+        if music_library_paths is not None:
+            data["music_library"]["paths"] = _clean_folders(music_library_paths)
 
         nb = data["news_break"]
         if news_break_enabled is not None:

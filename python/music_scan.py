@@ -15,11 +15,11 @@ Hauptloop-Zustand, analog zu news_break.py/station_import.py -- der Scan
 läuft ausschließlich aus einem Webserver-Thread heraus (siehe webui.py,
 POST /api/library/scan), der Hauptloop weiß nichts davon.
 
-Bewusst getrennt von music_library.py: das ist der PLAYER (list_tracks(),
-ein Ordner, nicht rekursiv, für den Play/Stop-Button), das hier ist der
-SCANNER (ganzer Baum, Metadaten, DB). Beide Module teilen sich nur
-AUDIO_EXTENSIONS (Import von dort), damit eine spätere Formaterweiterung
-(FLAC/OGG/... , siehe README-Roadmap) an einer einzigen Stelle passiert.
+Bewusst getrennt vom Player (music_folders.py, Ordner als Playlist ohne
+Metadaten): das hier ist der SCANNER (ganzer Baum, Metadaten, DB). Beide
+teilen sich nur AUDIO_EXTENSIONS aus music_library.py, damit eine spätere
+Formaterweiterung an einer einzigen Stelle passiert. Pfade in der DB sind
+relativ zum Mount, nicht zum einzelnen Ordner: es dürfen mehrere sein.
 
 Cover-Bilder werden als Dateien im Dateisystem gecacht (covers_dir), NICHT
 als Blob in der DB -- analog zum Bild-Handling an anderer Stelle im Projekt
@@ -111,6 +111,8 @@ from mutagen.wave import WAVE
 
 import music_bpm
 from audio_tags import extract_year, open_tags
+from folder_scan import is_allowed
+from music_folders import ROOT as MUSIC_ROOT
 from music_library import AUDIO_EXTENSIONS
 
 log = logging.getLogger("musicscan")
@@ -150,6 +152,28 @@ def _init_schema(conn: sqlite3.Connection):
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_genre ON tracks(genre)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_bpm ON tracks(bpm)")
     conn.commit()
+
+
+def migrate_paths(db_path: str, folders: list, base: str = MUSIC_ROOT):
+    """Bis v1.45 standen Pfade relativ zum einen konfigurierten Ordner in der
+    DB, seitdem relativ zum Mount. Einmalig beim Start: der bisherige Ordner ist
+    der erste Eintrag der Liste."""
+    try:
+        if not os.path.getsize(db_path):
+            return  # noch nie gescannt
+        conn = sqlite3.connect(db_path, timeout=10)
+        try:
+            if conn.execute("PRAGMA user_version").fetchone()[0]:
+                return
+            prefix = os.path.relpath(folders[0], base) if folders else "."
+            with conn:
+                if prefix != "." and not prefix.startswith(".."):
+                    conn.execute("UPDATE tracks SET filepath = ? || filepath", (prefix + os.sep,))
+                conn.execute("PRAGMA user_version = 1")
+        finally:
+            conn.close()
+    except (OSError, sqlite3.Error) as e:
+        log.warning("⚠ Musik-DB: Pfade nicht umgestellt (%s), ein neuer Scan behebt das.", e)
 
 
 def _read_cover_bytes(full_path: str, ext: str):
@@ -209,30 +233,37 @@ def _extract_cover(full_path: str, rel_path: str, covers_dir: str, ext: str) -> 
     return filename
 
 
-def scan_library(root: str, db_path: str = MUSIC_LIBRARY_DB_FILE,
-                  covers_dir: str = MUSIC_LIBRARY_COVERS_DIR, progress=None) -> dict:
-    """Scannt `root` rekursiv nach AUDIO_EXTENSIONS-Dateien, aktualisiert
+def scan_library(roots: list, db_path: str = MUSIC_LIBRARY_DB_FILE,
+                  covers_dir: str = MUSIC_LIBRARY_COVERS_DIR, progress=None,
+                  base: str = MUSIC_ROOT) -> dict:
+    """Scannt alle Ordner in `roots` (unter `base`) rekursiv nach AUDIO_EXTENSIONS-Dateien, aktualisiert
     `db_path`. `progress` (optional): Objekt mit set_phase(phase, total)/
     increment_checked() -- siehe webui.LibraryScanState, gleiches Muster
     wie station_import.run_import(progress=...).
 
     Gibt eine Zusammenfassung zurück: {"found", "added", "updated",
     "unchanged", "errors", "removed"}."""
-    if not root or not os.path.isdir(root):
-        raise ValueError(f"Musiksammlung-Root '{root}' nicht lesbar/nicht konfiguriert.")
+    base = os.path.realpath(base)
+    usable = [os.path.realpath(r) for r in roots if is_allowed(r, base) and os.path.isdir(r)]
+    if not usable:
+        raise ValueError("Kein Ordner der Musiksammlung lesbar.")
+    # Fehlt einer gerade (Netzlaufwerk), bleiben seine Einträge stehen.
+    absent = [os.path.relpath(os.path.normpath(r), os.path.normpath(base)) for r in roots
+              if not os.path.isdir(r)]
 
     if progress:
         progress.set_phase("walking")
-    all_files = []
-    for dirpath, _dirnames, filenames in os.walk(root):
-        for name in filenames:
-            if name.lower().endswith(AUDIO_EXTENSIONS):
-                full_path = os.path.join(dirpath, name)
-                rel_path = os.path.relpath(full_path, root)
-                all_files.append((full_path, rel_path))
+    all_files = {}  # überlappende Ordner: jede Datei nur einmal
+    for root in usable:
+        for dirpath, _dirnames, filenames in os.walk(root):
+            for name in filenames:
+                if name.lower().endswith(AUDIO_EXTENSIONS):
+                    full_path = os.path.join(dirpath, name)
+                    all_files[full_path] = os.path.relpath(full_path, base)
 
     conn = sqlite3.connect(db_path)
     _init_schema(conn)
+    conn.execute("PRAGMA user_version = 1")  # siehe migrate_paths()
     existing = {
         row[0]: {"mtime": row[1], "size": row[2], "cover_path": row[3], "bpm": row[4]}
         for row in conn.execute("SELECT filepath, mtime, size, cover_path, bpm FROM tracks")
@@ -245,7 +276,7 @@ def scan_library(root: str, db_path: str = MUSIC_LIBRARY_DB_FILE,
     stats = {"found": len(all_files), "added": 0, "updated": 0, "unchanged": 0,
               "bpm_backfilled": 0, "errors": 0}
 
-    for full_path, rel_path in all_files:
+    for full_path, rel_path in all_files.items():
         found.add(rel_path)
         try:
             st = os.stat(full_path)
@@ -321,7 +352,8 @@ def scan_library(root: str, db_path: str = MUSIC_LIBRARY_DB_FILE,
     # Aufräumen: Zeilen zu Dateien, die beim Walk nicht mehr auftauchten
     # (siehe Modul-Docstring, "gefunden"-Set) -- inkl. verwaister Cover-
     # Dateien, sonst wächst covers_dir dauerhaft weiter.
-    stale = [fp for fp in existing if fp not in found]
+    stale = [fp for fp in existing if fp not in found
+             and not any(fp.startswith(folder + os.sep) for folder in absent)]
     for fp in stale:
         cover_path = existing[fp]["cover_path"]
         if cover_path:

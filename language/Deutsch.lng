@@ -222,7 +222,7 @@ cfg_back_link=← zurück zum Player
 # --- ⚙ Sender verwalten ---
 cfg_heading=⚙ Sender verwalten
 # --- 📰 Nachrichten-Pause ---
-cfg_news_break_heading=📰 Nachrichten-Pause
+cfg_news_break_heading=📰 Musik in der Nachrichtenpause
 cfg_news_break_hint=Spielt zur vollen/halben Stunde statt eines Radiosenders eine zufällige lokale MP3 ab. Der Ordner unten liegt unter einem <strong>Container-internen Pfad</strong> — der eigentliche Host-Ordner (z.B. ein SMB-Mount) wird über <code>NEWS_MP3_FOLDER</code> in <code>.env</code> nach <code>/app/news_mp3</code> gemountet und braucht dafür einen Neustart des Containers. Den gewünschten Unterordner wählst du im Ordner-Browser per Klick aus.
 cfg_active_label=aktiv
 cfg_nb_folder_label=MP3-Ordner (Container-Pfade)
@@ -254,10 +254,15 @@ cfg_nb_tag_label=Fehlende Tags in die MP3s schreiben
 cfg_nb_tag_hint=Trägt nach dem Abspielen fehlende Angaben (Interpret, Titel, Album, Jahr) in die Datei ein. Vorhandene Angaben bleiben, umbenannt wird nichts. Interpret und Titel gehen dafür an Apple/iTunes und MusicBrainz.
 cfg_nb_tag_readonly=⚠ Der MP3-Ordner ist nur lesend eingebunden. Zum Schreiben NEWS_MP3_MODE=rw in die .env eintragen und den Container neu erstellen.
 # --- 🎵 Player ---
-cfg_music_library_heading=🎵 Player
-cfg_music_library_hint=Root-Ordner für den Player-Modus (Play/Stop auf der /musik-Seite) — Container-interner Pfad, gemountet über MUSIC_LIBRARY_FOLDER in .env.
-cfg_music_library_folder_label=Musik-Ordner (Container-Pfad)
+cfg_music_library_heading=🎵 Musiksammlung (Player)
+cfg_music_library_hint=Der Player spielt die Ordner in der Reihenfolge der Liste, darin alphabetisch, jede Datei nur einmal. Unterordner zählen mit. ✕ entfernt nur den Eintrag, nie Dateien. Änderungen gelten nach dem Speichern, für die laufende Wiedergabe ab dem nächsten Start.
+cfg_music_library_folder_label=Musikordner (Container-Pfade)
 cfg_music_library_saved=🎵 Player-Einstellungen gespeichert.
+cfg_nb_not_player=Diese Ordner gelten nur für die Pause. Die Ordner des Players stehen unter
+cfg_ml_not_break=Diese Ordner gelten nur für den Player. Die Ordner der Pause stehen unter
+cfg_ml_folder_count=Titel: {n}
+cfg_ml_folder_empty=⚠ enthält keine abspielbaren Titel, wird übersprungen
+cfg_ml_unusable=⚠ Kein Ordner nutzbar, der Player bleibt stumm.
 # --- Neuer Sender ---
 cfg_new_station_heading=Neuer Sender
 cfg_add_name_placeholder=Name

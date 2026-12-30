@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "python"))
 
 try:
+    import folder_scan
     import news_folders as nf
 except ImportError:  # auf dem Host fehlt mutagen
     nf = None
@@ -173,7 +174,7 @@ class FolderTests(unittest.TestCase):
 
     def test_missing_and_empty_folders_are_skipped_and_reported_once(self):
         self.add("a/1.mp3", "leer/text.txt")
-        with self.assertLogs(nf.log, "INFO") as logs:
+        with self.assertLogs(folder_scan.log, "INFO") as logs:
             folders = self.open("weg", "leer", "a")
             folders._due_now.update(self.folder("weg", "leer"))
             self.scan(folders)
@@ -217,7 +218,7 @@ class FolderTests(unittest.TestCase):
         self.assertEqual([s[1:] for s in self.states(folders)], [("forbidden", 0), ("forbidden", 0), ("ok", 1)])
         for path, allowed in ((self.root, True), (self.root + "/neu", True), (self.root + "2", False),
                               (self.root + "/../draussen", False), ("/etc", False)):
-            self.assertEqual(nf.is_allowed(path, self.root), allowed, path)
+            self.assertEqual(folder_scan.is_allowed(path, self.root), allowed, path)
 
     def test_removing_a_folder_touches_no_files(self):
         self.add("a/1.mp3", "b/2.mp3")
@@ -260,7 +261,7 @@ class FolderTests(unittest.TestCase):
             hang.wait(20)
             return real(path)
 
-        with mock.patch.object(nf.os, "scandir", scandir):
+        with mock.patch.object(folder_scan.os, "scandir", scandir):
             begin = time.monotonic()
             folders = nf.NewsFolders(self.cfg("a"), self.root, self.state).start()
             time.sleep(0.3)

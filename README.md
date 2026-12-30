@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.45.0%20%C2%B7%202026-12-29%2020:04%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.46.0%20%C2%B7%202026-12-30%2006:37%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.46.0 (30.12.2026):** Auch der Player spielt aus beliebig vielen Ordnern. Auf der Config-Seite heißen die beiden Karten jetzt "Musiksammlung (Player)" und "Musik in der Nachrichtenpause" und verweisen aufeinander.
 
 **v1.45.0 (29.12.2026):** Auf Wunsch speichert jeder Druck auf ZAPPEN die letzten 90 Sekunden des Senders, als Material für eine spätere Trailer-Erkennung ([Anleitung](#beim-zappen-den-ton-aufheben)). Standardmäßig aus.
 
@@ -370,8 +372,9 @@ Jingles/Musikstücke von einem SMB-Mount) — danach geht's automatisch
 mit dem pausierten Sender weiter, ganz normal.
 
 Konfiguriert wird das über den `news_break`-Block in `settings.json`,
-einstellbar über die Karte "📰 Nachrichten-Pause" im Reiter "Pausen & Zappen"
-der Config-Seite (`/config`) oder direkt per API:
+einstellbar über die Karte "Musik in der Nachrichtenpause" im Reiter
+"Pausen & Zappen" der Config-Seite (`/config`) oder direkt per API. Die Ordner
+des Players sind davon getrennt (Karte "Musiksammlung (Player)"):
 
 ```json
 "news_break": {
@@ -492,25 +495,25 @@ komplette automatische Erkennung (VAD/Heuristik/STT/Fingerprint) aus,
 nicht nur pausiert — es läuft ausschließlich lokale Musik, nichts wird
 analysiert. Der Modus übersteht einen Container-Neustart (in
 `settings.json` gespeichert) und startet dabei außerdem
-**automatisch die Wiedergabe** (erster Track des konfigurierten Ordners),
+**automatisch die Wiedergabe** (erster Track des ersten Ordners),
 sowohl nach einem Neustart mit bereits gespeichertem Player-Modus als
 auch bei einem manuellen Wechsel Radio→Player.
 
 Auf der eigenständigen Seite `/musik` ("🎵 Player"):
 
-- Der ausgewählte Musik-Ordner wird angezeigt — der
-  **echte Host-Pfad** (serverseitig aus dem Container-Pfad
-  zurückübersetzt, per `MUSIC_LIBRARY_FOLDER` aus `.env`). Ein Knopf "Pfad ändern"
-  führt zur eigentlichen Ordnerauswahl auf der Config-Seite (siehe
-  unten).
+- Die ausgewählten Musik-Ordner werden angezeigt, und zwar als **echte
+  Host-Pfade** (serverseitig aus dem Container-Pfad zurückübersetzt, per
+  `MUSIC_LIBRARY_FOLDER` aus `.env`). Ein Knopf "Pfad ändern" führt zur
+  Ordnerliste auf der Config-Seite (siehe unten).
 - Zwei Gruppen von Buttons, "Kategorien" (schnell/langsam/rock/klassik)
   und "Favoriten" (Queen/Pavarotti) — aktuell reine Platzhalter ohne
   Funktion, echte Filterung (Kategorien auf Metadaten/Tags wie BPM/Genre,
   Favoriten auf den Künstler-Tag) kommt erst mit dem Musik-Scan (Phase 1
   der Roadmap unten).
 - Ein großer Play/Stop-Button und Zurück/Nächster — spielt die Musikdateien
-  im konfigurierten Ordner samt Unterordnern (bis zu
-  5 Ebenen tief), alphabetisch, endlos im Kreis, bis Stop gedrückt wird.
+  aller Ordner samt Unterordnern (bis zu 5 Ebenen tief): die Ordner in der
+  Reihenfolge der Liste, darin alphabetisch, endlos im Kreis, bis Stop
+  gedrückt wird. Überlappen sich Ordner, zählt jede Datei einmal.
   Dieser eine Button ist
   auch der einzige sichtbare Knopf fürs tatsächliche Zuhören: ein
   unsichtbares `<audio>`-Element (ohne eigene Bedienleiste) folgt
@@ -526,12 +529,19 @@ Auf der eigenständigen Seite `/musik` ("🎵 Player"):
   Anzeige läuft auf der Radio-Startseite mit, sobald eine
   Nachrichten-Pause-MP3 läuft (siehe "Nachrichten-Pause" oben).
 
-Der Musik-Ordner wird — wie der News-Break-MP3-Ordner — auf der
-Config-Seite gesetzt, per **Breadcrumb-Ordnerauswahl**: durch die
-Unterordner des über `MUSIC_LIBRARY_FOLDER` (`.env`, gleiches Muster wie
-`NEWS_MP3_FOLDER`) gemounteten Verzeichnisses klicken, statt einen Pfad
-einzutippen. Beide Felder (News-Break-Ordner, Player-Root) nutzen
-dieselbe Komponente, speichern aber unabhängig voneinander.
+Die Ordner stehen auf der Config-Seite in der Karte "Musiksammlung (Player)"
+(`music_library.paths` in `settings.json`): im Ordner-Browser auswählen, "Ordner
+hinzufügen", speichern. ✕ entfernt nur den Eintrag, nie Dateien. Erlaubt ist alles
+unter `/app/music_library`, das ist der Host-Ordner `MUSIC_LIBRARY_FOLDER` aus
+`.env`. Der einzelne Ordner aus Versionen bis v1.45 wird automatisch der erste
+Eintrag.
+
+Eingelesen wird im Hintergrund, wie bei der Nachrichten-Pause. Direkt nach einer
+Änderung wartet der Player bis zu 30 Sekunden darauf. Fehlende oder leere Ordner
+werden übersprungen und in der Liste markiert.
+
+Die Liste der Nachrichten-Pause ist davon unabhängig, auch wenn beide auf dieselbe
+Sammlung zeigen.
 
 ## STT-Sprachfilter
 
@@ -1370,7 +1380,7 @@ Millisekunden statt erst beim nächsten Poll-Tick.
   Fingerprint-DB, Logdatei (inkl. rotierter Backups) und Whisper-Modell-
   Cache — jeweils nur RadioSabbelNich selbst, nicht der ganze Host. Alle 5s
   aktualisiert.
-- **📰 Nachrichten-Pause** (Config-Seite, Reiter "Pausen & Zappen")
+- **Musik in der Nachrichtenpause** (Config-Seite, Reiter "Pausen & Zappen")
   — siehe eigener Abschnitt oben.
 - **🗣 STT-Sprachfilter** (auf der Config-Seite) — siehe eigener Abschnitt
   oben.
@@ -1594,12 +1604,14 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `docs/API.md` | Anleitung zu Fernsteuer- und Lese-API mit curl-Beispielen |
 | `python/logging_setup.py` | Zentrale Logging-Konfiguration (Konsole + rotierende Logdatei) |
 | `python/news_break.py` | Nachrichten-Pause: Zeitfenster-Logik |
-| `python/news_folders.py` | Nachrichten-Pause: MP3-Ordner einlesen, Zufall ohne Wiederholung |
+| `python/folder_scan.py` | Musikordner im Hintergrund einlesen (Grundlage für Pause und Player) |
+| `python/news_folders.py` | Nachrichten-Pause: Zufall ohne Wiederholung |
 | `python/audio_tags.py` | Format-übergreifende Tag-Anzeige (Titel/Interpret/Album/Jahr) via mutagen, geteilt zwischen News-Break/Musik-Player-Live-Anzeige und dem Musik-Scan |
 | `python/mp3_tagger.py` | Fehlende Tags in Pausen-MP3s nachtragen (Option) |
-| `python/music_library.py` | Musiksammlung-Modus: Dateien eines Ordners auflisten (rekursiv, bis zu 5 Ebenen) |
+| `python/music_folders.py` | Player: alle Ordner als eine Playlist |
+| `python/music_library.py` | Gemeinsame Grenzen: abspielbare Formate, Ordnertiefe |
 | `python/music_scan.py` | Musik-Library-Scan (Phase 1): rekursiver ID3-Scan in eigene SQLite-DB |
-| `python/folder_browse.py` | Gemeinsame Breadcrumb-Ordnerauswahl (News-Break-Pfad + Musiksammlung-Root) |
+| `python/folder_browse.py` | Gemeinsame Breadcrumb-Ordnerauswahl (Nachrichten-Pause und Player) |
 | `python/stt_filter.py` | STT-Sprachfilter: Vosk/Whisper-Engines, austauschbar, Zusatzsignal für die Switch-Entscheidung |
 | `python/vosk_catalog.py` | Kuratierte Liste bekannter Vosk-Modelle (Sprachcode/URL/Größe) fürs Download-Dropdown |
 | `python/vosk_download.py` | Download/Entpacken/atomare Installation eines Vosk-Modells aus dem Katalog, ohne Konsolenzugriff |
@@ -1627,7 +1639,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `check_song_calibration.py` | Wertet `song_match_log` aus `data/song_fingerprints.db` aus, für die `similarity_threshold`-Kalibrierung (siehe "Song-Erkennung") |
 | `data/ki_test/` | KI-Prüfung: Aufnahmen, Auswahl, Urteile (nicht im Git) |
 | `data/zapp_aufnahmen/` | Aufnahmen beim Druck auf ZAPPEN (nicht im Git) |
-| `data/news_state/` | Nachrichten-Pause: gespielte Titel und Ordnerlisten; wird beim Start angelegt |
+| `data/news_state/` | Gespielte Titel der Nachrichten-Pause, Ordnerlisten von Pause und Player; wird beim Start angelegt |
 | `data/titel/` | Titel-Logbuch (`title_log.db`); wird beim Start angelegt |
 | `data/logs/` | Rotierende Logdatei (siehe "Logging" unten) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Standard-Mountziele für `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/faster-whisper-Cache (überschreibbar in `.env`) |
@@ -1928,7 +1940,7 @@ scannen, taggen und nach Kategorien abspielbar machen.
 
 - ✅ **Umschaltbar per Toggle** (Radio-Modus vs. Player-Modus, STT/VAD im
   Musik-Modus komplett aus) **und ein minimaler Player** (Play/Stop/
-  Zurück/Nächster über einen konfigurierbaren Ordner,
+  Zurück/Nächster über beliebig viele Ordner,
   rekursiv bis zu 5 Unterordner-Ebenen tief, keine Kategorisierung) sind
   umgesetzt — siehe "Player-Modus (Grundgerüst)" weiter oben.
 - ✅ **Format-Unterstützung**: Scan UND
@@ -1949,7 +1961,7 @@ scannen, taggen und nach Kategorien abspielbar machen.
   — Text-Tags sollten laut mutagen-Doku funktionieren, das steht aber
   noch aus.
 - ✅ **Phase 1 umgesetzt**: rekursiver Scan der Musiksammlung (`music_scan.py`,
-  getrennt vom Player-Modul `music_library.py`) über ID3-Metadaten
+  getrennt vom Player-Modul `music_folders.py`) über ID3-Metadaten
   (mutagen) → eigene SQLite-DB `music_library.db` (Artist, Album, Titel,
   Genre, Jahr, Dateipfad, eingebettetes Cover als gecachte Datei falls
   vorhanden). Manueller Trigger per `POST /api/library/scan`
@@ -2082,7 +2094,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.45.0%20%C2%B7%202026-12-29%2020:04%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.46.0%20%C2%B7%202026-12-30%2006:37%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2095,6 +2107,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.46.0 (2026-12-30):** The player also plays from any number of folders. The two cards on the config page now carry clearer names and point to each other.
 
 **v1.45.0 (2026-12-29):** On request, every press of ZAP saves the station's last 90 seconds, as material for detecting trailers later ([instructions](#keeping-the-audio-when-you-zap)). Off by default.
 
@@ -2360,8 +2374,9 @@ mount) — afterwards it automatically resumes the paused station, as
 normal.
 
 Configured via the `news_break` block in `settings.json`, adjustable
-through the "📰 Nachrichten-Pause" card in the "Breaks & zapping" tab
-of the config page (`/config`), or directly via the API:
+through the news break music card in the "Breaks & zapping" tab of the
+config page (`/config`), or directly via the API. The player's folders are
+separate and have their own card:
 
 ```json
 "news_break": {
@@ -2479,24 +2494,25 @@ In player mode, all automatic
 detection (VAD/heuristic/STT/fingerprint) is off, not just paused —
 only local music plays, nothing gets analyzed. The mode survives a
 container restart (stored in `settings.json`) and also
-**automatically starts playback** (first track of the configured
+**automatically starts playback** (first track of the first
 folder), both after a restart with the player mode already saved and on
 a manual switch from radio to player.
 
 On the standalone `/musik` page ("🎵 Player"):
 
-- The selected music folder is displayed — the **real
-  host path** (translated server-side from the container path, via
+- The selected music folders are displayed as **real host paths**
+  (translated server-side from the container path, via
   `MUSIC_LIBRARY_FOLDER` from `.env`). A "Change path" button leads to the
-  actual folder picker on the config page (see below).
+  folder list on the config page (see below).
 - Two button groups, "Categories" (schnell/langsam/rock/klassik) and
   "Favorites" (Queen/Pavarotti) — currently pure placeholders with no
   function; real filtering (categories on metadata/tags like BPM/genre,
   favorites on the artist tag) arrives with the music scan (roadmap
   phase 1 below).
 - A big play/stop button plus back/next — plays the music files in the
-  configured folder including subfolders (up to
-  5 levels deep), alphabetically, looping forever until stop is pressed.
+  all folders including subfolders (up to 5 levels deep): folders in list
+  order, alphabetically within each, looping forever until stop is pressed.
+  If folders overlap, each file counts once.
   This single button is
   also the only visible control for actually listening: a hidden
   `<audio>` element (no control bar of its own) automatically follows
@@ -2512,12 +2528,18 @@ On the standalone `/musik` page ("🎵 Player"):
   radio home page whenever a news-break MP3 is playing (see "News break"
   above).
 
-The music folder is set on the config page, just like the news break MP3
-folder, via a **breadcrumb folder picker**: click through the
-subfolders of the directory mounted via `MUSIC_LIBRARY_FOLDER` (`.env`,
-same pattern as `NEWS_MP3_FOLDER`) instead of typing a path. Both
-fields (news break folder, music library root) use the same component
-but save independently of each other.
+The folders are listed on the config page in the music collection card
+(`music_library.paths` in `settings.json`): pick one in the folder browser, "Add
+folder", save. ✕ removes only the entry, never files. Anything below
+`/app/music_library` is allowed, which is the host folder `MUSIC_LIBRARY_FOLDER`
+from `.env`. The single folder from versions up to v1.45 automatically becomes the
+first entry.
+
+Folders are read in the background, as for the news break. Right after a change the
+player waits up to 30 seconds for that. Missing or empty folders are skipped and
+marked in the list.
+
+The news break's list is independent, even if both point to the same collection.
 
 ## STT speech filter
 
@@ -3295,7 +3317,7 @@ waiting for the next poll tick.
   of running ffmpeg processes, and disk usage of the fingerprint DB,
   log file (including rotated backups), and Whisper model cache — all
   for RadioSabbelNich itself, not the whole host. Refreshed every 5s.
-- **📰 News break** (config page, "Breaks & zapping" tab) — see
+- **News break music** (config page, "Breaks & zapping" tab) — see
   its own section above.
 - **🗣 STT speech filter** (on the config page) — see its own section
   above.
@@ -3516,12 +3538,14 @@ beyond the debug signing (see above).
 | `docs/API.md` | Guide to the remote control and read-only APIs with curl examples (in German) |
 | `python/logging_setup.py` | Central logging config (console + rotating log file) |
 | `python/news_break.py` | News break: time-window logic |
-| `python/news_folders.py` | News break: reads the MP3 folders, random without repeats |
+| `python/folder_scan.py` | Reads music folders in the background (shared by break and player) |
+| `python/news_folders.py` | News break: random without repeats |
 | `python/audio_tags.py` | Format-agnostic tag display (title/artist/album/year) via mutagen, shared between the news-break/music-player live display and the music scan |
 | `python/mp3_tagger.py` | Adds missing tags to news break MP3s (option) |
-| `python/music_library.py` | Music library mode: list a folder's files (recursive, up to 5 levels) |
+| `python/music_folders.py` | Player: all folders as one playlist |
+| `python/music_library.py` | Shared limits: playable formats, folder depth |
 | `python/music_scan.py` | Music library scan (phase 1): recursive ID3 scan into its own SQLite DB |
-| `python/folder_browse.py` | Shared breadcrumb folder picker (news break path + music library root) |
+| `python/folder_browse.py` | Shared breadcrumb folder picker (news break and player) |
 | `python/stt_filter.py` | STT speech filter: interchangeable Vosk/Whisper engines, additional signal for the switch decision |
 | `python/vosk_catalog.py` | Curated list of known Vosk models (language code/URL/size) for the download dropdown |
 | `python/vosk_download.py` | Download/unpack/atomic install of a Vosk model from the catalog, no console access needed |
@@ -3549,7 +3573,7 @@ beyond the debug signing (see above).
 | `check_song_calibration.py` | Analyzes `song_match_log` from `data/song_fingerprints.db`, for `similarity_threshold` calibration (see "Song recognition") |
 | `data/ki_test/` | AI check: recordings, selection, verdicts (not in Git) |
 | `data/zapp_aufnahmen/` | Recordings made when pressing ZAP (not in Git) |
-| `data/news_state/` | News break: played titles and folder lists; created on start |
+| `data/news_state/` | Titles played in news breaks, folder lists of break and player; created on start |
 | `data/titel/` | Title logbook (`title_log.db`); created on start |
 | `data/logs/` | Rotating log file (see "Logging" below) |
 | `data/news_mp3/`, `data/vosk-model-de/`, `data/vosk-models/`, `data/whisper_cache/` | Default mount targets for `NEWS_MP3_FOLDER`/`VOSK_MODEL_FOLDER`/`VOSK_MODELS_FOLDER`/the faster-whisper cache (overridable in `.env`) |
@@ -3839,7 +3863,7 @@ tag it, and make it playable by category.
 
 - ✅ **Switchable via toggle** (radio mode vs. player mode, STT/VAD fully
   off in music mode) **and a minimal player** (play/stop/back/next over
-  a configurable folder, recursive up to 5 subfolder levels,
+  any number of folders, recursive up to 5 subfolder levels,
   no categorization) are implemented — see "Player mode
   (foundation)" further up.
 - ✅ **Expanded format support**: scan AND playback
@@ -3858,7 +3882,7 @@ tag it, and make it playable by category.
   to create one — text tags should work per the mutagen docs, but
   that's still unconfirmed.
 - ✅ **Phase 1 implemented**: recursive scan of the music collection
-  (`music_scan.py`, separate from the player module `music_library.py`)
+  (`music_scan.py`, separate from the player module `music_folders.py`)
   via ID3 metadata (mutagen) → its own SQLite DB `music_library.db`
   (artist, album, title, genre, year, file path, embedded cover cached
   as a file if present). Manually triggered via `POST /api/library/scan`

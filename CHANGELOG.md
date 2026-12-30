@@ -153,6 +153,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2026-12-30
+
+- v1.46.0: Player mit beliebig vielen Ordnern (`music_library.paths`, der bisherige wird übernommen), eingelesen im Hintergrund. Die Karten der Config-Seite heißen "Musiksammlung (Player)" und "Musik in der Nachrichtenpause" und verweisen aufeinander.
+
 ## 2026-12-29
 
 - v1.45.0: Druck auf ZAPPEN speichert auf Wunsch die letzten 90 s des Senders als FLAC (`ZAPP_RECORDINGS_MAX_MB`, Vorgabe aus), mit der Stelle des Knopfdrucks und dem Rückstand des Players.

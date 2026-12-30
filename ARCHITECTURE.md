@@ -1385,28 +1385,40 @@ Musiksammlung-Track-Buttons); der Hauptloop ignoriert eine Anfrage
 außerhalb einer aktiven Pause zusätzlich selbst (Verteidigung gegen einen
 Race zwischen Klick und Pausen-Ende).
 
-### MP3-Ordner (news_folders.py)
+### Musikordner (folder_scan.py, news_folders.py, music_folders.py)
 
 ```mermaid
 flowchart LR
-    S["Thread news-scan<br/>liest Ordner ein"] --> P[("Titel, je Datei einmal")]
-    P --> N["Thread news-next<br/>wählt, prüft, liest Tags"]
+    subgraph FS["folder_scan.py, je Liste ein eigenes Objekt"]
+        S["Einlese-Thread"]
+    end
+    S --> P[("Titel, je Datei einmal")]
+    P --> N["news_folders.py<br/>Thread news-next:<br/>wählt, prüft, liest Tags"]
     N --> T["ein Titel liegt bereit"]
     T -->|"take()"| H[Hauptloop]
+    S --> L["music_folders.py<br/>fertige Playlist"]
+    L -->|"tracks()"| H
     S & N <--> D[("data/news_state")]
 ```
 
-- **Der Hauptloop fasst für die Auswahl keine Datei an.** Bis v1.43 las er bei jedem
-  Pausenstart den Ordner ein. Bei 160.000 MP3s stünde der Stream, bei einem
-  hängenden SMB-Mount unbegrenzt.
-- **Zwei Threads**, damit während eines langen Einlesens weiter Titel bereitliegen.
-  Hängt das Laufwerk, veraltet die Prüfung des bereitliegenden Titels:
+`folder_scan.FolderScanner` liest ein, `news_folders` und `music_folders` legen nur
+fest, was daraus wird. Pause und Player haben getrennte Listen und Zustandsdateien.
+
+- **Der Hauptloop fasst für die Auswahl keine Datei an.** Bis v1.43 (Pause) und v1.45
+  (Player) las er den Ordner selbst ein. Bei 160.000 Dateien stünde der Stream, bei
+  einem hängenden SMB-Mount unbegrenzt. Auch das Umrechnen in relative Pfade
+  passiert deshalb im Einlese-Thread.
+- **Zwei Threads bei der Pause**, damit während eines langen Einlesens weiter Titel
+  bereitliegen. Hängt das Laufwerk, veraltet die Prüfung des bereitliegenden Titels:
   `take()` gibt nach 60 s nichts mehr heraus, das Radio läuft weiter. Geprüft wird
   nur rund um die Pause, sonst schliefe die Platte im NAS nie.
 - **Eine Runde statt der letzten drei Titel:** `played` merkt sich, was lief. Zurückgesetzt
   werden nur die gerade vorhandenen Titel, ein fehlender Ordner behält seinen Stand.
-- **Eigene Suche statt `iter_files_recursive()`:** Sie muss abbrechen können, meldet einen
-  verschwundenen Ordner und prüft Symlinks, ohne für jede Datei übers Netz zu fragen.
+- **Der Player wartet statt leer zu starten:** `tracks()` meldet, ob noch etwas
+  eingelesen wird. Der Hauptloop fragt bis zu `MUSIC_SCAN_WAIT_SECONDS` im Takt
+  nach und bleibt dabei bedienbar.
+- **Die Suche** kann abbrechen, meldet einen verschwundenen Ordner und prüft
+  Symlinks, ohne für jede Datei übers Netz zu fragen.
 - **Basisordner:** `is_allowed()` löst Symlinks auf. Geprüft wird beim Speichern (400)
   und noch einmal beim Einlesen, denn `settings.json` ist auch von Hand änderbar.
   Beim Speichern passiert das vor der Sperre von `settings_store`, unter der auch
@@ -1599,9 +1611,9 @@ einzelner Startpfad ist weniger fehleranfällig als zwei.
 
 **Autoresume (seit 2026-08-15)**: beim (Wieder-)Eintritt in den
 Player-Modus (Programmstart mit persistiertem `current_mode="music"` ODER
-manueller Radio→Musik-Wechsel) startet automatisch Track 0 des
-konfigurierten Ordners über einen gemeinsamen `start_folder_playback()`-
-Helper (löst `music_library_path` auf, listet Tracks, startet Track 0),
+manueller Radio→Musik-Wechsel) startet automatisch Track 0 der
+Playlist über einen gemeinsamen `start_folder_playback()`-
+Helper (holt die Playlist von `music_folders`, startet Track 0),
 aufgerufen an drei Stellen: Programmstart-Cleanup, manueller Play-Klick
 und direkt nach `state.set_mode("music")`. Vorher blieb die Wiedergabe in
 beiden Fällen inaktiv, bis manuell auf ▶ getippt wurde — vom Nutzer
@@ -1616,7 +1628,7 @@ den Icecast-Mount ist von der Browser-Autoplay-Problematik des
 nur das lokale `<audio>`-Element im Browser, nicht die Streamerzeugung.
 
 Der Musik-Tick selbst (Play/Stop/Zurück/Nächster über
-`music_library.list_tracks()`, rekursiv bis zu `MAX_SCAN_DEPTH`=5
+`music_folders.tracks()`, rekursiv bis zu `MAX_SCAN_DEPTH`=5
 Unterordner-Ebenen, zyklische Playlist) schreibt Audio **direkt** über
 `write_audio()`, nicht über die Playout-Deque — es gibt im Musik-Modus
 nichts zu erkennen, ein Delay hätte keinen Zweck.
@@ -1775,8 +1787,8 @@ Aufgabe der anderen:
 
 ```mermaid
 flowchart LR
-    Player["music_library.py<br/>PLAYER: ein Ordner, rekursiv bis 5 Ebenen<br/>(Play/Pause/Skip-Button)"] -->|"im Hauptloop, write_audio()"| Out[["Icecast"]]
-    Scan["music_scan.py<br/>SCANNER: ganzer Baum unbegrenzt tief,<br/>ID3 via mutagen, inkrementell per mtime+Größe"] --> DB[("music_library.db")]
+    Player["music_folders.py<br/>PLAYER: alle Ordner, rekursiv bis 5 Ebenen<br/>(Play/Pause/Skip-Button)"] -->|"im Hauptloop, write_audio()"| Out[["Icecast"]]
+    Scan["music_scan.py<br/>SCANNER: dieselben Ordner, unbegrenzt tief,<br/>ID3 via mutagen, inkrementell per mtime+Größe"] --> DB[("music_library.db")]
     BPM["music_bpm.py<br/>Tempo-Schätzung via aubio<br/>(60s-Schnipsel pro Track)"] --> DB
     Query["music_query.py<br/>QUERY: Artist/Genre-Teilstring,<br/>Tempo-Schwelle, Duplikat-Erkennung"] --> DB
     Query -->|"fertig aufgelöste Trackliste"| Player
@@ -1812,10 +1824,11 @@ Näherung ohne eigene Genre-Normalisierung. "klassik" matcht deshalb NICHT
 automatisch "Classical" (keine Synonym-Liste, bewusste Grenze). Ein
 Query-Play **ersetzt** eine laufende Wiedergabe sofort (Klick = "ab jetzt
 DIESE Playlist"), anders als der große Play-Button, der nur bei Idle
-wirkt. Filepath-Auflösung setzt voraus, dass `music_library_path` seit
-dem letzten Scan unverändert ist (die DB speichert `filepath` relativ zum
-damaligen Root, nicht absolut) — ein Re-Scan nach einer Root-Änderung
-behebt das.
+wirkt. Die DB speichert `filepath` relativ zum festen Mount
+`/app/music_library`, nicht zum gewählten Ordner: So bleiben Einträge gültig, wenn
+sich die Ordnerliste ändert. Ältere DBs rechnet `migrate_paths()` beim nächsten Scan
+einmalig um (`PRAGMA user_version`). Fehlt ein Ordner beim Scan, behält er seine
+Einträge.
 
 **Duplikat-Erkennung** (`music_query.find_duplicates()`) ist reiner
 **Metadaten**-Abgleich (normalisiertes Artist+Titel-Paar: klein
@@ -1853,8 +1866,8 @@ gescannte, unveränderte Dateien nachträglich befüllt (`bpm_backfilled`-
 Zähler), ohne sie als "unverändert, also überspringen" dauerhaft bei
 `bpm=NULL` zu belassen.
 
-**Format-Erweiterung**: `AUDIO_EXTENSIONS` (geteilt zwischen
-`music_library.py` und `music_scan.py`) deckt MP3, FLAC, OGG, M4A, rohes
+**Format-Erweiterung**: `AUDIO_EXTENSIONS` (in
+`music_library.py`, geteilt zwischen Einlesen und Scan) deckt MP3, FLAC, OGG, M4A, rohes
 ADTS-AAC, WAV und APE ab. Playback brauchte keine Änderung (ffmpeg ist
 container-/codec-agnostisch), die Arbeit steckt in der Metadaten-/
 Cover-Extraktion, an echten Testdateien verifiziert:
@@ -2490,7 +2503,7 @@ flach.
   (`icegen` kennt `<location>`/`<admin>` nicht, und ohne
   `rm -f icecast.xml` hängt es bei jedem Neustart eine zweite Kopie an →
   ungültiges XML, Absturzschleife).
-- `news_break.mp3_folders`/`music_library.path` in `settings.json` sind
+- `news_break.mp3_folders`/`music_library.paths` in `settings.json` sind
   **Container-interne** Pfade (Default `/app/news_mp3` bzw.
   `/app/music_library`), nicht die Host-Pfade — letztere kommen über
   `NEWS_MP3_FOLDER`/`MUSIC_LIBRARY_FOLDER` in `.env` rein. Beide Mounts

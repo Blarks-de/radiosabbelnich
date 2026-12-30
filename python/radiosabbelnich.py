@@ -62,7 +62,7 @@ import fingerprint
 import gaps
 import listener_watch
 import logging_setup
-import music_library
+import music_folders
 import music_scan
 import logbook
 import christmas
@@ -100,6 +100,10 @@ CONSECUTIVE_SPEECH_TO_SWITCH = 3   # so viele Sprache-Fenster in Folge -> umscha
 COOLDOWN_AFTER_SWITCH = 8.0  # Sekunden Ruhe nach einem Switch, bevor wieder geschaltet wird
 # STREAM_READ_TIMEOUT lebt seit 2026-08-21 in stream_source.py (siehe Import
 # oben) -- gehört zu StreamSource.read_window(), nicht zur Hauptloop-Konfiguration.
+
+# Player gestartet, Ordner noch nicht eingelesen: so lange auf alle warten, dann
+# mit dem anfangen, was da ist.
+MUSIC_SCAN_WAIT_SECONDS = 30.0
 
 # Watchdog gegen tote Sender: liefert die aktuelle Quelle STREAM_FAILURE_LIMIT
 # Analysefenster in Folge gar nichts (leerer Read, s.o.), gilt der Sender als
@@ -899,6 +903,12 @@ def main():
     pause_music = news_folders.NewsFolders(state.news_break_cfg).start()
     state.news_folders = pause_music
 
+    # Ordner des Players, ebenso. Läuft auch im Radio-Modus mit, damit der
+    # Dialog auf der Config-Seite Titelzahlen hat.
+    player_music = music_folders.MusicFolders(state.music_library_paths).start()
+    state.music_folders = player_music
+    music_scan.migrate_paths(args.music_library_db, state.music_library_paths)
+
     source = StreamSource(SAMPLE_RATE)
     current = active[0]  # aktuell gespielter Sender (dict: id/name/url/category/enabled)
     source.start(current["url"])
@@ -1414,13 +1424,13 @@ def main():
     # einfacher, als sie durchzuflechten, und die Nutzervorgabe war
     # "STT/VAD im Musik-Modus komplett deaktiviert", nicht nur pausiert.
     current_mode = state.mode
-    music_folder = None       # Container-Pfad, beim Play-Klick einmal gelesen
-    # Liste von {"filepath": <relativ zu music_folder>, "label": <"Artist –
+    # Liste von {"filepath": <relativ zu music_folders.ROOT>, "label": <"Artist –
     # Titel" oder None>} -- Ordner-Modus (Grundgerüst) füllt "label" nie,
     # Query-Ergebnisse (Phase 2, siehe music_query.py) immer. Einheitliche
     # Form, damit start_music_track() unten beide Fälle identisch behandelt.
     music_tracks = []
     music_index = -1          # -1 = idle, nichts läuft
+    music_wait_until = 0.0    # Play gedrückt, aber die Ordner werden noch eingelesen
 
     # needs_music_autostart: current_mode kann direkt beim Start schon
     # "music" sein (aus settings.json persistiert, siehe settings_store.py)
@@ -1446,7 +1456,7 @@ def main():
     def start_music_track(idx: int):
         nonlocal music_index
         track = music_tracks[idx]
-        path = os.path.join(music_folder, track["filepath"])
+        path = os.path.join(music_folders.ROOT, track["filepath"])
         source.start(path, realtime=True)  # realtime=True PFLICHT, siehe oben
         music_index = idx
         file_name = os.path.basename(track["filepath"])
@@ -1467,13 +1477,20 @@ def main():
         "ersten Track bzw. weiterlaufend", nicht die exakte letzte
         Position). Gibt False zurück (mit Log-Warnung, kein Fehler), falls
         der Ordner leer/nicht konfiguriert/nicht lesbar ist -- gleiches
-        Toleranz-Muster wie music_library.list_tracks() selbst."""
-        nonlocal music_folder, music_tracks
-        music_folder = state.music_library_path
-        tracks = music_library.list_tracks(music_folder)
+        Toleranz-Muster wie bei der Nachrichten-Pause. Werden die Ordner
+        gerade zum ersten Mal eingelesen, versucht es der Musik-Tick weiter."""
+        nonlocal music_tracks, music_wait_until
+        now = time.monotonic()
+        if not music_wait_until:
+            player_music.refresh()  # neue Dateien, gilt ab dem nächsten Start
+        tracks, pending = player_music.tracks()
+        # Höchstens so lange auf alle Ordner warten, danach reicht, was da ist.
+        if pending and (not tracks or not music_wait_until or now < music_wait_until):
+            music_wait_until = music_wait_until or now + MUSIC_SCAN_WAIT_SECONDS
+            return False
+        music_wait_until = 0.0
         if not tracks:
-            log.warning("🎵 Musiksammlung: keine Wiedergabe gestartet "
-                        "(Ordner leer/nicht lesbar: %s).", music_folder)
+            log.warning("🎵 Musiksammlung: keine Wiedergabe gestartet (kein Ordner mit Titeln).")
             return False
         music_tracks = [{"filepath": f, "label": None} for f in tracks]
         start_music_track(0)
@@ -1483,7 +1500,8 @@ def main():
         start_folder_playback()
 
     def stop_music_track():
-        nonlocal music_index
+        nonlocal music_index, music_wait_until
+        music_wait_until = 0.0
         if music_index >= 0:
             source.stop()
             music_index = -1
@@ -1906,8 +1924,8 @@ def main():
                     # `music_index < 0`-Guard -- source.start() stoppt die
                     # alte Quelle intern bereits selbst.
                     if play_tracks is not None:
-                        music_folder = state.music_library_path
                         if play_tracks:
+                            music_wait_until = 0.0
                             music_tracks = play_tracks
                             start_music_track(0)
                         # Leere Liste kommt hier praktisch nie an -- der
@@ -1925,6 +1943,8 @@ def main():
                     # Idle -- niemand hat Play gedrückt, kurz schlafen statt
                     # Busy-Loop.
                     time.sleep(0.3)
+                    if music_wait_until:
+                        start_folder_playback()
                     continue
                 pcm, pcm_stereo = source.read_window(WINDOW_SECONDS)
                 if pcm.size == 0:
@@ -2649,6 +2669,7 @@ def main():
         if zap_rec:
             zap_rec.close()
         pause_music.close()
+        player_music.close()
         station_stats.close()
         event_log.close()
         output.close()

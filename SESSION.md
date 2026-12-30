@@ -12229,3 +12229,25 @@ mit 96 kbit/s) blieben 4 unter 40 und 1 unter 25 Punkten.
 **Deployt am 2026-12-29, 22:48 Uhr:** Limit 500 MB, Stream mit Ton, Seiten antworten, Ordner
 beschreibbar, keine Fehler im Log. ZAPPEN im echten System nicht gedrückt, das hätte
 eine falsche Aufnahme in die Sammlung gelegt.
+
+## 2026-12-30: Mehrere Ordner im Player, klarere Karten (v1.46.0)
+
+**Auslöser:** Der Nutzer hatte die beiden Ordner-Karten der Config-Seite verwechselt und
+wollte im Player dieselbe Ordnerliste wie in der Nachrichten-Pause.
+
+**Umsetzung:** Das Einlesen aus `news_folders.py` steckt jetzt in `folder_scan.py`, darauf
+bauen Pause und Player (`music_folders.py`) mit getrennten Listen auf. `path` wird zu
+`paths`, der alte Ordner ist der erste Eintrag. Die Scan-DB speichert Pfade relativ zum
+Mount statt zum gewählten Ordner.
+
+**Selbst festgelegt:** Reihenfolge der Liste, darin alphabetisch. Nach einer Änderung
+wartet der Player bis zu 30 s auf das Einlesen.
+
+**Verifiziert:** Neue Tests für Migration, Reihenfolge, überlappende und fehlende Ordner,
+alle Module im Container grün. Eigene Instanz in Chromium (390 px): beide Listen,
+Verweise in beide Richtungen, ein Ordner außerhalb wird abgelehnt, der Player spielt aus
+drei Ordnern.
+
+**Befund, nicht geändert:** Die Scan-DB des Nutzers (402 Einträge, letzter Scan am
+12.08.) nennt nur Dateien, die es nicht mehr gibt. "rock", "Queen" und die anderen
+Auswahlknöpfe des Players bleiben ohne neuen Scan wirkungslos.
