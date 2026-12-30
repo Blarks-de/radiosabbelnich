@@ -76,6 +76,8 @@ COPY python/stats_page.py .
 COPY python/gaps.py .
 COPY python/sample_recorder.py .
 COPY python/zap_recorder.py .
+COPY python/trailer.py .
+COPY python/trailer_page.py .
 COPY python/ai_review.py .
 COPY python/ai_review_page.py .
 COPY python/station_info.py .

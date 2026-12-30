@@ -412,11 +412,15 @@ def ask_with_retry(provider, limiter, sample: dict, path: str, wait_for_limits: 
     wird gewartet, bis sie wieder frei sind."""
     parts = [question(sample), convert(path, provider.AUDIO_FORMAT),
              convert(path, provider.AUDIO_FORMAT, sample["sample_start"], sample["sample_end"])]
+    return send(provider, limiter, SYSTEM_PROMPT, parts, ai_review.ANSWER_SCHEMA, wait_for_limits)
+
+
+def send(provider, limiter, prompt: str, parts: list, schema: dict, wait_for_limits: bool = True) -> tuple:
     attempt = limited = 0
     while True:
         limiter.before_request()
         try:
-            return provider.ask(SYSTEM_PROMPT, parts, ai_review.ANSWER_SCHEMA)
+            return provider.ask(prompt, parts, schema)
         except ProviderError as e:
             now = limiter.clock()
             if e.limit and wait_for_limits:

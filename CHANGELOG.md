@@ -155,6 +155,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2026-12-30
 
+- v1.47.0: Trailer lernen im Probebetrieb. Seite `/trailer` zum Bestätigen der ZAPPEN-Aufnahmen, laufender Vergleich notiert Treffer, umgeschaltet wird nicht. `scripts/trailer_pruefung.py` lässt eine KI Kategorie und Anfang bestimmen und misst ihre Genauigkeit.
+
 - v1.46.0: Player mit beliebig vielen Ordnern (`music_library.paths`, der bisherige wird übernommen), eingelesen im Hintergrund. Die Karten der Config-Seite heißen "Musiksammlung (Player)" und "Musik in der Nachrichtenpause" und verweisen aufeinander.
 
 ## 2026-12-29

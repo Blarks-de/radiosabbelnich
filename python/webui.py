@@ -26,6 +26,7 @@ import re
 import shutil
 import sqlite3
 import ssl
+import subprocess
 import threading
 import time
 import unicodedata
@@ -59,12 +60,15 @@ import stats
 from stats_page import STATS_PAGE_HTML
 import ai_review
 from ai_review_page import AI_REVIEW_PAGE_HTML
+from trailer_page import TRAILER_PAGE_HTML
 import station_import
 import stations_store
 import vosk_catalog
 import vosk_download
 import stt_filter
+import trailer
 import update_check
+import zap_recorder
 
 log = logging.getLogger("webui")
 
@@ -270,6 +274,7 @@ class SwitcherState:
         self._gap_check_cfg = dict(settings_store.DEFAULTS["gap_check"])
         self._station_info_cfg = dict(settings_store.DEFAULTS["station_info"])
         self.station_info = None  # station_info.StationInfo, vom Hauptloop gesetzt
+        self.trailer_watch = None  # trailer.TrailerWatch, vom Hauptloop gesetzt
         self.music_folders = None  # music_folders.MusicFolders, vom Hauptloop gesetzt
         self.news_folders = None  # news_folders.NewsFolders, ebenso
         self._christmas_cfg = dict(settings_store.DEFAULTS["christmas"])
@@ -7596,6 +7601,7 @@ _MUSIC_PAGE_HTML_BYTES = _render_i18n_variants(_MUSIC_PAGE_HTML, "_MUSIC_PAGE_HT
 _CONFIG_PAGE_HTML_BYTES = _render_i18n_variants(_CONFIG_PAGE_HTML, "_CONFIG_PAGE_HTML")
 _STATS_PAGE_HTML_BYTES = _render_i18n_variants(STATS_PAGE_HTML, "STATS_PAGE_HTML")
 _AI_REVIEW_PAGE_HTML_BYTES = _render_i18n_variants(AI_REVIEW_PAGE_HTML, "AI_REVIEW_PAGE_HTML")
+_TRAILER_PAGE_HTML_BYTES = _render_i18n_variants(TRAILER_PAGE_HTML, "TRAILER_PAGE_HTML")
 
 
 def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: str,
@@ -7736,6 +7742,12 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                     self.send_error(404)
             elif self.path == "/api/stats" or self.path.startswith("/api/stats?"):
                 self._handle_stats()
+            elif self.path == "/trailer":
+                self._send(_TRAILER_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
+            elif self.path == "/api/trailer":
+                self._handle_trailer()
+            elif re.fullmatch(r"/api/trailer/(recording|trailer|hit)/[a-z0-9_-]{1,90}", self.path):
+                self._handle_trailer_audio(*self.path.split("/")[3:])
             elif self.path == "/ki-test":
                 self._send(_AI_REVIEW_PAGE_HTML_BYTES[state.language], "text/html; charset=utf-8")
             elif self.path == "/api/ki-test":
@@ -7951,6 +7963,12 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 self._handle_news_break_skip()
             elif self.path == "/api/filter/toggle":
                 self._handle_filter_toggle()
+            elif self.path == "/api/trailer/mark":
+                self._handle_trailer(lambda db, body: db.mark(body.get("name"), body.get("start")))
+            elif self.path == "/api/trailer/remove":
+                self._handle_trailer(lambda db, body: db.remove(body.get("id")))
+            elif self.path == "/api/trailer/hit":
+                self._handle_trailer(lambda db, body: db.rate_hit(body.get("id"), body.get("correct")))
             elif self.path == "/api/ki-test/rate":
                 self._handle_ai_review(lambda db, body: db.rate(body.get("id"), body.get("rating")))
             elif self.path == "/api/ki-test/threshold":
@@ -8746,6 +8764,30 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                      "(aktuell %s).", "an" if state.filter_enabled else "aus")
             state.request_filter_toggle()
             self._send_json({"ok": True})
+
+        def _handle_trailer(self, change=None):
+            """Seite /trailer (trailer.py). `change(db, body)` wirft ValueError
+            mit dem Schlüssel eines Textes, den die Seite übersetzt."""
+            try:
+                body = self._read_json_body() if change else None
+                with trailer.TrailerDB() as db:
+                    if change:
+                        if not isinstance(body, dict):
+                            raise ValueError("invalid")
+                        change(db, body)
+                        if state.trailer_watch:
+                            state.trailer_watch.reload()
+                    self._send_json(db.build())
+            except ValueError as e:
+                self._send_json({"ok": False, "error": str(e)}, status=409)
+            except (OSError, sqlite3.Error, subprocess.SubprocessError) as e:
+                log.warning("⚠ Trailer: %s", e)
+                self._send_json({"ok": False, "error": str(e)}, status=500)
+
+        def _handle_trailer_audio(self, kind: str, name: str):
+            folder, sub = {"recording": (zap_recorder.FOLDER, ""), "trailer": (trailer.FOLDER, "clips"),
+                           "hit": (trailer.FOLDER, "hits")}[kind]
+            self._send_file(os.path.join(folder, sub), name + ".flac", "audio/flac")
 
         def _handle_ai_review(self, change=None):
             """Testseite /ki-test (ai_review.py). `change(db, body)` -> bool."""

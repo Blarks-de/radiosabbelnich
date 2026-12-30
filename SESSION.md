@@ -12251,3 +12251,31 @@ drei Ordnern.
 **Befund, nicht geändert:** Die Scan-DB des Nutzers (402 Einträge, letzter Scan am
 12.08.) nennt nur Dateien, die es nicht mehr gibt. "rock", "Queen" und die anderen
 Auswahlknöpfe des Players bleiben ohne neuen Scan wirkungslos.
+
+## 2026-12-30: Trailer lernen, Probebetrieb (v1.47.0)
+
+**Auslöser:** Freigabe des Plans zum Trailer-Lernen über den ZAPPEN-Knopf.
+
+**Umsetzung:** `trailer.py` (lernen, vergleichen, Treffer), Seite `/trailer`,
+`scripts/trailer_pruefung.py` für die KI. Fester Teil des Plans: Songs werden nie
+vorgeschlagen, nur das Ja des Nutzers lernt, umgeschaltet wird nicht.
+
+**Selbst festgelegt:** Notiert wird ab 25 Punkten, als "würde umschalten" zählt ein
+Treffer ab 40. Je Treffer bis zu 12 s Ton, höchstens 200 Treffer. Derselbe Trailer aus
+einer zweiten Aufnahme wird nicht doppelt gelernt. KI-Antworten bleiben bis 20
+Markierungen verdeckt.
+
+**Verifiziert:** Neue Tests, darunter der Hauptloop mit Dauertreffern (gleiche Ausgabe,
+gleiche Zapps wie ohne) und die Messung samt Skript ohne Netz. Eigene Instanz in
+Chromium (390 px): anhören, verschieben, lernen, ablehnen, entfernen, Treffer beurteilen.
+Vergleich an 20 echten Aufnahmen des KI-Tests (5 s gelernt, nach MP3 mit 96 kbit/s und
+zeitversetzt gesucht): alle erkannt, mindestens 110 Punkte, im Median 377. Zwischen verschiedenen
+Beiträgen kam nichts auf 20 Punkte. Hohe Werte gab es nur bei sich überlappenden
+Aufnahmen und bei einem Beitrag, der 30 Minuten später auf einem anderen Sender lief.
+
+**Noch offen:** Es gibt noch keine ZAPPEN-Aufnahme, also auch keinen echten Trailer und
+keine Messung der KI. An die KI wurde nichts gesendet.
+
+**Deployt am 2026-12-30, 06:42 Uhr (v1.46.0 und v1.47.0):** Player-Ordner übernommen (800
+Titel), die drei Ordner der Pause unverändert, Stream mit Ton, alle Seiten antworten, keine
+Fehler im Log.

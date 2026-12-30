@@ -61,6 +61,20 @@ def clean_delay(value) -> float | None:
     return float(value) if 0 <= value <= MAX_PLAYER_DELAY else None
 
 
+def write_flac(path: str, windows: list, sample_rate: int):
+    """Fensterweise statt am Stück: 9 MB auf einmal zu kopieren hielte den
+    Hauptloop mit auf. Unter dem endgültigen Namen steht nur Fertiges."""
+    with subprocess.Popen(
+            ["nice", "-n", "15", "ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(sample_rate),
+             "-ac", "1", "-i", "-", "-c:a", "flac", "-f", "flac", path + ".tmp"],
+            stdin=subprocess.PIPE) as process:
+        for window in windows:
+            process.stdin.write(window.tobytes())
+    if process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, "ffmpeg")
+    os.replace(path + ".tmp", path)
+
+
 def _guarded(method):
     """Lieber keine Aufnahme als ein gestörter Hauptloop."""
     @functools.wraps(method)
@@ -163,16 +177,7 @@ class ZapRecorder:
         stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime(job["ts"]))
         name = f"{stamp}_{re.sub(r'[^a-z0-9-]', '_', job['station_id'].lower())[:60]}.flac"
         path = os.path.join(self.folder, name)
-        # Fensterweise statt am Stück: 9 MB auf einmal zu kopieren hielte den Hauptloop mit auf.
-        with subprocess.Popen(
-                ["nice", "-n", "15", "ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(self.sample_rate),
-                 "-ac", "1", "-i", "-", "-c:a", "flac", "-f", "flac", path + ".tmp"],
-                stdin=subprocess.PIPE) as process:
-            for window in job["windows"]:
-                process.stdin.write(window.tobytes())
-        if process.returncode:
-            raise subprocess.CalledProcessError(process.returncode, "ffmpeg")
-        os.replace(path + ".tmp", path)
+        write_flac(path, job["windows"], self.sample_rate)
         conn = sqlite3.connect(os.path.join(self.folder, DB_NAME), timeout=10)
         try:
             with conn:

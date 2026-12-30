@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.46.0%20%C2%B7%202026-12-30%2006:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.47.0%20%C2%B7%202026-12-30%2006:38%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.47.0 (30.12.2026):** Trailer lernen, zunächst im Probebetrieb: Unter `/trailer` bestätigst du Aufnahmen vom ZAPPEN, danach notiert RadioSabbelNich, wo sie wieder laufen ([Anleitung](#trailer-lernen-probebetrieb)). Umgeschaltet wird noch nicht.
 
 **v1.46.0 (30.12.2026):** Auch der Player spielt aus beliebig vielen Ordnern. Auf der Config-Seite heißen die beiden Karten jetzt "Musiksammlung (Player)" und "Musik in der Nachrichtenpause" und verweisen aufeinander.
 
@@ -197,6 +199,7 @@ Jens aus Hamburg
 - [Sprache des Web-Interfaces](#sprache-des-web-interfaces)
 - [Web-Interface](#web-interface)
   - [Beim Zappen den Ton aufheben](#beim-zappen-den-ton-aufheben)
+  - [Trailer lernen (Probebetrieb)](#trailer-lernen-probebetrieb)
   - [Samples von einer KI prüfen lassen (Test)](#samples-von-einer-ki-prüfen-lassen-test)
   - [Im Heimnetz automatisch finden (DLNA)](#im-heimnetz-automatisch-finden-dlna)
   - [Fernsteuern per API](#fernsteuern-per-api)
@@ -236,6 +239,7 @@ Jens aus Hamburg
 - [Web interface language](#web-interface-language)
 - [Web interface](#web-interface-1)
   - [Keeping the audio when you zap](#keeping-the-audio-when-you-zap)
+  - [Learning trailers (trial mode)](#learning-trailers-trial-mode)
   - [Having an AI check the samples (test)](#having-an-ai-check-the-samples-test)
   - [Automatic discovery on the home network (DLNA)](#automatic-discovery-on-the-home-network-dlna)
   - [Remote control API](#remote-control-api)
@@ -1390,7 +1394,8 @@ erreichbar (z.B. für VLC).
 
 ### Beim Zappen den Ton aufheben
 
-Sammelt Material für eine spätere Trailer-Erkennung. Am Zappen ändert es nichts.
+Sammelt Material für die Trailer-Erkennung (nächster Abschnitt). Am Zappen ändert
+es nichts.
 
 1. In `.env` `ZAPP_RECORDINGS_MAX_MB=500` setzen, dann
    `docker compose up -d --build radiosabbelnich`.
@@ -1405,6 +1410,37 @@ Stellen in Sekunden: `sent_at` ging beim Drücken gerade an die Hörer, `heard_a
 war im Player der Startseite zu hören. Bei VLC und anderen Playern ist der
 Rückstand unbekannt, `heard_at` bleibt dann leer. Nach `sent_at` folgt noch Ton, den
 RadioSabbelNich schon gelesen, aber nicht mehr gesendet hat.
+
+### Trailer lernen (Probebetrieb)
+
+Erkennt Trailer, Werbung und Jingles wieder, die du einmal weggezappt und bestätigt
+hast, auch wenn darin niemand spricht. **Noch wird nichts umgeschaltet**, Treffer
+werden nur notiert.
+
+1. Aufnahmen beim Zappen einschalten (Abschnitt oben) und ganz normal zappen.
+2. `http://<rechner>:5000/trailer` öffnen, die Markierung auf den ersten Ton des
+   Trailers schieben, "Ab Markierung" anhören, "Trailer lernen" drücken. Alles andere
+   mit "Kein Trailer" abhaken. Erst dein Ja legt einen Fingerprint an, gelernt werden
+   die ersten 5 Sekunden.
+3. Läuft ein gelernter Trailer wieder, erscheint er unter "Treffer" samt Ton. Mit
+   "Richtig" oder "Falsch" beurteilen: Danach richtet sich, ab wie vielen Punkten
+   später umgeschaltet werden darf. Die jetzige Schwelle von 40 ist vorläufig.
+
+Eine KI kann dir das Suchen abnehmen, wenn sie den Anfang genau genug trifft. Das
+wird zuerst gemessen. Gesendet wird nur auf dem Host von Hand, nach Kostenanzeige und
+"ja". Anbieter, Schlüssel und Limits sind dieselben wie im nächsten Abschnitt.
+
+```bash
+python3 scripts/trailer_pruefung.py status       # was fehlt noch?
+python3 scripts/trailer_pruefung.py genauigkeit  # braucht 20 markierte Trailer
+python3 scripts/trailer_pruefung.py pruefen      # neue Aufnahmen beurteilen lassen
+```
+
+Bis 20 Trailer markiert sind, zeigt die Seite keine KI-Antworten, damit deine
+Markierungen unbeeinflusst bleiben. Danach ist der Vorschlag der KI voreingestellt.
+Was sie für Musik, Moderation oder unklar hält, wird nicht vorgeschlagen.
+
+Gespeichert wird in `data/trailer/`, getrennt von den automatisch gelernten Samples.
 
 ### Samples von einer KI prüfen lassen (Test)
 
@@ -1580,9 +1616,11 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/stats_page.py` | HTML der Statistik-Seite (Diagramme ohne Bibliothek) |
 | `python/gaps.py` | Lückenprüfung: Stille und Aussetzer des laufenden Senders |
 | `python/zap_recorder.py` | Ton zu jedem Druck auf ZAPPEN (FLAC, Speicherlimit) |
+| `python/trailer.py`, `python/trailer_page.py` | Trailer lernen und wiedererkennen (Probebetrieb), Seite `/trailer` |
 | `python/sample_recorder.py` | Testaufnahmen zu Fingerprint-Samples (FLAC, Speicherlimit) |
 | `python/ai_review.py`, `python/ai_review_page.py` | KI-Prüfung der Samples: Auswahl, Ampel, Auswertung und Testseite `/ki-test` |
 | `scripts/ki_pruefung.py` | KI-Prüfung: Auswahl treffen, Kosten zeigen, Samples an die KI senden |
+| `scripts/trailer_pruefung.py` | KI sucht Trailer in den ZAPPEN-Aufnahmen, Messung ihrer Zeitangaben |
 | `python/christmas.py` | Weihnachtslieder: Erkennung, Markierungen, Zeitraum, Bremse, iTunes-Nachfrage |
 | `python/station_info.py` | Sender-Infos: radio-browser.info, Codec/Bitrate, Logos, Handwerte, Ampel |
 | `web/flags/` | Lokale Flaggen: Länder (flag-icons) und 16 Bundesländer (Wikimedia Commons), Lizenzen liegen dabei |
@@ -1639,6 +1677,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `check_song_calibration.py` | Wertet `song_match_log` aus `data/song_fingerprints.db` aus, für die `similarity_threshold`-Kalibrierung (siehe "Song-Erkennung") |
 | `data/ki_test/` | KI-Prüfung: Aufnahmen, Auswahl, Urteile (nicht im Git) |
 | `data/zapp_aufnahmen/` | Aufnahmen beim Druck auf ZAPPEN (nicht im Git) |
+| `data/trailer/` | Gelernte Trailer, Treffer, KI-Antworten (nicht im Git) |
 | `data/news_state/` | Gespielte Titel der Nachrichten-Pause, Ordnerlisten von Pause und Player; wird beim Start angelegt |
 | `data/titel/` | Titel-Logbuch (`title_log.db`); wird beim Start angelegt |
 | `data/logs/` | Rotierende Logdatei (siehe "Logging" unten) |
@@ -2094,7 +2133,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.46.0%20%C2%B7%202026-12-30%2006:37%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.47.0%20%C2%B7%202026-12-30%2006:38%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2107,6 +2146,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.47.0 (2026-12-30):** Learning trailers, in trial mode for now: confirm recordings made with ZAP at `/trailer`, and RadioSabbelNich notes where they run again ([instructions](#learning-trailers-trial-mode)). Nothing is switched yet.
 
 **v1.46.0 (2026-12-30):** The player also plays from any number of folders. The two cards on the config page now carry clearer names and point to each other.
 
@@ -3327,7 +3368,8 @@ The raw Icecast stream also remains reachable in parallel at
 
 ### Keeping the audio when you zap
 
-Collects material for detecting trailers later. It does not change the zapping.
+Collects material for detecting trailers (next section). It does not change the
+zapping.
 
 1. Set `ZAPP_RECORDINGS_MAX_MB=500` in `.env`, then run
    `docker compose up -d --build radiosabbelnich`.
@@ -3342,6 +3384,36 @@ seconds for each file: `sent_at` was just going out to listeners when you presse
 `heard_at` was audible in the start page's player. For VLC and other players the
 lag is unknown and `heard_at` stays empty. After `sent_at` there is some audio that
 RadioSabbelNich had read but no longer sent.
+
+### Learning trailers (trial mode)
+
+Recognizes trailers, ads and jingles that you zapped away and confirmed once, even
+if nobody speaks in them. **Nothing is switched yet**, hits are only noted.
+
+1. Turn on recording when zapping (section above) and zap as usual.
+2. Open `http://<host>:5000/trailer`, move the marker to the first sound of the
+   trailer, listen with "From marker", press "Learn trailer". Dismiss everything else
+   with "No trailer". Only your yes creates a fingerprint, from the first 5 seconds.
+3. When a learned trailer runs again, it appears under "Hits" with its audio. Judge
+   it with "Right" or "Wrong": that decides from how many points switching may happen
+   later. The current threshold of 40 is provisional.
+
+An AI can do the searching for you if it finds the start precisely enough. That is
+measured first. Audio is only sent by hand on the host, after showing the cost and
+asking for "ja". Provider, key and limits are the same as in the next section.
+
+```bash
+python3 scripts/trailer_pruefung.py status       # what is still missing?
+python3 scripts/trailer_pruefung.py genauigkeit  # needs 20 marked trailers
+python3 scripts/trailer_pruefung.py pruefen      # have new recordings judged
+```
+
+Until 20 trailers are marked, the page shows no AI answers, so your markers stay
+unbiased. After that the AI's suggestion is preset. What it takes for music, talk or
+unclear is not suggested.
+
+Everything is stored in `data/trailer/`, separate from the automatically learned
+samples.
 
 ### Having an AI check the samples (test)
 
@@ -3515,9 +3587,11 @@ beyond the debug signing (see above).
 | `python/stats_page.py` | HTML of the statistics page (charts without a library) |
 | `python/gaps.py` | Gap check: silence and dropouts of the playing station |
 | `python/zap_recorder.py` | Audio for every press of ZAP (FLAC, storage limit) |
+| `python/trailer.py`, `python/trailer_page.py` | Learning and recognizing trailers (trial mode), page `/trailer` |
 | `python/sample_recorder.py` | Test recordings for fingerprint samples (FLAC, storage limit) |
 | `python/ai_review.py`, `python/ai_review_page.py` | AI check of the samples: selection, light, evaluation and test page `/ki-test` |
 | `scripts/ki_pruefung.py` | AI check: make the selection, show the cost, send samples to the AI |
+| `scripts/trailer_pruefung.py` | AI looks for trailers in the ZAP recordings, measures its time marks |
 | `python/station_info.py` | Station info: radio-browser.info, codec/bitrate, logos, manual values, chatter light |
 | `web/flags/` | Local flags: countries (flag-icons) and the 16 German states (Wikimedia Commons), with licences |
 | `scripts/backup_titel_log.py` | Backs up the title logbook (verified, gzipped, 30 daily/12 monthly copies) |
@@ -3573,6 +3647,7 @@ beyond the debug signing (see above).
 | `check_song_calibration.py` | Analyzes `song_match_log` from `data/song_fingerprints.db`, for `similarity_threshold` calibration (see "Song recognition") |
 | `data/ki_test/` | AI check: recordings, selection, verdicts (not in Git) |
 | `data/zapp_aufnahmen/` | Recordings made when pressing ZAP (not in Git) |
+| `data/trailer/` | Learned trailers, hits, AI answers (not in Git) |
 | `data/news_state/` | Titles played in news breaks, folder lists of break and player; created on start |
 | `data/titel/` | Title logbook (`title_log.db`); created on start |
 | `data/logs/` | Rotating log file (see "Logging" below) |

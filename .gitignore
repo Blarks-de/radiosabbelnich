@@ -18,6 +18,8 @@ data/whisper_cache/
 data/titel/
 data/news_state/
 data/zapp_aufnahmen/
+data/trailer/*
+!data/trailer/.gitkeep
 data/ki_test/*
 !data/ki_test/.gitkeep
 data/update/*

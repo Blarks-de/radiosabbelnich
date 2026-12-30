@@ -10,6 +10,7 @@
 - [Sprache-Erkennung (VAD, speech_detector.py)](#sprache-erkennung-vad-speech_detectorpy)
 - [Fingerprinting](#fingerprinting)
   - [Aufnahmen beim ZAPPEN (zap_recorder.py)](#aufnahmen-beim-zappen-zap_recorderpy)
+  - [Trailer wiedererkennen (trailer.py)](#trailer-wiedererkennen-trailerpy)
   - [KI-Prüfung der Samples (sample_recorder.py, ai_review.py)](#ki-prüfung-der-samples-sample_recorderpy-ai_reviewpy)
 - [Sender-Titel (now_playing.py)](#sender-titel-now_playingpy)
 - [Album und Jahr (song_info.py)](#album-und-jahr-song_infopy)
@@ -400,6 +401,38 @@ flowchart LR
   hört. Ohne ihn fehlte der Anfang der Aufnahme.
 - **Eigener Ringpuffer** statt dem von `sample_recorder.py`: Beide laufen unabhängig
   und lassen sich einzeln abschalten.
+
+### Trailer wiedererkennen (trailer.py)
+
+```mermaid
+flowchart LR
+    Z[(data/zapp_aufnahmen)] --> G["scripts/trailer_pruefung.py<br/>auf dem Host, von Hand"]
+    G -- "Kategorie, Anfang" --> A[("gemini.db")]
+    Z --> P["Seite /trailer"]
+    A -. "erst nach 20 Markierungen" .-> P
+    P -- "Ja des Nutzers" --> D[("trailer.db")]
+    H[Hauptloop] -- "Fenster, put_nowait" --> W["Thread trailer<br/>jede Sekunde die letzten 3 s"]
+    D -- "Index im Speicher" --> W
+    W -- "Treffer mit Ton" --> D
+```
+
+- **Probebetrieb:** `TrailerWatch` hat keinen Weg zurück in den Hauptloop. Umschalten
+  kommt erst, wenn beurteilte Treffer `THRESHOLD` festlegen. Notiert wird schon ab
+  `NOTE_FROM`, sonst sähe man nicht, was knapp darunter liegt.
+- **Eigene Datenbank statt `fingerprints.db`:** Dort landet automatisch Gelerntes,
+  hier nur Bestätigtes. Verglichen wird außerdem ständig, nicht erst bei Sprache. Ein
+  versehentlich gelernter Song würde sonst jedes Mal weggeschaltet.
+- **Zwei Datenbanken, je ein Schreiber:** Container (root) und Skript (Nutzer) kämen
+  sich sonst bei Rechten und Sperren in die Quere.
+- **Der Hauptloop reicht nur Fenster herein.** Kommt der Thread nicht nach, fallen sie
+  weg. Ohne bestätigte Trailer kostet es nichts.
+- **Gelernt werden 5 s ab dem ersten Ton.** Mit 3-s-Fenstern steht ein Treffer damit
+  schon wenige Sekunden nach Beginn fest.
+- **Verdeckte KI-Antworten:** Der Server liefert sie erst nach `BLIND_MARKS`
+  Markierungen aus. Mit Vorschlag markiert, würde die KI an sich selbst gemessen.
+- **`snap()`:** Gemini nennt keine Genauigkeit für Zeitangaben. Der genannte Anfang
+  rückt deshalb auf den deutlichsten Klangwechsel im Umkreis von 3 s. Ob das hilft,
+  zeigt `genauigkeit` (roh und eingerastet nebeneinander).
 
 ### KI-Prüfung der Samples (sample_recorder.py, ai_review.py)
 
@@ -2714,6 +2747,9 @@ sicherer: dessen Endpunkte bleiben offen.
   Pi) — dort könnte `small` pro Song deutlich länger als die gemessenen
   1-2s brauchen. Nicht-deutsche Songs werden bei jedem Abspielen erneut
   geprüft (kein "nicht deutsch"-Cache, siehe oben).
+- Trailer-Erkennung: `THRESHOLD` (40) und `NOTE_FROM` (25) sind an Musik und an
+  Testaufnahmen gemessen, nicht an echten Trailern. Umschalten fehlt bewusst, bis der
+  Probebetrieb ausgewertet ist. Wie genau die KI den Anfang trifft, ist ungemessen.
 - Die Config-Seite skaliert nicht auf mehrere hundert Sender (keine
   Suche, kein Bulk-Delete).
 - STT-Sprachfilter: `confidence_threshold=0.75` ist an einem kleinen

@@ -79,6 +79,7 @@ import webui
 from ad_skip_prebuffer import AdSkipPrebuffer
 import rotation
 import sample_recorder
+import trailer
 import zap_recorder
 from speech_detector import SpeechDetector
 from stream_source import StreamSource, STREAM_READ_TIMEOUT
@@ -898,6 +899,10 @@ def main():
     if zap_recorder.limit_mb():
         zap_rec = zap_recorder.ZapRecorder(zap_recorder.FOLDER, zap_recorder.limit_mb(), SAMPLE_RATE)
         log.info("🎙  ZAPPEN-Aufnahmen: aktiv (höchstens %.0f MB).", zap_recorder.limit_mb())
+
+    # Bestätigte Trailer wiedererkennen (trailer.py). Nur Probebetrieb: Treffer
+    # werden notiert, umgeschaltet wird nicht.
+    trailer_watch = state.trailer_watch = trailer.TrailerWatch(SAMPLE_RATE)
 
     # MP3-Ordner der Nachrichten-Pause, liest im Hintergrund ein.
     pause_music = news_folders.NewsFolders(state.news_break_cfg).start()
@@ -2391,6 +2396,9 @@ def main():
                     zap_rec.reset()
                 else:
                     zap_rec.window((current["id"], id(source), last_switch_time), pcm, time.time())
+            if not news_break_active:
+                trailer_watch.window((current["id"], id(source), last_switch_time),
+                                     current["name"], pcm, time.time())
 
             # VU-Meter im Web-Interface: bewusst VOR dem news_break_active-
             # Gate unten und unabhängig vom Sabbelfilter -- der Pegel soll
@@ -2668,6 +2676,7 @@ def main():
             recorder.close()
         if zap_rec:
             zap_rec.close()
+        trailer_watch.close()
         pause_music.close()
         player_music.close()
         station_stats.close()
