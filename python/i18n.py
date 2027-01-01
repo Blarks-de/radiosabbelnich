@@ -60,6 +60,12 @@ LANGUAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "languag
 # Lesbarkeit, ohne Bedeutung fürs Programm.
 # ---------------------------------------------------------------------------
 _BASE_STRINGS = {
+    'usage_intro': 'I originally had RadioSabbelNich built just for myself. But GitHub sometimes shows almost 100 downloads after an update.',
+    'usage_question': 'May your radio anonymously report once a day that it’s running?',
+    'usage_detail': 'Only the version, days since the last report (up to 30) and whether the first was at least 90 days ago go to blarks.de. No ID or listening history. Turn it off anytime under System.',
+    'usage_no': 'No, thanks',
+    'usage_yes': 'Yes, gladly!',
+    'usage_toggle': 'Allow anonymous daily reports',
     # ---- Gemeinsame Texte (Player- und Config-Seite) ----
     'common_save': 'Save',
     'common_cancel': 'Cancel',

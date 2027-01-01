@@ -676,3 +676,10 @@ trl_cat_trailer=Trailer
 trl_err_quiet=Här är ljudet för svagt eller enformigt. Flytta markören.
 trl_err_gone=Inspelningen finns inte längre.
 trl_err_invalid=Ogiltigt värde.
+
+usage_intro=Jag lät utveckla RadioSabbelNich bara för mig själv. Men GitHub visar ibland nästan 100 hämtningar efter en uppdatering.
+usage_question=Får din radio anonymt meddela en gång om dagen att den är igång?
+usage_detail=Bara versionen, dagar sedan senaste rapporten (högst 30) och om den första var för minst 90 dagar sedan skickas till blarks.de. Inget ID eller lyssningshistorik. Kan stängas av under System.
+usage_no=Nej tack
+usage_yes=Ja, gärna
+usage_toggle=Tillåt anonym daglig rapport

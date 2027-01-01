@@ -676,3 +676,10 @@ trl_cat_trailer=宣傳片
 trl_err_quiet=此處聲音太小或太單調，無法學習。請移動標記。
 trl_err_gone=該錄音已不存在。
 trl_err_invalid=輸入無效。
+
+usage_intro=我原本只是為自己請人開發了 RadioSabbelNich。但 GitHub 顯示，有時更新後下載次數接近 100 次。
+usage_question=可以讓你的收音機每天匿名回報一次它正在運作嗎？
+usage_detail=僅向 blarks.de 傳送版本、距上次回報的天數（最多 30 天）及距首次回報是否已滿 90 天。不含識別碼或收聽紀錄。可隨時在系統設定中關閉。
+usage_no=不了，謝謝
+usage_yes=可以
+usage_toggle=允許每天匿名回報

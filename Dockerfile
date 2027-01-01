@@ -85,6 +85,7 @@ COPY python/christmas.py .
 COPY python/speech_detector.py .
 COPY python/ad_skip_prebuffer.py .
 COPY python/webui.py .
+COPY python/usage_report.py .
 COPY python/stations_store.py .
 COPY python/rotation.py .
 COPY python/remote_api.py .

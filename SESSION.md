@@ -12324,3 +12324,13 @@ unter `_Archiv/Behalten/RadioSabbelNich/`.
 
 **Ergebnis beim Nutzer:** Titel, Cover und Tasten laufen am Mac. Der Liedtext klappt nicht wie
 gewünscht. Der Nutzer lässt es vorerst so, die Ursache ist nicht untersucht.
+
+## 2027-01-01 · v1.49.0 · Einmalige Frage zur Tagesmeldung
+
+Auslöser war die Frage, wie viele Installationen hinter den GitHub-Clones stehen. Mehrere Clones können von derselben Quelle stammen. Die Frage nennt deshalb die Anzahl der Downloads, keine Personenzahl. Die Änderung betrifft den Docker-Dienst, nicht die getrennte Android-App.
+
+Die Entscheidung liegt pro Installation in einem eigenen Datenverzeichnis. Ohne Zustimmung bleibt der Versand aus. Der Empfänger führt Tageszähler ohne Gerätekennung. Die jederzeit änderbare Einstellung steht im System-Reiter. Die Frage und der Datenschutzhinweis sind in allen 20 Oberflächensprachen enthalten.
+
+Verifiziert am 01.01.2027 mit Ruff, compileall, Compose-Bau und Tests. Dem Host fehlt aubio, dem Container fehlen Node und git/flock. Daher 391 Tests im isolierten Container mit 14 ausgelassenen und die fehlenden 14 auf dem Host erfolgreich ausgeführt. Die Testumgebung braucht das Modul dlna_server.py zusätzlich zum Radio-Image. Im isolierten HTTP-Test funktionieren Reservierung, Ablehnung fremder Formate, Zustimmung, Widerruf und erneutes Einschalten. Die gerenderten Seiten in Chromium mit simulierten Antworten bei 360, 375 und 1280 px auf Escape, Ja, Nein, Neuladen und den Schalter geprüft. Eine synthetische HTTPS-Meldung wurde gezählt und anschließend aus den Messwerten entfernt.
+
+Um 14:47 Uhr nur den Radio-Dienst neu gestartet. Status, Versionsanzeige, Dialog im HTML und ausgeschaltete Voreinstellung geprüft, keine Antwort für den Nutzer abgegeben. Das vorherige Image bleibt mit dem Tag v1.48.0 verfügbar. Offen sind der erste freiwillige Echtbetrieb über einen Tageswechsel und die Veröffentlichung für andere Installationen.

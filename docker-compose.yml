@@ -218,6 +218,7 @@ services:
       # Update auf Knopfdruck: hier legt die Webseite ihre Anforderung ab, der
       # Helfer auf dem Host (scripts/update_helper.sh) antwortet mit dem Stand.
       - ./data/update:/app/update
+      - ./data/usage:/app/usage
       # Nachrichten-Pause: welche MP3s schon liefen und die eingelesenen Listen
       # (news_folders.py). Verzeichnis aus demselben Grund wie data/titel oben.
       - ./data/news_state:/app/news_state

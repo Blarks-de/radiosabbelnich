@@ -677,3 +677,10 @@ trl_cat_trailer=Bande-annonce
 trl_err_quiet=Le son est ici trop faible ou trop uniforme. Déplacez le repère.
 trl_err_gone=Cet enregistrement n’existe plus.
 trl_err_invalid=Saisie non valide.
+
+usage_intro=J’ai fait développer RadioSabbelNich pour moi seul. Pourtant GitHub indique parfois près de 100 téléchargements après une mise à jour.
+usage_question=Ta radio peut-elle signaler anonymement une fois par jour qu’elle fonctionne ?
+usage_detail=Seuls la version, les jours depuis le dernier signal (30 maximum) et le fait que le premier date d’au moins 90 jours sont envoyés à blarks.de. Aucun identifiant ni historique d’écoute. Désactivation possible dans Système.
+usage_no=Non merci
+usage_yes=Oui, bien sûr
+usage_toggle=Autoriser le signal quotidien anonyme

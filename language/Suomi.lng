@@ -676,3 +676,10 @@ trl_cat_trailer=Traileri
 trl_err_quiet=Tässä on liian hiljaista tai yksitoikkoista. Siirrä merkkiä.
 trl_err_gone=Tätä tallennetta ei enää ole.
 trl_err_invalid=Virheellinen arvo.
+
+usage_intro=Teetin RadioSabbelNichin vain itselleni. GitHub näyttää kuitenkin joskus lähes 100 latausta päivityksen jälkeen.
+usage_question=Saako radiosi ilmoittaa nimettömästi kerran päivässä, että se on käynnissä?
+usage_detail=blarks.de saa vain version, päivät edellisestä ilmoituksesta (enintään 30) ja tiedon, oliko ensimmäinen vähintään 90 päivää sitten. Ei tunnistetta tai kuunteluhistoriaa. Voit poistaa toiminnon käytöstä järjestelmäasetuksissa.
+usage_no=Ei kiitos
+usage_yes=Kyllä
+usage_toggle=Salli nimetön päiväilmoitus

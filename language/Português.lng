@@ -677,3 +677,10 @@ trl_cat_trailer=Promo
 trl_err_quiet=Aqui o som é demasiado baixo ou uniforme para aprender. Mova a marca.
 trl_err_gone=Esta gravação já não existe.
 trl_err_invalid=Valor inválido.
+
+usage_intro=Mandei desenvolver o RadioSabbelNich só para mim. Mas o GitHub às vezes mostra quase 100 downloads após uma atualização.
+usage_question=Seu rádio pode informar anonimamente uma vez por dia que está funcionando?
+usage_detail=Só vão para blarks.de a versão, os dias desde o último aviso (até 30) e se o primeiro foi há pelo menos 90 dias. Sem identificador ou histórico de escuta. Pode desativar em Sistema.
+usage_no=Não, obrigado
+usage_yes=Sim, claro
+usage_toggle=Permitir aviso diário anônimo

@@ -676,3 +676,10 @@ trl_cat_trailer=Trailer
 trl_err_quiet=Hier is dat to liesen oder to eenerlei to’n Lehren. Schuuv de Mark en beten.
 trl_err_gone=Disse Opnahm gifft dat nich mehr.
 trl_err_invalid=Dat gellt nich.
+
+usage_intro=Ik heff RadioSabbelNich egentlich bloots för mi sülvst maken laten. Man GitHub wiest na en Update männigmaal meist 100 Downloads.
+usage_question=Dörv dien Radio eenmaal an’n Dag anonym mellen, dat dat löppt?
+usage_detail=Na blarks.de gaht bloots de Verschoon, de Daag siet de letzte Mellen (bet 30) un wat de eerste tominnst 90 Daag her is. Keen Kennung, keen Höörverloop. Ünner System kannst dat utmaken.
+usage_no=Nee, dank di
+usage_yes=Jo, geern
+usage_toggle=Anonyme Dagmellen tolaten

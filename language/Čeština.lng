@@ -676,3 +676,10 @@ trl_cat_trailer=Upoutávka
 trl_err_quiet=Tady je zvuk příliš tichý nebo jednotvárný. Posuňte prosím značku.
 trl_err_gone=Tato nahrávka už neexistuje.
 trl_err_invalid=Neplatný údaj.
+
+usage_intro=RadioSabbelNich jsem si nechal vytvořit jen pro sebe. GitHub ale někdy po aktualizaci ukazuje skoro 100 stažení.
+usage_question=Může tvoje rádio jednou denně anonymně hlásit, že běží?
+usage_detail=Na blarks.de se odesílá jen verze, počet dní od posledního hlášení (nejvýše 30) a zda od prvního uplynulo alespoň 90 dní. Bez identifikátoru a historie poslechu. Lze vypnout v sekci Systém.
+usage_no=Ne, díky
+usage_yes=Ano, rád
+usage_toggle=Povolit anonymní denní hlášení

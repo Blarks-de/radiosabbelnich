@@ -677,3 +677,10 @@ trl_cat_trailer=Tanıtım
 trl_err_quiet=Burada ses öğrenmek için çok kısık ya da tekdüze. Lütfen işareti kaydırın.
 trl_err_gone=Bu kayıt artık yok.
 trl_err_invalid=Geçersiz giriş.
+
+usage_intro=RadioSabbelNich’i sadece kendim için yaptırmıştım. Ancak GitHub bazen güncelleme sonrası neredeyse 100 indirme gösteriyor.
+usage_question=Radyon günde bir kez çalıştığını anonim olarak bildirebilir mi?
+usage_detail=blarks.de adresine yalnızca sürüm, son bildirimden beri geçen gün (en fazla 30) ve ilk bildirimin en az 90 gün önce olup olmadığı gönderilir. Kimlik veya dinleme geçmişi yoktur. Sistem bölümünden kapatabilirsin.
+usage_no=Hayır, teşekkürler
+usage_yes=Evet, elbette
+usage_toggle=Günlük anonim bildirime izin ver

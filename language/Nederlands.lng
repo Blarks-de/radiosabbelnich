@@ -676,3 +676,10 @@ trl_cat_trailer=Trailer
 trl_err_quiet=Hier is het te zacht of te eentonig om te leren. Verschuif de markering.
 trl_err_gone=Deze opname bestaat niet meer.
 trl_err_invalid=Ongeldige invoer.
+
+usage_intro=Ik heb RadioSabbelNich voor mezelf laten maken. Maar GitHub toont soms bijna 100 downloads na een update.
+usage_question=Mag je radio eens per dag anoniem melden dat hij draait?
+usage_detail=Alleen de versie, dagen sinds de laatste melding (maximaal 30) en of de eerste minstens 90 dagen geleden was gaan naar blarks.de. Geen ID of luistergeschiedenis. Uit te zetten onder Systeem.
+usage_no=Nee, bedankt
+usage_yes=Ja, graag
+usage_toggle=Anonieme dagelijkse melding toestaan

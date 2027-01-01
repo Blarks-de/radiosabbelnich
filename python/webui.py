@@ -68,6 +68,7 @@ import vosk_download
 import stt_filter
 import trailer
 import update_check
+import usage_report
 import zap_recorder
 
 log = logging.getLogger("webui")
@@ -1897,6 +1898,60 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
     }
 
 
+_USAGE = usage_report.Reporter(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "usage", "state.json"),
+    version_number())
+
+_USAGE_JS = """
+(() => {
+  const box = document.getElementById('usage-setting');
+  const dialog = document.getElementById('usage-prompt');
+  const message = document.getElementById('usage-message');
+  const toggle = document.getElementById('usage-enabled');
+  async function preference(action) {
+    const response = await fetch('/api/usage', {method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({action})});
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.json();
+  }
+  function failed(e) { message.textContent = t('common_error', {msg:e.message}); }
+  if (box) {
+    preference('status').then(data => {
+      toggle.checked = data.enabled;
+      toggle.disabled = false;
+    }).catch(failed);
+    toggle.onchange = async () => {
+      toggle.disabled = true;
+      try {
+        const data = await preference(toggle.checked ? 'on' : 'off');
+        toggle.checked = data.enabled;
+        message.textContent = t('cfg_saved');
+      } catch(e) { toggle.checked = !toggle.checked; failed(e); }
+      finally { toggle.disabled = false; }
+    };
+  } else if (dialog && window.self === window.top && typeof dialog.showModal === 'function') {
+    async function ask() {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', ask);
+      try {
+        if ((await preference('claim')).show) dialog.showModal();
+      } catch(e) { console.warn(e); }
+    }
+    const buttons = dialog.querySelectorAll('button');
+    for (const button of buttons) button.onclick = async () => {
+      buttons.forEach(b => b.disabled = true);
+      try { await preference(button.value); dialog.close(); }
+      catch(e) { failed(e); buttons.forEach(b => b.disabled = false); }
+    };
+    dialog.addEventListener('cancel', () => preference('no').catch(console.warn));
+    window.addEventListener('pagehide', () => dialog.close());
+    document.addEventListener('visibilitychange', ask);
+    ask();
+  }
+})();
+"""
+
+
 _UPDATE_BANNER_HTML = """<div id="update-banner" style="display:none; background:#2a5a8a; color:#fff; padding:.5rem 1rem; margin:.5rem auto; max-width:32rem; border-radius:6px; font-size:.85rem; text-align:center;">
   <span id="update-banner-text" role="status"></span>
   <a id="update-banner-link" href="#" target="_blank" rel="noopener" style="color:#cfe0f5; text-decoration:underline; margin-inline-start:.4rem;" data-i18n="update_banner_changelog_link">Was ist neu?</a>
@@ -2341,6 +2396,16 @@ _PAGE_HTML = """<!doctype html>
 <img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
 <div class="version-tag">%%VERSION%%</div>
 %%UPDATE_BANNER%%
+<dialog id="usage-prompt" aria-labelledby="usage-question" style="box-sizing:border-box;width:min(92vw,30rem);max-height:88vh;overflow:auto;padding:1.35rem;border:1px solid #536474;color:#f5f7fb;background:#15202e;border-radius:16px;text-align:start;line-height:1.5">
+  <p data-i18n="usage_intro" style="margin:0 0 .8rem"></p>
+  <strong id="usage-question" data-i18n="usage_question" style="font-size:1.14rem"></strong>
+  <p data-i18n="usage_detail" style="color:#c6d6e5;font-size:.92rem"></p>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+    <button type="button" value="no" autofocus data-i18n="usage_no" style="flex:1;min-width:7rem;background:#33475d;color:white;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
+    <button type="button" value="yes" data-i18n="usage_yes" style="flex:1;min-width:7rem;background:#81e7c1;color:#102220;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
+  </div>
+  <div id="usage-message" role="status"></div>
+</dialog>
 <h1 class="sr-only">RadioSabbelNich</h1>
 <div id="now-playing-box">
   <div id="current" data-i18n="common_loading">Lade …</div>
@@ -3847,6 +3912,16 @@ _MUSIC_PAGE_HTML = """<!doctype html>
 <body>
 <div class="version-tag">%%VERSION%%</div>
 %%UPDATE_BANNER%%
+<dialog id="usage-prompt" aria-labelledby="usage-question" style="box-sizing:border-box;width:min(92vw,30rem);max-height:88vh;overflow:auto;padding:1.35rem;border:1px solid #536474;color:#f5f7fb;background:#15202e;border-radius:16px;text-align:start;line-height:1.5">
+  <p data-i18n="usage_intro" style="margin:0 0 .8rem"></p>
+  <strong id="usage-question" data-i18n="usage_question" style="font-size:1.14rem"></strong>
+  <p data-i18n="usage_detail" style="color:#c6d6e5;font-size:.92rem"></p>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+    <button type="button" value="no" autofocus data-i18n="usage_no" style="flex:1;min-width:7rem;background:#33475d;color:white;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
+    <button type="button" value="yes" data-i18n="usage_yes" style="flex:1;min-width:7rem;background:#81e7c1;color:#102220;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
+  </div>
+  <div id="usage-message" role="status"></div>
+</dialog>
 <div class="mode-toggle">
   <button id="mode-radio-btn" title="Radio" data-i18n-title="mode_radio_alt">
     <img class="nav-img" src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
@@ -5211,6 +5286,11 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 </form>
 </section>
 
+<section class="card" id="usage-setting">
+  <label><input id="usage-enabled" type="checkbox" disabled> <span data-i18n="usage_toggle"></span></label>
+  <p class="hint" data-i18n="usage_detail"></p>
+  <div id="usage-message" role="status"></div>
+</section>
 <section class="card" id="update-check-card">
   <div class="card-head">
     <h2 data-i18n="cfg_update_check_heading">🔄 Automatische Update-Prüfung</h2>
@@ -7749,7 +7829,7 @@ _I18N_CSS = """
 
 def _render_i18n_variants(template: str, template_name: str) -> dict:
     template = (template.replace("%%UPDATE_BANNER%%", _UPDATE_BANNER_HTML)
-                .replace("%%UPDATE_JS%%", _UPDATE_JS)
+                .replace("%%UPDATE_JS%%", _UPDATE_JS + "\n" + _USAGE_JS)
                 .replace("%%MEDIA_SESSION_JS%%", _MEDIA_SESSION_JS))
     _check_i18n_coverage(template, template_name)
     variants = {}
@@ -8104,8 +8184,26 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
             else:
                 self.send_error(404)
 
+        def _usage(self):
+            if not self._is_json_request() or self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+                return self._send_json({"ok": False}, status=403)
+            try:
+                if not 0 < int(self.headers.get("Content-Length", "0")) <= 128:
+                    raise ValueError
+                data = self._read_json_body()
+                if not isinstance(data, dict) or not isinstance(data.get("action"), str):
+                    raise ValueError
+                result = _USAGE.preference(data["action"])
+            except ValueError:
+                return self._send_json({"ok": False}, status=400)
+            except OSError:
+                return self._send_json({"ok": False}, status=503)
+            self._send_json(result)
+
         def do_POST(self):
-            if self.path.startswith(remote_api.PREFIX):
+            if self.path == "/api/usage":
+                self._usage()
+            elif self.path.startswith(remote_api.PREFIX):
                 self._handle_remote_api()
             elif self.path.startswith(read_api.PREFIX):
                 self._handle_read_api()
@@ -9171,6 +9269,7 @@ def start_server(port: int, state: SwitcherState, icecast_cfg: dict,
     # (siehe CLAUDE.md-Testmuster) bekommt dadurch automatisch auch KEINEN
     # Update-Check-Hintergrund-Thread -- kein ungewollter echter
     # Internet-Request bei einem lokalen Testlauf.
+    _USAGE.start()
     update_check.UpdateChecker(
         get_settings=lambda: settings_store.load()["update_check"],
         get_local_version=lambda: _VERSION_STRING,

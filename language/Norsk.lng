@@ -676,3 +676,10 @@ trl_cat_trailer=Trailer
 trl_err_quiet=Her er lyden for svak eller ensformig. Flytt markøren.
 trl_err_gone=Dette opptaket finnes ikke lenger.
 trl_err_invalid=Ugyldig verdi.
+
+usage_intro=Jeg fikk laget RadioSabbelNich bare til meg selv. Men GitHub viser iblant nesten 100 nedlastinger etter en oppdatering.
+usage_question=Kan radioen din melde anonymt én gang om dagen at den kjører?
+usage_detail=Kun versjonen, dager siden siste melding (opptil 30) og om den første var for minst 90 dager siden sendes til blarks.de. Ingen ID eller lyttehistorikk. Kan slås av under System.
+usage_no=Nei takk
+usage_yes=Ja, gjerne
+usage_toggle=Tillat anonym daglig melding

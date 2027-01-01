@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.48.0%20%C2%B7%202027-01-01%2012:02%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.49.0%20%C2%B7%202027-01-01%2014:42%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.49.0 (01.01.2027)** Das Radio fragt einmal, ob es sich freiwillig anonym melden darf. Die Entscheidung lässt sich unter „System“ ändern.
 
 **v1.48.0 (01.01.2027):** Titel, Interpret und Senderlogo stehen jetzt auch in "Aktuelle Wiedergabe" auf dem Mac, auf dem Sperrbildschirm und bei den Medientasten, Sender wechseln inklusive ([Anleitung](#medientasten-und-sperrbildschirm)).
 
@@ -171,10 +173,11 @@ erreichbar machen" keine gute Idee ist.
 
 **Benutzt sonst noch jemand außer mir RadioSabbelNich?**
 
-Ich habe das Programm bewusst so gestaltet, dass es nicht "nach Hause"
-telefoniert. Deswegen weiß ich nicht, ob und wieviele es außer mir
-überhaupt nutzen. Du würdest mir einen Riesengefallen tun, wenn Du
-mir einen "Ping" aus einem Ort in Deiner Nähe schickst.
+Beim ersten sichtbaren Besuch der Radio- oder Musikseite erscheint einmal pro Installation eine Frage. Ohne ein ausdrückliches Ja bleibt die Tagesmeldung aus. Auch „Nein“, Schließen und ein Neuladen ohne Antwort lassen sie ausgeschaltet. Du kannst sie unter **Konfiguration → System** jederzeit ein- oder ausschalten. Die Einstellung gilt für das ganze Radio und bleibt im Ordner `data/usage/` über Neustarts und Updates erhalten.
+
+Mit Zustimmung meldet der laufende Docker-Dienst höchstens einmal pro UTC-Tag per HTTPS an `blarks.de/radio/aktiv`, dass er läuft. Er sendet die Programmversion, die Zahl der Tage seit der letzten bestätigten Meldung (höchstens 30, null bei der ersten) und ob die erste bestätigte Meldung mindestens 90 Tage zurückliegt. Keine Kennung, Sender, Titel, Hördauer oder Standortdaten. Die IP-Adresse ist für die Verbindung technisch sichtbar. Für diesen Pfad ist das Zugriffsprotokoll abgeschaltet. Der Empfänger führt nur Tageszähler. Auch ein Radio ohne Zuhörer kann mitgezählt werden. Es geht um laufende Installationen.
+
+Wenn du mir direkt etwas erzählen möchtest, freue ich mich auch über einen Kommentar in der Diskussion.
 
 [github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
 
@@ -1678,6 +1681,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/i18n.py` | Basissprache Englisch fürs Web-Interface + Lader für `language/*.lng`-Sprachpakete (siehe "Sprache des Web-Interfaces") |
 | `language/*.lng` | Externe Sprachpakete (z.B. `Deutsch.lng`, `Français.lng`), Key=Value-Format |
 | `python/resource_monitor.py` | Ressourcen-Verbrauch (RAM/CPU/DB-Größe) fürs "💾 Ressourcen-Verbrauch" auf der Config-Seite |
+| `python/usage_report.py` | Freiwillige Tagesmeldung, lokaler Zustand in `data/usage/state.json` |
 | `python/update_check.py` | Automatische Update-Prüfung: Hintergrund-Thread, prüft alle 24h `VERSION` gegen GitHub main (siehe "Automatische Update-Prüfung") |
 | `scripts/weltreise_csv.py` | Sucht Sender ferner Länder bei radio-browser.info, testet sie und schreibt eine CSV-Datei für den Import |
 | `scripts/update_helper.sh`, `data/update/` | Update auf Knopfdruck: Helfer auf dem Host und sein Austauschordner |
@@ -2153,7 +2157,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.48.0%20%C2%B7%202027-01-01%2012:02%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.49.0%20%C2%B7%202027-01-01%2014:42%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2166,6 +2170,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.49.0 (2027-01-01)** The radio asks once whether it may report anonymously. You can change your choice under System.
 
 **v1.48.0 (2027-01-01):** Title, artist and station logo now also show up in "Now Playing" on the Mac and on lock screens, and media keys work, including switching stations ([instructions](#media-keys-and-lock-screen)).
 
@@ -2315,10 +2321,11 @@ reachable" is a bad idea.
 
 **Is anyone besides me using RadioSabbelNich?**
 
-I deliberately built the program so that it does not "phone home".
-So I don't know whether anyone besides me uses it at all, or how many.
-You would be doing me a huge favour by sending me a "ping" from a
-place near you.
+The radio or music page asks once per installation. Daily reporting is off unless you explicitly accept. Declining, closing or reloading without answering leaves it off. Change it anytime in **Configuration → System**. The choice applies to the whole installation and persists in `data/usage/` across updates and restarts.
+
+When enabled, the running Docker service sends at most one HTTPS report per UTC day to `blarks.de/radio/aktiv`. It includes the software version, the number of days since the previous confirmed report (capped at 30, zero for the first) and whether the first confirmed report was at least 90 days ago. No identifier, stations, tracks, listening duration or location data. The IP address is visible during transport. Access logging is disabled for this route and only daily counters are stored. This counts running installations, including those without listeners.
+
+Feel free to leave a comment in the discussion too.
 
 [github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
 
@@ -3666,6 +3673,7 @@ beyond the debug signing (see above).
 | `python/i18n.py` | English base language for the web interface + loader for `language/*.lng` language packs (see "Web interface language") |
 | `language/*.lng` | External language packs (e.g. `Deutsch.lng`, `Français.lng`), Key=Value format |
 | `python/resource_monitor.py` | Resource usage (RAM/CPU/DB size) for the "💾 Resource usage" section on the config page |
+| `python/usage_report.py` | Optional daily report, local state in `data/usage/state.json` |
 | `python/update_check.py` | Automatic update check: background thread, checks `VERSION` against GitHub main every 24h (see "Automatic update check") |
 | `scripts/weltreise_csv.py` | Searches radio-browser.info for stations from distant countries, tests them and writes a CSV file for the import |
 | `scripts/update_helper.sh`, `data/update/` | Update at the press of a button: helper on the host and its exchange folder |
