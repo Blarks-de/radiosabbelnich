@@ -149,6 +149,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 ## 2027-01-01
 
+- v1.50.0 · Die README erklärt auf Deutsch und Englisch, wie ein Ping in die Zeitfenster und die Ortsstatistik eingeht.
+
 - v1.50.0 · Einmaliger Ping als Alternative zur Tagesmeldung. Beide gehen an radiosabbelnich.de, mit gesonderter Freigabe für Land und ungefähren Ort.
 
 - v1.49.0 · Einmalige Frage zur freiwilligen anonymen Tagesmeldung, jederzeit unter System änderbar.

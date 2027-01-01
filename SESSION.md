@@ -12335,6 +12335,10 @@ Verifiziert am 01.01.2027 mit Ruff, compileall, Compose-Bau und Tests. Dem Host 
 
 Um 14:47 Uhr nur den Radio-Dienst neu gestartet. Status, Versionsanzeige, Dialog im HTML und ausgeschaltete Voreinstellung geprüft, keine Antwort für den Nutzer abgegeben. Das vorherige Image bleibt mit dem Tag v1.48.0 verfügbar. Offen sind der erste freiwillige Echtbetrieb über einen Tageswechsel und die Veröffentlichung für andere Installationen.
 
+## 2027-01-01 · Veröffentlichung von v1.49.0
+
+Der getestete Commit da311fe mit der freiwilligen Tagesmeldung ist veröffentlicht. Auf Forgejo und GitHub wurden main und v1.49.0 nach dem Push unabhängig mit git ls-remote geprüft. Alle vier Referenzen zeigen auf da311fe15ebfd15e92d33095c1cb49fbbb648e1d. Der GitHub-Zweig enthält damit auch v1.48.0. Lokale Einstellungen und Senderlisten blieben außen vor. Der erste freiwillige Betrieb über einen Tageswechsel ist weiterhin offen.
+
 ## 2027-01-01 · v1.50.0 · Vasili, nur ein Ping
 
 Neben der täglichen Meldung sind ein einziger Versuch und Ablehnung möglich. Der Dialog auf Radio und Musik kommt aus derselben Vorlage. Die Auswahl in System und die separate Ortsfreigabe sind in allen 20 Sprachen verfügbar. Kein erneutes Nachfragen nach einer früheren Entscheidung. Auch ein fehlgeschlagener Versuch verbraucht den Einzelping, weil eine fehlende Antwort keinen sicheren Rückschluss auf die Zählung erlaubt. Der neue Empfänger auf der Projektdomain akzeptiert das alte Format weiter. Die frühere Zustimmung gilt nur für die bisherige tägliche Zählung, ohne Ortsfreigabe.
@@ -12342,3 +12346,9 @@ Neben der täglichen Meldung sind ein einziger Versuch und Ablehnung möglich. D
 Verifiziert mit Ruff für die geänderten Dateien, compileall, Compose-Bau und 396 Tests. 382 liefen im isolierten Container mit scripts und dlna_server.py. Die übrigen sieben Tests mit git/flock und sieben mit Node liefen auf dem Host. Das lokale HTTP-Experiment im isolierten Container prüfte die Aktionen inklusive veralteter Dialoge und ungültiger Ortsfreigabe. Chromium mit simulierten Antworten auf 360 bis 1280 Pixel Breite für beide Seiten, Escape, alle drei Antworten, Neuladen und System-Auswahl getestet.
 
 Um 16:27 Uhr nur den Radio-Dienst neu gestartet, Wiedergabe und Seiten mit v1.50.0 kontrolliert. Die Zustandsdatei blieb bytegleich, tägliche Meldung weiter an, keine Ortsfreigabe. Der Empfänger lehnte absichtlich ungültiges JSON-Objekt über HTTPS mit 400 ab. Die echte Zahl blieb bei eins. Voriges Image unter v1.49.0 gesichert. Offen sind der Tageswechsel, die erste freigegebene Ortsmeldung und eine Veröffentlichung für andere Installationen. Kein Push.
+
+## 2027-01-01 · v1.50.0 zur Veröffentlichung vorbereitet
+
+Die deutsche und englische README erläutern die Entscheidung für den gesamten Datenordner, das Verhalten beim Update, die getrennte Ortsfreigabe und den Unterschied zwischen Zeitfenstern und Ortssummen. Die ergänzende Betriebsdokumentation wurde aktualisiert. Der Programmstand entspricht e534e94. Der bisher unveröffentlichte Tag v1.50.0 soll auch die fertige Dokumentation enthalten.
+
+Vor dem Push erneut 382 Tests im Container und die 14 dort ausgelassenen Tests mit Git und Node auf dem Host erfolgreich ausgeführt. Beide Remotes standen vor der Veröffentlichung auf da311fe. Die persönlichen Sender und Einstellungen bleiben lokal. Noch ausstehend sind ein echter Tageswechsel und die erste freiwillige Meldung mit Ort.

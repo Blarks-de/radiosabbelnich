@@ -175,7 +175,7 @@ erreichbar machen" keine gute Idee ist.
 
 **Benutzt sonst noch jemand außer mir RadioSabbelNich?**
 
-Beim ersten sichtbaren Besuch der Radio- oder Musikseite fragt das Radio einmal pro Installation, ob es sich melden darf. Unter **Konfiguration → System → Freiwillige Meldung** kannst du deine Wahl ändern und speichern. Sie bleibt im Ordner `data/usage/` über Neustarts und Updates erhalten.
+Beim ersten sichtbaren Besuch der Radio- oder Musikseite fragt das Radio einmal pro Installation, ob es sich melden darf. Unter **Konfiguration → System → Freiwillige Meldung** kannst du deine Wahl ändern und speichern. Die Wahl gilt für alle Browser, die dasselbe Radio bedienen. Sie bleibt in `data/usage/state.json` über Neustarts und Updates erhalten. Die eigenständige Android-App ist von dieser Umfrage ausgenommen.
 
 - **Nein, danke** schaltet die Meldung aus. Auch ohne Antwort passiert nichts.
 - **Nur einmal** bedeutet genau einen Sendeversuch. Danach kommt kein weiterer Ping, auch bei einem Verbindungsfehler. Hat das Radio schon einmal eine Meldung versucht, endet der tägliche Versand ohne zusätzlichen Ping.
@@ -183,7 +183,11 @@ Beim ersten sichtbaren Besuch der Radio- oder Musikseite fragt das Radio einmal 
 
 Das Radio meldet sich per HTTPS bei `radiosabbelnich.de/radio/aktiv`. Es sendet Meldeart, Ortsfreigabe, Programmversion, Tage seit der letzten bestätigten Meldung (höchstens 30, null bei der ersten) und ob die erste bestätigte Meldung mindestens 90 Tage zurückliegt. Keine Kennung, Sender, Titel oder Hördauer. Auch ein Radio ohne Zuhörer kann mitgezählt werden.
 
-Nur mit einem zusätzlichen Häkchen schätzt der Server aus der Verbindungs-IP das Land und, soweit möglich, die Stadt oder Region. Das ist auch nach einem Update zunächst aus. Die Schätzung kann den Internetanbieter oder das VPN treffen. Der Server verwendet dafür eine lokale Datenbank und speichert nur Tagessummen. Die IP wird nicht gespeichert, das Zugriffsprotokoll für diesen Pfad ist aus.
+Nur mit einem zusätzlichen Häkchen schätzt der Server aus der Verbindungs-IP das Land und, soweit möglich, die Stadt oder Region. Wenn du bisher täglich gemeldet hast, läuft das nach dem Update ohne Ortsfreigabe weiter. Für einen einmaligen Ping musst du das Häkchen vor dem Senden setzen. Frühere Meldungen lassen sich keinem Ort mehr zuordnen. Die Schätzung kann den Internetanbieter oder das VPN treffen. Der Server verwendet dafür eine lokale Datenbank und speichert nur Tagessummen. Die IP wird nicht gespeichert, das Zugriffsprotokoll für diesen Pfad ist aus.
+
+**Wie wird gezählt?** Für heute, die letzten 7 und die letzten 30 Tage soll jedes Radio pro Zeitraum nur einmal zählen. Dafür merkt es sich den Tag der letzten bestätigten Meldung. Ein einzelner Ping zählt nur so lange mit, wie sein Sendetag im Zeitraum liegt. Die Zahl der aktiven Radios ist eine Schätzung.
+
+Die Ortsstatistik zählt dagegen jeden Ping. Ein täglich meldendes Radio kann dort in 30 Tagen bis zu 30-mal erscheinen. Der Server zählt Orte, Meldearten und Versionen getrennt. Bei kleinen Zahlen kann eine einzelne Meldung trotzdem auffallen.
 
 Wenn du mir direkt etwas erzählen möchtest, freue ich mich auch über einen Kommentar in der Diskussion.
 
@@ -2331,7 +2335,7 @@ reachable" is a bad idea.
 
 **Is anyone besides me using RadioSabbelNich?**
 
-The radio or music page asks once per installation. Change your choice under **Configuration → System → Optional report** and save it. The choice persists in `data/usage/` across updates and restarts.
+The radio or music page asks once per installation. Change your choice under **Configuration → System → Optional report** and save it. The choice applies to every browser using the same radio and persists in `data/usage/state.json` across updates and restarts. The standalone Android app does not take part in this survey.
 
 - **No, thanks** disables reporting. Closing the prompt without answering also leaves it off.
 - **Just once** allows one attempt with no retries, even on failure. If the radio has previously attempted a report, this stops daily reporting without another ping.
@@ -2339,7 +2343,11 @@ The radio or music page asks once per installation. Change your choice under **C
 
 The radio sends the report type, location permission, software version, days since the previous confirmed report (up to 30, zero for the first) and whether the first confirmed report was at least 90 days ago to `radiosabbelnich.de/radio/aktiv` over HTTPS. No identifier, stations, tracks or listening duration. This includes running radios without listeners.
 
-A separate checkbox allows the server to estimate the country and, when available, the city or region from the connection IP using a local database. This defaults to off, including after an update. The estimate may reflect an ISP or VPN. Only daily totals are stored. The IP is never saved and access logging is disabled for this route.
+A separate checkbox allows the server to estimate the country and, when available, the city or region from the connection IP using a local database. If you previously enabled daily reports, they continue without location permission after the update. For a single ping, check the box before sending. Past reports cannot be assigned a location retroactively. The estimate may reflect an ISP or VPN. Only daily totals are stored. The IP is never saved and access logging is disabled for this route.
+
+**How are radios counted?** The estimate aims to count each radio once per period for today, the last 7 days and the last 30 days. The radio keeps track of the date of its last confirmed report. A single ping counts only while its date falls within the period.
+
+Location totals count every ping. A radio reporting daily can appear up to 30 times in 30 days. The server keeps separate totals for locations, report types and versions. Individual contributions can still stand out in small groups.
 
 Feel free to leave a comment in the discussion too.
 
