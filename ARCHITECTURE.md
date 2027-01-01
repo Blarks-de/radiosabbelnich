@@ -35,6 +35,7 @@
 - [STT-Sprachfilter (stt_filter.py)](#stt-sprachfilter-stt_filterpy)
 - [Nächtlicher Sender-Scan (night_scan.py)](#nächtlicher-sender-scan-night_scanpy)
 - [Config-Seite](#config-seite)
+- [Media Session (Medientasten, "Aktuelle Wiedergabe")](#media-session-medientasten-aktuelle-wiedergabe)
 - [Mehrsprachiges Web-Interface (i18n.py)](#mehrsprachiges-web-interface-i18npy)
 - [Automatische Update-Prüfung (update_check.py)](#automatische-update-prüfung-update_checkpy)
 - [Docker: Host- vs. Container-Layout](#docker-host--vs-container-layout)
@@ -2283,6 +2284,32 @@ flowchart LR
   `/api/status` (nur aktive Sender, nur bei eingeschalteten Sender-Infos).
   `/api/config/stations` liefert nur die von Hand gesetzten Werte.
 
+## Media Session (Medientasten, "Aktuelle Wiedergabe")
+
+Startseite und `/musik` teilen sich `_MEDIA_SESSION_JS` in `webui.py`
+(eingesetzt wie `_UPDATE_JS`), jede Seite hat ihr eigenes `updateMediaSession()`.
+
+- **Logos werden im Browser vergrößert.** Chromium verwirft Cover unter 71 px und
+  zeigt dann das Browser-Logo, die gespeicherten Senderlogos haben höchstens
+  64 px. Ein Canvas macht daraus 256 px als `data:`-Adresse.
+- Ein Logo, das nicht lädt, wird gemerkt. `showCurrent()` baut das Bild bei jedem
+  Status neu, sonst wechselte das Cover im Sekundentakt zwischen Logo und Icon.
+- **Die Tasten klicken die vorhandenen Knöpfe.** `click()` auf einem gesperrten
+  Knopf tut nichts, die Sperren gelten also mit. Start/Stopp ist ein Umschalter,
+  deshalb prüfen `play` und `pause` vorher den Zustand.
+- `playbackState` folgt auf der Startseite dem Knopf, nicht nur `audio.paused`:
+  Während des Neuverbindens soll das System "Pause" anbieten.
+- Stopp entlädt auf der Startseite die Quelle. Chromium beendet damit die
+  Sitzung, die Play-Taste kommt danach nicht mehr an. Unter `/musik` bleibt die
+  Quelle gesetzt, dort geht es.
+- **Dauer und Position** (`track_position` in `/api/status`): Vorssaint sucht
+  Liedtexte nur mit einer Dauer, die auf 2 s zu lrclib.net passt. Die Dauer kommt
+  von iTunes (`_itunes_duration()`), sonst aus der BOB-Schnittstelle, bei Dateien
+  aus der Datei. Die Position ist geschätzt: Zeit seit dem Auftauchen des Titels,
+  minus Playout-Deque, minus Puffer im Browser. Nach einem Wechsel mitten in einen
+  Song ist sie falsch, der Beginn ist dann nicht zu ermitteln. Ohne Dauer wird
+  nichts gemeldet.
+
 ## Mehrsprachiges Web-Interface (i18n.py)
 
 `i18n.py` ist reine Domänenlogik, übersetzt ausschließlich das, was der
@@ -2666,6 +2693,8 @@ sicherer: dessen Endpunkte bleiben offen.
 
 ## Offene Punkte
 
+- Media Session: Liedtexte in Vorssaint klappen trotz gemeldeter Dauer nicht wie
+  gewünscht, Ursache nicht untersucht. Play nach Pause startet die Startseite nicht wieder.
 - `sync_prebuffer()`/`pb.stop()` können den Hauptloop blockieren (bis
   ~9 s pro Quelle, siehe Prebuffering oben).
 - Das Web-Interface zeigt keinen Stream-Health-Status (die Lese-API schon).

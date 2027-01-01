@@ -1407,7 +1407,7 @@ def main():
         # selbst auf.
         source.start(path, realtime=True)
         tags, file_name = track.tags, track.name
-        state.set_news_break(True, file_name, tags=tags)
+        state.set_news_break(True, file_name, tags=tags, duration=track.duration)
         if cfg.get("tag_missing"):
             mp3_tagger.start(path, tags, lambda: state.news_break_active
                              and state.news_break_file == file_name)
@@ -1466,7 +1466,8 @@ def main():
         music_index = idx
         file_name = os.path.basename(track["filepath"])
         state.set_music_status(True, file_name, idx, len(music_tracks), label=track.get("label"),
-                                tags=audio_tags.read_display_tags(path))
+                                tags=audio_tags.read_display_tags(path),
+                                duration=audio_tags.read_duration_seconds(path))
         log.info("🎵 Spiele: %s (%d/%d)", track.get("label") or file_name, idx + 1, len(music_tracks))
 
     def start_folder_playback() -> bool:
@@ -2364,7 +2365,8 @@ def main():
 
             if not news_break_active:
                 event_log.heard(current, time.time())
-                state.set_stream_song(current["id"], source.reads_titles, source.song, source.radio_text)
+                state.set_stream_song(current["id"], source.reads_titles, source.song, source.radio_text,
+                                      delay=len(playout) * WINDOW_SECONDS)
 
             icy_watcher.watch(current if (state.artist_protection_cfg["enabled"]
                                           or state.title_log_cfg["enabled"])

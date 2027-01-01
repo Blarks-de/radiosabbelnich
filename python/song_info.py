@@ -133,6 +133,19 @@ def parse_itunes(songs: list, albums: list, today: str | None = None) -> dict | 
     return {"album": None, "year": first}
 
 
+def _itunes_duration(songs: list, album: str | None) -> float | None:
+    """Songdauer in Sekunden: vom gefundenen Album, sonst die häufigste. Remixe
+    und Liveaufnahmen stehen meist in Klammern und zählen nur, wenn sonst nichts da ist."""
+    songs = [s for s in songs if s.get("trackTimeMillis")]
+    for wanted in (lambda s: not _BRACKETS_RE.search(s.get("trackName") or ""),
+                   lambda s: album and same_name(s.get("collectionName") or "", album)):
+        songs = [s for s in songs if wanted(s)] or songs
+    if not songs:
+        return None
+    seconds = [round(s["trackTimeMillis"] / 1000) for s in songs]
+    return float(max(sorted(set(seconds)), key=seconds.count))
+
+
 def _get_json(url: str, timeout: float) -> dict:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -161,7 +174,11 @@ def _itunes(artist: str, title: str, order_uncertain: bool) -> tuple[dict | None
         if ids:
             albums = _get_json(ITUNES_URL + "lookup?" + urllib.parse.urlencode(
                 {"id": ",".join(ids), "country": "DE"}), timeout=10).get("results") or []
-        return parse_itunes(songs, albums), bool(swapped)
+        result = parse_itunes(songs, albums)
+        duration = _itunes_duration(songs, result["album"]) if result else None
+        if duration:
+            result["duration"] = duration
+        return result, bool(swapped)
     return None, False
 
 
@@ -315,6 +332,8 @@ def _worker(key) -> None:
         # Kennt MusicBrainz kein Album, bleibt die vollständigere iTunes-Angabe.
         if quick and not (result and result["album"]):
             result = quick
+        elif quick and quick.get("duration"):
+            result = {**result, "duration": quick["duration"]}
         log.debug("💿 Album/Jahr zu %s - %s: %s", artist, title, result)
         with _lock:
             if len(_cache) >= MAX_CACHE:

@@ -64,6 +64,23 @@ class ApiTest(unittest.TestCase):
         self.loop = FakeLoop(self.state)
         self.api = self.make()
 
+    def test_track_position(self):
+        now = time.time()
+        song = webui.station_titles.Song("A - B", "stream", "A", "B", now - 60)
+        self.state.set_stream_song("beta", True, song, "A - B", delay=10)
+        self.assertIsNone(self.state.track_position(song))  # Dauer unbekannt
+        got = self.state.track_position(song, 200.0)
+        self.assertEqual((got["duration"], round(got["position"])), (200.0, 50))
+        known = webui.station_titles.replace(song, ends_at=now - 60 + 180 + 5, duration_known=True)
+        self.assertAlmostEqual(self.state.track_position(known)["duration"], 180.0, places=3)
+        unknown_start = webui.station_titles.replace(song, starts_at=None)
+        self.assertEqual(self.state.track_position(unknown_start, 200.0), {"duration": 200.0, "position": None})
+        self.state.set_music_status(True, "a.mp3", 0, 1, duration=100.0)
+        got = self.state.track_position()
+        self.assertEqual((got["duration"], round(got["position"])), (100.0, 0))
+        self.state.set_music_status(False)
+        self.assertIsNone(self.state.track_position())
+
     def make(self, token=TOKEN, nets=""):
         return remote_api.RemoteApi(
             self.state, lambda: webui._build_status(self.state, {}), token, nets)

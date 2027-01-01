@@ -153,6 +153,10 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
+## 2027-01-01
+
+- v1.48.0: Startseite und `/musik` melden Titel, Interpret, Album und Cover über die Media Session API ans Betriebssystem, Medientasten steuern Sender bzw. Titel. Songdauer (iTunes, BOB oder Datei) und geschätzte Position gehen mit, Liedtexte in Vorssaint klappen damit noch nicht zuverlässig.
+
 ## 2026-12-30
 
 - v1.47.0: Trailer lernen im Probebetrieb. Seite `/trailer` zum Bestätigen der ZAPPEN-Aufnahmen, laufender Vergleich notiert Treffer, umgeschaltet wird nicht. `scripts/trailer_pruefung.py` lässt eine KI Kategorie und Anfang bestimmen und misst ihre Genauigkeit.

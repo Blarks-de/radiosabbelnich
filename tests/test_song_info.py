@@ -90,6 +90,19 @@ class ItunesTests(unittest.TestCase):
             self.assertEqual(song_info._itunes("Suburbia", "Pet Shop Boys", False), (None, False))
 
 
+class DurationTests(unittest.TestCase):
+    def hit(self, name, millis, album="X"):
+        return {"trackName": name, "trackTimeMillis": millis, "collectionName": album}
+
+    def test_album_then_most_common_without_remixes(self):
+        hits = [self.hit("Enola Gay", 213693, "Organisation (Remastered)"), self.hit("Enola Gay", 212400),
+                self.hit("Enola Gay", 212300), self.hit("Enola Gay (Extended Mix)", 288813)]
+        self.assertEqual(song_info._itunes_duration(hits, "Organisation"), 214.0)
+        self.assertEqual(song_info._itunes_duration(hits, None), 212.0)
+        self.assertEqual(song_info._itunes_duration(hits[3:], None), 289.0)
+        self.assertIsNone(song_info._itunes_duration([{"trackName": "A"}], None))
+
+
 class LookupTests(unittest.TestCase):
     def setUp(self):
         song_info._cache.clear()
@@ -154,6 +167,9 @@ class LookupTests(unittest.TestCase):
         quick = ({"album": "Leuchtturm", "year": 1983}, False)
         self.run_worker(("N", "L", False), lambda a, t: answer("L", "1983", release("1983", "Nena")), quick)
         self.assertEqual(song_info.get("N", "L"), {"album": "Nena", "year": 1983})
+        timed = ({**quick[0], "duration": 200.0}, False)
+        self.run_worker(("N", "O", False), lambda a, t: answer("O", "1983", release("1983", "Nena")), timed)
+        self.assertEqual(song_info.get("N", "O"), {"album": "Nena", "year": 1983, "duration": 200.0})
         self.run_worker(("N", "M", False), lambda a, t: answer("M", "1983"), quick)
         self.assertEqual(song_info.get("N", "M"), quick[0])
 

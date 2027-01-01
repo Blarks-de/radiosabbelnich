@@ -204,6 +204,8 @@ class SwitcherState:
 
     def __init__(self):
         self._lock = threading.Lock()
+        self._stream_delay = 0.0       # so viele Sekunden hinkt der Ton dem gelesenen Titel nach
+        self._file_track = (None, 0.0)  # (Dauer, Startzeit) der laufenden Pausen-/Musikdatei
         self._stream_song = (None, False, None, None)  # (station_id, liest selbst, Song, Rohtext)
         # Versionszähler + Condition fürs Long-Polling (siehe wait_for_change()):
         # bumped bei allem, was die Web-UI zeitnah sehen soll (Senderwechsel,
@@ -447,10 +449,12 @@ class SwitcherState:
         with self._lock:
             return self._current_id
 
-    def set_stream_song(self, station_id, reads_titles, song, radio_text):
+    def set_stream_song(self, station_id, reads_titles, song, radio_text, delay=0.0):
         """Vom Hauptloop pro Fenster: ob die gerade gehörte Quelle Titel selbst
-        mitliest, dazu geprüfter Song und roher StreamTitle."""
+        mitliest, dazu geprüfter Song und roher StreamTitle. `delay`: Länge der
+        Playout-Deque, zählt nicht als Änderung."""
         with self._lock:
+            self._stream_delay = delay
             value = (station_id, reads_titles, song, radio_text)
             if value != self._stream_song:
                 self._stream_song = value
@@ -466,6 +470,23 @@ class SwitcherState:
         if sid != station_id:
             return True, None, None
         return reads_titles, radio_text, song if song and song.is_running(time.time()) else None
+
+    def track_position(self, song=None, duration=None) -> dict | None:
+        """{"duration", "position"} in Sekunden für die Media Session, None ohne
+        Dauer. Mit `song` der Radiosong, sonst die laufende Datei. Geschätzt: bei
+        einem Sender zählt der Moment, in dem der Titel auftauchte. position None
+        = Beginn unbekannt."""
+        with self._lock:
+            delay = self._stream_delay
+            file_duration, started = self._file_track
+        if song is None:
+            return {"duration": file_duration, "position": time.time() - started} if file_duration else None
+        if not duration and song.duration_known:
+            duration = song.ends_at - song.starts_at - station_titles.END_TOLERANCE_SECONDS
+        if not duration:
+            return None
+        return {"duration": duration,
+                "position": time.time() - song.starts_at - delay if song.starts_at else None}
 
     def set_current(self, station_id):
         with self._lock:
@@ -513,7 +534,8 @@ class SwitcherState:
                     return s
             return None
 
-    def set_news_break(self, active: bool, file_name: str = None, tags: dict = None):
+    def set_news_break(self, active: bool, file_name: str = None, tags: dict = None,
+                       duration: float = None):
         """Vom Hauptloop aufgerufen, sobald eine Nachrichten-Pause beginnt
         oder endet (siehe news_break.py). `file_name` (Pfad der gerade
         laufenden MP3 relativ zu /app/news_mp3, seit der Unterordner-
@@ -526,6 +548,7 @@ class SwitcherState:
             self._news_break_active = active
             self._news_break_file = file_name
             self._news_break_tags = tags
+            self._file_track = (duration, time.time())
             if active:
                 self._current_id = NEWS_BREAK_STATION_ID
             self._version += 1
@@ -1140,7 +1163,7 @@ class SwitcherState:
 
     def set_music_status(self, active: bool, file_name: str = None,
                           index: int = -1, total: int = 0, label: str = None,
-                          tags: dict = None):
+                          tags: dict = None, duration: float = None):
         """Vom Hauptloop nach jedem Track-Start/-Stop aufgerufen -- fürs
         "Jetzt läuft"-Feld und den Play/Stop-Button-Zustand auf der
         Musiksammlung-Seite (und den now_playing-Override in
@@ -1159,6 +1182,7 @@ class SwitcherState:
             self._music_total = total
             self._music_label = label
             self._music_tags = tags
+            self._file_track = (duration, time.time())
             self._version += 1
             self._version_cond.notify_all()
 
@@ -1721,6 +1745,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
     radio_box = False
     release_info = None  # Album/Jahr zum Song, kommt ggf. erst beim nächsten Abruf
     song = None
+    track_position = None  # Dauer und Stelle für die Media Session
     stopped = state.stopped
     if stopped:
         now_playing = now_playing_tags = None  # der letzte Titel läuft nicht mehr
@@ -1733,12 +1758,14 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         # Information bereits abdeckt.
         now_playing = None
         now_playing_tags = song_info.complete_tags(state.news_break_tags)
+        track_position = state.track_position()
     elif state.mode == "music" and music["active"]:
         # Gleiches Muster wie News-Break direkt oben, nur für den
         # persistenten Musiksammlung-Modus statt eines einzelnen
         # pausierten Radiosenders.
         now_playing = None
         now_playing_tags = music["tags"]
+        track_position = state.track_position()
     else:
         radio_box = state.mode != "music"
         if current:
@@ -1750,6 +1777,8 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         now_playing = song.text if song else None
         if song and song.artist:
             release_info = song_info.get(song.artist, song.title, order_uncertain=song.source == "icy")
+        if song:
+            track_position = state.track_position(song, (release_info or {}).get("duration"))
         # Song-Erkennung Phase 2 (song_fingerprint.py, AcoustID-Cloud-Lookup):
         # dritter Fall, in dem now_playing_tags gesetzt wird (Kommentar oben
         # bezog sich nur auf News-Break/Musiksammlung, bevor es diesen Fall
@@ -1832,6 +1861,7 @@ def _build_status(state: SwitcherState, icecast_cfg: dict, host_paths: dict = No
         "now_playing_song": {"artist": song.artist, "title": song.title or song.text} if song else None,
         "now_playing": now_playing,  # erkannter Song, im Radio-Modus nur vom Sender
         "now_playing_tags": now_playing_tags,
+        "track_position": track_position,
         "christmas_markable": state.christmas_markable,
         "radio_box": radio_box,
         "radio_text": radio_text,
@@ -1937,6 +1967,63 @@ document.getElementById('update-banner-btn').addEventListener('click', async (ev
 });
 pollUpdate();
 """
+
+# Startseite und /musik. Raw-String: Backslashes gehören dem Browser.
+_MEDIA_SESSION_JS = r"""
+// Titel und Medientasten für das Betriebssystem ("Aktuelle Wiedergabe" auf
+// macOS, Sperrbildschirm, Kopfhörer). Ohne Media Session API passiert nichts.
+const mediaSession = 'mediaSession' in navigator && window.MediaMetadata ? navigator.mediaSession : null;
+const MEDIA_ICON = new URL('/icon-512.png?v=2', location.href).href;
+let mediaMetaKey = '';
+// meta = null räumt die Anzeige. Der Status kommt jede Sekunde, neu gesetzt
+// wird nur bei einer Änderung.
+function setMediaMetadata(meta) {
+  if (!mediaSession) return;
+  const key = JSON.stringify(meta);
+  if (key === mediaMetaKey) return;
+  mediaMetaKey = key;
+  mediaSession.metadata = meta && new MediaMetadata({
+    title: meta.title, artist: meta.artist, album: meta.album, artwork: [{src: meta.artwork}]});
+}
+// Geladen, aber noch nicht gespielt: so weit hinkt der Ton dem Stream nach.
+// null, wenn hier kein Ton läuft.
+function mediaDelay(el) {
+  const loaded = el.buffered;
+  if (el.paused || el.readyState < 3 || !loaded.length) return null;
+  const delay = loaded.end(loaded.length - 1) - el.currentTime;
+  return Number.isFinite(delay) ? Math.round(delay * 10) / 10 : null;
+}
+// Dauer und geschätzte Stelle im Song. Ohne Dauer suchen Programme wie Vorssaint
+// keinen Liedtext. Das System zählt selbst weiter, neu gesetzt wird nur bei einem
+// anderen Song oder ab 2 s Abweichung.
+let mediaClock = null;
+function setMediaPosition(el, track) {
+  if (!mediaSession || !mediaSession.setPositionState) return;
+  if (!track || el.paused) {
+    if (mediaClock) mediaSession.setPositionState();
+    mediaClock = null;
+    return;
+  }
+  const key = mediaMetaKey.split('"artwork"')[0] + track.duration;
+  const same = mediaClock && mediaClock.key === key;
+  if (same && track.position === null) return;
+  const heard = (track.position || 0) - (track.position === null ? 0 : mediaDelay(el) || 0);
+  const position = Math.min(Math.max(heard, 0), track.duration);
+  const start = Date.now() / 1000 - position;
+  if (same && (heard >= track.duration || Math.abs(start - mediaClock.start) < 2)) return;
+  try {
+    mediaSession.setPositionState({duration: track.duration, position});
+    mediaClock = {key, start};
+  } catch (e) { /* ungültige Werte: dann eben ohne */ }
+}
+function setMediaActions(handlers) {
+  if (!mediaSession) return;
+  for (const [action, handler] of Object.entries(handlers)) {
+    try { mediaSession.setActionHandler(action, handler); } catch (e) { /* Aktion hier unbekannt */ }
+  }
+}
+"""
+
 
 _PAGE_HTML = """<!doctype html>
 <html lang="%%LANG%%" dir="%%DIR%%">
@@ -2569,6 +2656,7 @@ function applyStatus(data) {
     : data.probe_id && data.current_name ? t('idx_probe_playing', {name: data.current_name})
     : (data.current_name ? t('idx_current_playing', {name: data.current_name}) : t('idx_no_station_active')),
     musicMode ? null : data.stations.find((s) => s.id === data.current_id));
+  updateMediaSession(data);  // erst hier: braucht das Logo aus showCurrent()
   document.getElementById('stopped-row').hidden = !data.stopped;
   // Radio-Modus: Zeile 1 🎵 roher Text des Senders, Zeile 2 💿 erkannter Song
   // mit Album.
@@ -2964,7 +3052,8 @@ function showCurrent(text, station) {
   if (info.logo) {
     const logo = infoImage(info.logo, '');
     logo.className = 'station-logo';
-    logo.onerror = () => { logo.remove(); box.classList.remove('with-logo'); };
+    logo.onerror = () => { logoArtwork.set(logo.src, MEDIA_ICON); logo.remove(); box.classList.remove('with-logo'); };
+    logo.onload = () => rememberArtwork(logo);
     el.appendChild(logo);
   }
   const main = document.createElement('span');
@@ -3032,6 +3121,7 @@ function optimisticBuffered(newId) {
 function applyOptimistic(station) {
   if (!station) return;
   showCurrent(t('idx_current_playing', {name: station.name}), station);
+  updateMediaSession({current_name: station.name});  // der alte Titel gilt nicht mehr
   document.getElementById('now-playing').textContent = '';
   document.getElementById('now-playing-song').textContent = '';
   document.getElementById('now-playing-title').textContent = '';
@@ -3100,6 +3190,50 @@ async function switchRelative(direction) {
 // Regeln, siehe btn-play-stop auf der Musik-Seite). Stop entlädt die Quelle
 // komplett statt nur zu pausieren, weil pause() bei einem Live-Stream
 // weiter puffert und beim Fortsetzen veraltetes Audio spielt.
+%%MEDIA_SESSION_JS%%
+// Chromium (Chrome, Brave) verwirft Cover unter 71 px, unsere Logos haben
+// höchstens 64 px. Deshalb im Browser vergrößern, auf ein quadratisches Bild.
+const logoArtwork = new Map();  // Logo-Adresse -> Cover (Icon, wenn es nicht lädt)
+function rememberArtwork(logo) {
+  const known = logoArtwork.get(logo.src);
+  if (!mediaSession || (known && known !== MEDIA_ICON)) return;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const scale = size / Math.max(logo.naturalWidth, logo.naturalHeight);
+  const w = logo.naturalWidth * scale;
+  const h = logo.naturalHeight * scale;
+  try {
+    canvas.getContext('2d').drawImage(logo, (size - w) / 2, (size - h) / 2, w, h);
+    logoArtwork.set(logo.src, canvas.toDataURL());
+  } catch (e) { logoArtwork.set(logo.src, MEDIA_ICON); }
+}
+function updateMediaSession(data) {
+  if (!mediaSession || !data) return;
+  // Ohne Quelle (nie gestartet oder gestoppt) gibt es nichts anzuzeigen.
+  if (!wantPlaying && !audioEl.hasAttribute('src')) {
+    setMediaMetadata(null);
+    setMediaPosition(audioEl, null);
+    return;
+  }
+  const song = data.now_playing_song;
+  const tags = data.now_playing_tags;
+  const release = data.release_info;
+  // Im Player-Modus nennt current_name noch den letzten Radiosender.
+  const station = (data.mode !== 'music' && data.current_name) || 'RadioSabbelNich';
+  const source = song && song.title ? song
+    : tags && tags.title ? tags
+    : {title: data.radio_text || station};
+  const logo = document.querySelector('#current .station-logo');
+  setMediaMetadata({
+    title: source.title,
+    artist: source.artist || station,
+    album: (release && release.album) || (tags && tags.album) || station,
+    artwork: logo ? logoArtwork.get(logo.src) || logo.src : MEDIA_ICON,
+  });
+  setMediaPosition(audioEl, data.track_position);
+}
+
 const audioEl = document.getElementById('player');
 let wantPlaying = false;   // Nutzer will hören, auch während neu verbunden wird
 function updateStartStop() {
@@ -3109,6 +3243,12 @@ function updateStartStop() {
   const label = t(running ? 'idx_stop_title' : 'idx_start_title');
   btn.title = label;
   btn.setAttribute('aria-label', label);
+  if (mediaSession) {
+    // Wie der Knopf: beim Neuverbinden "playing", sonst böte das System
+    // "play" an, das hier nichts tun darf.
+    mediaSession.playbackState = running ? 'playing' : audioEl.hasAttribute('src') ? 'paused' : 'none';
+    updateMediaSession(lastStatus);
+  }
 }
 ['play', 'pause', 'emptied'].forEach((ev) => audioEl.addEventListener(ev, updateStartStop));
 document.getElementById('btn-start-stop').addEventListener('click', () => {
@@ -3259,6 +3399,14 @@ document.getElementById('btn-mute').addEventListener('click', () => {
 
 document.getElementById('btn-prev-station').addEventListener('click', () => switchRelative(-1));
 document.getElementById('btn-next-station').addEventListener('click', () => switchRelative(1));
+// Über die Knöpfe statt direkt: click() auf einem gesperrten Knopf tut nichts.
+// Start/Stopp ist ein Umschalter, deshalb vorher den Zustand prüfen.
+setMediaActions({
+  previoustrack: () => document.getElementById('btn-prev-station').click(),
+  nexttrack: () => document.getElementById('btn-next-station').click(),
+  play: () => { if (!wantPlaying && audioEl.paused) document.getElementById('btn-start-stop').click(); },
+  pause: () => { if (wantPlaying || !audioEl.paused) document.getElementById('btn-start-stop').click(); },
+});
 
 function setActionMsg(text) {
   const el = document.getElementById('action-msg');
@@ -3352,10 +3500,7 @@ document.getElementById('btn-xmas').addEventListener('click', async () => {
 // Wie weit dieser Player dem Stream hinterherhinkt: geladen, aber noch nicht
 // gespielt. null, wenn der Ton hier nicht läuft (VLC, anderes Gerät).
 function playerDelay() {
-  const loaded = audioEl.buffered;
-  if (audioEl.paused || audioEl.readyState < 3 || !loaded.length) return null;
-  const delay = loaded.end(loaded.length - 1) - audioEl.currentTime;
-  return Number.isFinite(delay) ? Math.round(delay * 10) / 10 : null;
+  return mediaDelay(audioEl);
 }
 
 document.getElementById('btn-gesabbel').addEventListener('click', async () => {
@@ -3849,6 +3994,23 @@ document.getElementById('player').addEventListener('error', () => {
   setActionMsg(msg, 15000);
 });
 
+%%MEDIA_SESSION_JS%%
+// Cover aus den Musikdateien haben keinen Endpunkt, deshalb immer das Icon.
+// Die Quelle bleibt hier auch nach Stop gesetzt, also nie ganz räumen.
+function updateMediaSession(music, track) {
+  const tags = music.active ? music.tags || {} : {};
+  setMediaMetadata({
+    title: (music.active && (tags.title || music.label || music.file)) || 'RadioSabbelNich',
+    artist: tags.artist || '',
+    album: tags.album || '',
+    artwork: MEDIA_ICON,
+  });
+  setMediaPosition(document.getElementById('player'), track);
+}
+['play', 'pause'].forEach((ev) => document.getElementById('player').addEventListener(ev, (e) => {
+  if (mediaSession) mediaSession.playbackState = e.target.paused ? 'paused' : 'playing';
+}));
+
 async function refresh() {
   let data;
   try {
@@ -3905,6 +4067,7 @@ function applyStatus(data) {
 
   const m = data.music || {active: false, file: null, label: null, index: -1, total: 0, tags: null};
   musicActive = !!m.active;
+  updateMediaSession(musicMode ? m : {active: false}, musicMode ? data.track_position : null);
 
   // Einziger sichtbarer Play/Pause-Knopf ist der große Button unten --
   // das <audio>-Element (ohne "controls", siehe HTML oben) folgt dessen
@@ -4032,6 +4195,16 @@ document.getElementById('btn-next-track').addEventListener('click', async () => 
   } catch (e) {
     setActionMsg(t('common_error', {msg: e.message}));
   }
+});
+// Über die Knöpfe statt direkt: click() auf einem gesperrten Knopf tut nichts.
+// Der Umschalter richtet sich nach musicActive, also muss es die Prüfung auch.
+setMediaActions({
+  previoustrack: () => document.getElementById('btn-prev-track').click(),
+  nexttrack: () => document.getElementById('btn-next-track').click(),
+  play: () => {
+    if (!musicActive && document.getElementById('player').paused) document.getElementById('btn-play-stop').click();
+  },
+  pause: () => { if (musicActive) document.getElementById('btn-play-stop').click(); },
 });
 // Kategorie-/Favoriten-Buttons (Phase 2, music_query.py) -- derselbe
 // /api/music/play-Endpoint wie der große Play-Button oben, nur mit
@@ -7576,7 +7749,8 @@ _I18N_CSS = """
 
 def _render_i18n_variants(template: str, template_name: str) -> dict:
     template = (template.replace("%%UPDATE_BANNER%%", _UPDATE_BANNER_HTML)
-                .replace("%%UPDATE_JS%%", _UPDATE_JS))
+                .replace("%%UPDATE_JS%%", _UPDATE_JS)
+                .replace("%%MEDIA_SESSION_JS%%", _MEDIA_SESSION_JS))
     _check_i18n_coverage(template, template_name)
     variants = {}
     for lang in i18n.LANGUAGES:

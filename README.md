@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.47.0%20%C2%B7%202026-12-30%2006:38%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.48.0%20%C2%B7%202027-01-01%2012:02%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.48.0 (01.01.2027):** Titel, Interpret und Senderlogo stehen jetzt auch in "Aktuelle Wiedergabe" auf dem Mac, auf dem Sperrbildschirm und bei den Medientasten, Sender wechseln inklusive ([Anleitung](#medientasten-und-sperrbildschirm)).
 
 **v1.47.0 (30.12.2026):** Trailer lernen, zunächst im Probebetrieb: Unter `/trailer` bestätigst du Aufnahmen vom ZAPPEN, danach notiert RadioSabbelNich, wo sie wieder laufen ([Anleitung](#trailer-lernen-probebetrieb)). Umgeschaltet wird noch nicht.
 
@@ -204,6 +206,7 @@ Jens aus Hamburg
   - [Im Heimnetz automatisch finden (DLNA)](#im-heimnetz-automatisch-finden-dlna)
   - [Fernsteuern per API](#fernsteuern-per-api)
   - [Statistik und Ereignisse per API abholen](#statistik-und-ereignisse-per-api-abholen)
+  - [Medientasten und Sperrbildschirm](#medientasten-und-sperrbildschirm)
   - [Als App installieren (PWA)](#als-app-installieren-pwa)
 - [Android-App (eigenständige Zweitumsetzung)](#android-app-eigenständige-zweitumsetzung)
 - [Architektur](#architektur)
@@ -244,6 +247,7 @@ Jens aus Hamburg
   - [Automatic discovery on the home network (DLNA)](#automatic-discovery-on-the-home-network-dlna)
   - [Remote control API](#remote-control-api)
   - [Fetching statistics and events via API](#fetching-statistics-and-events-via-api)
+  - [Media keys and lock screen](#media-keys-and-lock-screen)
   - [Installing as an app (PWA)](#installing-as-an-app-pwa)
 - [Android app (separate second implementation)](#android-app-separate-second-implementation)
 - [Architecture](#architecture)
@@ -1538,6 +1542,22 @@ Stockt die Wiedergabe auf der Startseite, meldet der Browser das ans Radio, mit
 Dauer und bei Chrome auf Android auch, ob WLAN oder Mobilfunk aktiv war. So lässt
 sich ein Funkloch von einem Fehler des Radios unterscheiden.
 
+### Medientasten und Sperrbildschirm
+
+Läuft der Ton im Browser, meldet die Seite dem Betriebssystem, was gerade
+spielt: auf dem Mac unter "Aktuelle Wiedergabe", sonst auf dem
+Sperrbildschirm oder in der Medienanzeige. Vor und Zurück wechseln auf der
+Startseite den Sender, unter `/musik` den Titel.
+
+Play und Pause wirken wie der Start/Stopp-Knopf der Seite. Auf der Startseite
+trennt Pause die Verbindung ganz, danach verschwindet die Anzeige je nach
+Browser. Dann startet nur der Knopf auf der Seite wieder.
+
+Kennt RadioSabbelNich die Länge des Songs (meist von iTunes), meldet es sie mit.
+Programme wie Vorssaint brauchen sie für die Suche nach Liedtexten, zuverlässig
+klappt das bisher nicht. Die Stelle im Song ist geschätzt: Beim Einschalten
+mitten im Lied stimmt sie nicht, spulen geht nicht.
+
 ### Als App installieren (PWA)
 
 Die Player-Seite ist als Progressive Web App installierbar — praktisch fürs
@@ -2133,7 +2153,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.47.0%20%C2%B7%202026-12-30%2006:38%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.48.0%20%C2%B7%202027-01-01%2012:02%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2146,6 +2166,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.48.0 (2027-01-01):** Title, artist and station logo now also show up in "Now Playing" on the Mac and on lock screens, and media keys work, including switching stations ([instructions](#media-keys-and-lock-screen)).
 
 **v1.47.0 (2026-12-30):** Learning trailers, in trial mode for now: confirm recordings made with ZAP at `/trailer`, and RadioSabbelNich notes where they run again ([instructions](#learning-trailers-trial-mode)). Nothing is switched yet.
 
@@ -3510,6 +3532,22 @@ is off.
 If playback stalls on the start page, the browser reports it to the radio with
 its duration and, in Chrome on Android, whether Wi-Fi or mobile data was in use.
 That helps tell a dead spot from a fault in the radio.
+
+### Media keys and lock screen
+
+While audio plays in the browser, the page tells the operating system what is
+on: under "Now Playing" on the Mac, elsewhere on the lock screen or in the
+media display. Next and previous switch the station on the start page and the
+track on `/musik`.
+
+Play and pause act like the page's start/stop button. On the start page, pause
+closes the connection completely, and depending on the browser the display then
+disappears. After that only the button on the page starts it again.
+
+If RadioSabbelNich knows the length of the song (mostly from iTunes), it reports
+that too. Tools like Vorssaint need it to look up lyrics, but that does not work
+reliably yet. The position in the song is an estimate: it is wrong when you tune
+in halfway, and you cannot seek.
 
 ### Installing as an app (PWA)
 

@@ -109,7 +109,8 @@ Details und Abwägung in `android-app/SESSION.md`.
 Unit-Tests (`unittest`, ohne Zusatzpakete) gibt es seit v1.4.0 für neue
 Logik unter `tests/`; sie müssen vor jedem Commit grün sein:
 `python3 -m unittest discover -s tests`. Die Tests des Update-Helfers brauchen
-`git` und laufen nur auf dem Host, die der Weboberfläche nur im Container. Für alles andere läuft die
+`git`, die der Media Session `node`; beide laufen nur auf dem Host, die der
+Weboberfläche nur im Container. Für alles andere läuft die
 Verifikation weiter über die unten beschriebenen manuellen Muster und wird in
 SESSION.md protokolliert.
 

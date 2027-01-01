@@ -12279,3 +12279,48 @@ keine Messung der KI. An die KI wurde nichts gesendet.
 **Deployt am 2026-12-30, 06:42 Uhr (v1.46.0 und v1.47.0):** Player-Ordner übernommen (800
 Titel), die drei Ordner der Pause unverändert, Stream mit Ton, alle Seiten antworten, keine
 Fehler im Log.
+
+## 2027-01-01: Media Session für Startseite und /musik (v1.48.0)
+
+**Auslöser:** macOS zeigte unter "Aktuelle Wiedergabe" nur Seitentitel und Browser-Logo.
+
+**Umsetzung:** `_MEDIA_SESSION_JS` (gemeinsam) und je Seite ein `updateMediaSession()`.
+Cover aus der Musiksammlung haben keinen Endpunkt, dort steht das Icon.
+
+**Abweichung vom Auftrag:** Das Logo geht nicht mit seinem `src` hinaus, sondern auf 256 px
+vergrößert. Chromium verlangt mindestens 71 px (`kMinImageSize`), alle 155 Logos des
+Nutzers haben höchstens 64 px.
+
+**Selbst festgelegt:** Nach dem Stopp auf der Startseite wird die Anzeige geräumt. Beim
+Senderwechsel steht sofort der neue Sendername da. Im Player-Modus steht ohne Titel
+"RadioSabbelNich" statt des letzten Radiosenders.
+
+**Verifiziert:** Neue Tests mit `node`. Eigene Instanz in Chromium (headless, Linux) mit
+nachgestellten Status-Antworten, ausgelesen über `navigator.mediaSession` und über MPRIS:
+Start, Titel- und Senderwechsel, defektes Logo, Nachrichten-Pause, angehalten,
+Player-Modus, Stopp, `/musik`. Tasten über MPRIS ausgelöst, gesperrte Knöpfe lösten keine
+Anfrage aus. Ohne Änderung in 4 s keine Neusetzung. Das rohe 64-px-Logo ergab das
+Browser-Logo, das vergrößerte kam an.
+
+**Befund:** Nach dem Stopp auf der Startseite startet die Play-Taste nicht wieder, weil
+Chromium die Sitzung mit der entladenen Quelle beendet. Unter `/musik` geht es.
+
+**Nachtrag, Liedtexte in Vorssaint:** Der erste Stand lief beim Nutzer am Mac, ein Liedtext
+fehlte aber. Laut Quelltext sucht Vorssaint nur mit einer Dauer zwischen 1 s und 1 h, die auf
+2 s zu lrclib.net passt. Der Auftrag schloss Dauer und Position aus, der Nutzer hat das danach
+ausdrücklich freigegeben. Gemeldet werden jetzt beide, die Position geschätzt.
+
+**Verifiziert (Nachtrag):** Chromium über MPRIS: Länge 214 s, Position 70,5 s bei rechnerisch
+68,8 s, in 6 s keine Neusetzung, neuer Titel beginnt bei 0. Stichprobe mit 12 bekannten Songs:
+iTunes nannte für 11 eine Dauer, zu 10 davon hat lrclib einen synchronen Text innerhalb
+von 2 s. "OMD - Enola Gay" findet iTunes nicht, dort heißt die Band anders.
+
+**Noch offen:** Liedtexte am Mac. Nicht getestet sind Safari, Firefox und Handys.
+
+**Deployt am 2027-01-01, 12:02 Uhr (v1.48.0, noch ohne Commit):** Live geprüft, der Status
+liefert zu "We Built This City" 296 s Dauer. Die Dateien zu RadioSabbelNich im
+Agentenordner sind in `RadioSabbelNich.md` zusammengeführt, die Originale liegen dort
+unter `_Archiv/Behalten/RadioSabbelNich/`.
+
+**Ergebnis beim Nutzer:** Titel, Cover und Tasten laufen am Mac. Der Liedtext klappt nicht wie
+gewünscht. Der Nutzer lässt es vorerst so, die Ursache ist nicht untersucht.
