@@ -680,7 +680,11 @@ trl_err_invalid=Nieprawidłowa wartość.
 
 usage_intro=RadioSabbelNich powstał na moje zamówienie tylko dla mnie. Ale GitHub pokazuje czasem prawie 100 pobrań po aktualizacji.
 usage_question=Czy radio może raz dziennie anonimowo zgłaszać, że działa?
-usage_detail=Do blarks.de trafia tylko wersja, liczba dni od ostatniego zgłoszenia (do 30) oraz informacja, czy pierwsze było co najmniej 90 dni temu. Bez identyfikatora i historii słuchania. Możesz to wyłączyć w sekcji System.
+usage_detail=Do radiosabbelnich.de trafia typ zgłoszenia, wersja, liczba dni od ostatniego zgłoszenia (do 30) i informacja, czy od pierwszego minęło co najmniej 90 dni. Bez identyfikatora i historii słuchania. Możesz to zmienić w sekcji System.
 usage_no=Nie, dziękuję
-usage_yes=Tak, chętnie
-usage_toggle=Zezwól na codzienny anonimowy raport
+usage_yes=Tak, codziennie
+usage_toggle=Dobrowolne zgłoszenie
+usage_quote=Albo, Wasilij, tylko jeden ping.
+usage_once=Tylko raz
+usage_geo=Zezwól na oszacowanie kraju i okolicy na podstawie adresu IP. Adres IP nie jest zapisywany.
+usage_done=Radio już podjęło próbę wysłania. Nie będzie kolejnych zgłoszeń.

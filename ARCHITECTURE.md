@@ -37,7 +37,7 @@
 - [Config-Seite](#config-seite)
 - [Media Session (Medientasten, "Aktuelle Wiedergabe")](#media-session-medientasten-aktuelle-wiedergabe)
 - [Mehrsprachiges Web-Interface (i18n.py)](#mehrsprachiges-web-interface-i18npy)
-- [Freiwillige Tagesmeldung (usage_report.py)](#freiwillige-tagesmeldung-usage_reportpy)
+- [Freiwillige Meldung (usage_report.py)](#freiwillige-meldung-usage_reportpy)
 - [Automatische Update-Prüfung (update_check.py)](#automatische-update-prüfung-update_checkpy)
 - [Docker: Host- vs. Container-Layout](#docker-host--vs-container-layout)
 - [TLS/HTTPS (optional, `TLS_CERT_FILE`/`TLS_KEY_FILE` in `.env`)](#tlshttps-optional-tls_cert_filetls_key_file-in-env)
@@ -2381,21 +2381,25 @@ aktuell offenen Seite treffen würde. `DEFAULT_LANGUAGE` (aus
 `UI_LANGUAGE` in `.env`) wirkt nur bei einer Neuinstallation ohne
 bestehende `settings.json`.
 
-## Freiwillige Tagesmeldung (usage_report.py)
+## Freiwillige Meldung (usage_report.py)
 
 ```mermaid
 flowchart LR
-    W[Radio oder Musik im Browser] -->|claim, yes, no| A[POST /api/usage]
-    S[Konfiguration System] -->|status, on, off| A
+    W[Radio oder Musik im Browser] -->|claim, yes, once, no| A[POST /api/usage]
+    S[Konfiguration System] -->|status, on, single, off| A
     A --> R[Reporter im Webserver]
     R <--> F[data/usage/state.json]
-    R -->|nur mit Zustimmung, HTTPS| B[blarks.de/radio/aktiv]
+    R -->|nur mit Zustimmung, HTTPS| B[radiosabbelnich.de/radio/aktiv]
     B --> T[Getrennte Tageszähler]
 ```
 
-Der Webserver startet genau einen eigenen Thread. Bei abgeschaltetem Webserver startet auch kein Melder. Nur eine sichtbare Hauptseite reserviert die Frage, kein einfacher Seitenabruf, keine Vorschau im iframe und kein Service Worker. Die erste Reservierung schreibt unter einer Sperre vor der Anzeige den ausgeschalteten Zustand. Damit erscheint die Frage auch bei gleichzeitigen Browsern höchstens einmal. Wird die Seite ohne Entscheidung verlassen, bleibt nur noch der Schalter in System. Eine dort getroffene Entscheidung hat Vorrang vor einem noch offenen Dialog. Änderungen brauchen einen lokalen JSON-POST, ohne zusätzliche Anmeldung wie die übrige Konfiguration.
+Der Webserver startet genau einen eigenen Thread. Bei abgeschaltetem Webserver startet auch kein Melder. Nur eine sichtbare Hauptseite reserviert die Frage, kein einfacher Seitenabruf, keine Vorschau im iframe und kein Service Worker. Die erste Reservierung schreibt unter einer Sperre vor der Anzeige den ausgeschalteten Zustand. Damit erscheint die Frage auch bei gleichzeitigen Browsern höchstens einmal. Wird die Seite ohne Entscheidung verlassen, bleibt nur noch die Auswahl in System. Eine dort getroffene Entscheidung hat Vorrang vor einem noch offenen Dialog. Änderungen brauchen einen lokalen JSON-POST, ohne zusätzliche Anmeldung wie die übrige Konfiguration.
 
 Das eigene Verzeichnis wird als Ganzes eingebunden, damit der Melder atomar schreiben kann. Ein fehlender oder fehlerhafter Zustand erlaubt keine Übertragung. Der Melder wacht bei Änderungen und alle fünf Minuten auf. Er trägt den UTC-Tag des Versuchs vor dem Senden ein, damit ein Neustart oder ein verlorenes Antwortpaket keinen zweiten Versuch auslöst. Nur HTTP 204 setzt den ersten und letzten bestätigten Tag. Der Audiopfad wartet nie auf das Netz.
+
+Die bisherige Eigenschaft `enabled` gilt ausschließlich für tägliche Meldungen. Im Einmalmodus bleibt sie auch für alte Programmversionen aus. `once` erlaubt genau einen Versuch, solange `attempt` fehlt. Auch ein früherer Tagesversuch zählt. Das Umschalten zwischen den Modi löscht diese Historie nicht. Die Dialogaktionen sind nur bei offener Frage zulässig, die Systemauswahl gilt auch danach.
+
+Der HTTPS-POST ergänzt `version`, `gap` und `long` um `mode` (once oder daily) und das separat freizugebende `geo` (standardmäßig false). Erst bei Freigabe schätzt der Empfänger Land und Ort aus der Verbindungs-IP mit einer lokalen Datenbank. Die IP wird nicht gespeichert. Es gibt keine zweite Zieladresse und keine Weiterleitung. Frühere Versionen erreichen denselben Empfänger weiter über die alte Domain.
 
 Das Radio übermittelt keine Kennung. Für ein Zeitfenster zählt der Empfänger jede Meldung, deren Vorgänger vor dem Fenster liegt. Dafür reichen getrennte Tageszähler nach Abstand (0 für Erstmeldung, 1 bis 30, größere Abstände als 30), Version und ein Zähler für Erstmeldung vor mindestens 90 Tagen. Dadurch lässt sich auch bei mehrtägigen Pausen die Zahl der meldenden Installationen für bis zu 30 Tage schätzen. Ausbleibende Bestätigungen, falsche Systemuhren, Meldungen über Mitternacht, gelöschte oder kopierte Datenordner und unberechtigte Einsendungen können die Zahlen verzerren.
 

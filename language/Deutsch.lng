@@ -722,7 +722,11 @@ trl_err_invalid=Ungültige Angabe.
 
 usage_intro=Ich habe RadioSabbelNich eigentlich nur für mich selbst entwickeln lassen. Aber laut GitHub wird das Projekt nach einem Update manchmal fast 100-mal heruntergeladen.
 usage_question=Darf dein Radio einmal täglich anonym melden, dass es läuft?
-usage_detail=An blarks.de gehen nur die Version, der Abstand zur letzten Meldung (bis 30 Tage) und ob die erste mindestens 90 Tage zurückliegt. Keine Kennung, keine Hörgewohnheiten. Unter „System“ jederzeit abschaltbar.
+usage_detail=An radiosabbelnich.de gehen Meldeart, Version, Tage seit der letzten Meldung (bis 30) und ob die erste mindestens 90 Tage zurückliegt. Keine Kennung, keine Hörgewohnheiten. Unter „System“ änderbar.
 usage_no=Nein, danke
-usage_yes=Ja, gerne!
-usage_toggle=Anonyme Tagesmeldung erlauben
+usage_yes=Ja, täglich
+usage_toggle=Freiwillige Meldung
+usage_quote=Alternativ: Vasili, nur ein Ping.
+usage_once=Nur einmal
+usage_geo=Land und ungefähren Ort aus der IP schätzen lassen. Die IP wird nicht gespeichert.
+usage_done=Das Radio hat schon einen Sendeversuch gemacht. Es folgen keine weiteren Meldungen.

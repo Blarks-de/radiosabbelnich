@@ -679,7 +679,11 @@ trl_err_invalid=Ogiltigt värde.
 
 usage_intro=Jag lät utveckla RadioSabbelNich bara för mig själv. Men GitHub visar ibland nästan 100 hämtningar efter en uppdatering.
 usage_question=Får din radio anonymt meddela en gång om dagen att den är igång?
-usage_detail=Bara versionen, dagar sedan senaste rapporten (högst 30) och om den första var för minst 90 dagar sedan skickas till blarks.de. Inget ID eller lyssningshistorik. Kan stängas av under System.
+usage_detail=Rapporttyp, version, dagar sedan senaste rapporten (högst 30) och om den första var för minst 90 dagar sedan skickas till radiosabbelnich.de. Inget ID eller lyssningshistorik. Kan ändras under System.
 usage_no=Nej tack
-usage_yes=Ja, gärna
-usage_toggle=Tillåt anonym daglig rapport
+usage_yes=Ja, dagligen
+usage_toggle=Frivillig rapport
+usage_quote=Eller, Vasili, bara ett ping.
+usage_once=Bara en gång
+usage_geo=Tillåt uppskattning av land och område via IP-adressen. IP-adressen sparas inte.
+usage_done=Radion har redan försökt skicka. Inga fler rapporter skickas.

@@ -679,7 +679,11 @@ trl_err_invalid=输入无效。
 
 usage_intro=我原本只是为自己请人开发了 RadioSabbelNich。但 GitHub 显示，有时更新后下载量接近 100 次。
 usage_question=可以让你的收音机每天匿名报告一次它正在运行吗？
-usage_detail=仅向 blarks.de 发送版本、距上次报告的天数（最多 30 天）以及距首次报告是否已满 90 天。不含标识符或收听记录。可随时在系统设置中关闭。
+usage_detail=向 radiosabbelnich.de 发送报告类型、版本、距上次报告的天数（最多 30 天）以及距首次报告是否已满 90 天。不含标识符或收听记录。可在系统设置中更改。
 usage_no=不了，谢谢
-usage_yes=可以
-usage_toggle=允许每天匿名报告
+usage_yes=每天一次
+usage_toggle=自愿报告
+usage_quote=或者，瓦西里，只发一次信号。
+usage_once=仅一次
+usage_geo=允许通过 IP 地址估算国家和大致地区。不会保存 IP 地址。
+usage_done=收音机已尝试发送，不会再报告。

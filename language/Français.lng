@@ -680,7 +680,11 @@ trl_err_invalid=Saisie non valide.
 
 usage_intro=J’ai fait développer RadioSabbelNich pour moi seul. Pourtant GitHub indique parfois près de 100 téléchargements après une mise à jour.
 usage_question=Ta radio peut-elle signaler anonymement une fois par jour qu’elle fonctionne ?
-usage_detail=Seuls la version, les jours depuis le dernier signal (30 maximum) et le fait que le premier date d’au moins 90 jours sont envoyés à blarks.de. Aucun identifiant ni historique d’écoute. Désactivation possible dans Système.
+usage_detail=radiosabbelnich.de reçoit le type de signal, la version, les jours depuis le dernier signal (30 maximum) et si le premier date d’au moins 90 jours. Aucun identifiant ni historique d’écoute. Modifiable dans Système.
 usage_no=Non merci
-usage_yes=Oui, bien sûr
-usage_toggle=Autoriser le signal quotidien anonyme
+usage_yes=Oui, chaque jour
+usage_toggle=Signal facultatif
+usage_quote=Ou alors, Vassili, un seul ping.
+usage_once=Une seule fois
+usage_geo=Autoriser une estimation du pays et de la zone à partir de l’IP. L’IP n’est pas enregistrée.
+usage_done=La radio a déjà tenté un envoi. Elle n’enverra plus rien.

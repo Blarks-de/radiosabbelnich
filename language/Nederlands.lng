@@ -679,7 +679,11 @@ trl_err_invalid=Ongeldige invoer.
 
 usage_intro=Ik heb RadioSabbelNich voor mezelf laten maken. Maar GitHub toont soms bijna 100 downloads na een update.
 usage_question=Mag je radio eens per dag anoniem melden dat hij draait?
-usage_detail=Alleen de versie, dagen sinds de laatste melding (maximaal 30) en of de eerste minstens 90 dagen geleden was gaan naar blarks.de. Geen ID of luistergeschiedenis. Uit te zetten onder Systeem.
+usage_detail=radiosabbelnich.de krijgt het type melding, de versie, dagen sinds de laatste melding (maximaal 30) en of de eerste minstens 90 dagen geleden was. Geen ID of luistergeschiedenis. Aan te passen onder Systeem.
 usage_no=Nee, bedankt
-usage_yes=Ja, graag
-usage_toggle=Anonieme dagelijkse melding toestaan
+usage_yes=Ja, dagelijks
+usage_toggle=Vrijwillige melding
+usage_quote=Of, Vasili, maar één ping.
+usage_once=Eenmalig
+usage_geo=Land en omgeving laten schatten via het IP-adres. Het IP-adres wordt niet opgeslagen.
+usage_done=De radio heeft al een verzendpoging gedaan. Er volgen geen meldingen meer.

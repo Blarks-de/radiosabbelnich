@@ -679,7 +679,11 @@ trl_err_invalid=Dat gellt nich.
 
 usage_intro=Ik heff RadioSabbelNich egentlich bloots för mi sülvst maken laten. Man GitHub wiest na en Update männigmaal meist 100 Downloads.
 usage_question=Dörv dien Radio eenmaal an’n Dag anonym mellen, dat dat löppt?
-usage_detail=Na blarks.de gaht bloots de Verschoon, de Daag siet de letzte Mellen (bet 30) un wat de eerste tominnst 90 Daag her is. Keen Kennung, keen Höörverloop. Ünner System kannst dat utmaken.
+usage_detail=Na radiosabbelnich.de gaht de Oort vun Mellen, de Verschoon, de Daag siet de letzte Mellen (bet 30) un wat de eerste tominnst 90 Daag her is. Keen Kennung, keen Höörverloop. Ünner System kannst dat ännern.
 usage_no=Nee, dank di
-usage_yes=Jo, geern
-usage_toggle=Anonyme Dagmellen tolaten
+usage_yes=Jo, elkeen Dag
+usage_toggle=Friewillige Mellen
+usage_quote=Oder, Vasili, bloots een Ping.
+usage_once=Bloots eenmaal
+usage_geo=Land un ungefähren Oort ut de IP schätzen laten. De IP warrt nich spiekert.
+usage_done=Dat Radio hett al versöcht to sennen. Dor kummt nix mehr na.

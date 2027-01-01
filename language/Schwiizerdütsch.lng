@@ -679,7 +679,11 @@ trl_err_invalid=Ungültigi Aagab.
 
 usage_intro=Ich ha RadioSabbelNich eigentlich nume für mich la entwickle. Aber GitHub zeigt nach eme Update mängisch fascht 100 Downloads.
 usage_question=Darf dis Radio einisch am Tag anonym mälde, dass es lauft?
-usage_detail=A blarks.de gönd nume d Version, d Täg sit de letschte Mäldig (bis 30) und öb di erscht mindestens 90 Täg her isch. Kei Kennig, kei Hörverlauf. Under System chasch das abschalte.
+usage_detail=A radiosabbelnich.de gönd d Art vo de Mäldig, d Version, d Täg sit de letschte Mäldig (bis 30) und öb di erscht mindestens 90 Täg her isch. Kei Kennig, kei Hörverlauf. Under System chasch das ändere.
 usage_no=Nei, danke
-usage_yes=Ja, gärn
-usage_toggle=Anonymi Tagesmäldig erlaube
+usage_yes=Ja, jede Tag
+usage_toggle=Friiwilligi Mäldig
+usage_quote=Oder, Vasili, nume ein Ping.
+usage_once=Nume einisch
+usage_geo=Land und ungefähre Ort us de IP schätze laa. D IP wird nöd gspeicheret.
+usage_done=S Radio hät scho probiert z sende. Es git kei wiitere Mäldige.

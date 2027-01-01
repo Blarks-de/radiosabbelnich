@@ -679,7 +679,11 @@ trl_err_invalid=Virheellinen arvo.
 
 usage_intro=Teetin RadioSabbelNichin vain itselleni. GitHub näyttää kuitenkin joskus lähes 100 latausta päivityksen jälkeen.
 usage_question=Saako radiosi ilmoittaa nimettömästi kerran päivässä, että se on käynnissä?
-usage_detail=blarks.de saa vain version, päivät edellisestä ilmoituksesta (enintään 30) ja tiedon, oliko ensimmäinen vähintään 90 päivää sitten. Ei tunnistetta tai kuunteluhistoriaa. Voit poistaa toiminnon käytöstä järjestelmäasetuksissa.
+usage_detail=radiosabbelnich.de saa ilmoitustyypin, version, päivät edellisestä ilmoituksesta (enintään 30) ja tiedon, oliko ensimmäinen vähintään 90 päivää sitten. Ei tunnistetta tai kuunteluhistoriaa. Voit muuttaa valintaa järjestelmäasetuksissa.
 usage_no=Ei kiitos
-usage_yes=Kyllä
-usage_toggle=Salli nimetön päiväilmoitus
+usage_yes=Kyllä, päivittäin
+usage_toggle=Vapaaehtoinen ilmoitus
+usage_quote=Tai, Vasili, vain yksi ping.
+usage_once=Vain kerran
+usage_geo=Salli maan ja alueen arviointi IP-osoitteesta. IP-osoitetta ei tallenneta.
+usage_done=Radio on jo yrittänyt lähettää ilmoituksen. Uusia ilmoituksia ei lähetetä.

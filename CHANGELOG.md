@@ -15,7 +15,7 @@ Umfrage:
 Benutzt sonst noch jemand außer mir RadioSabbelNich?
 -----------------------------------------------------
 
-Die freiwillige Tagesmeldung lässt sich unter „System“ einschalten. Über persönliche Rückmeldungen freue ich mich weiterhin.
+Unter „System“ kannst du dich einmalig oder täglich melden. Über persönliche Rückmeldungen freue ich mich weiterhin.
 
 [github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
 
@@ -29,7 +29,7 @@ Survey (English version):
 Is anyone besides me using RadioSabbelNich?
 -----------------------------------------------------
 
-You can enable the optional daily report under System. I still appreciate personal feedback.
+Under System you can choose a single ping or daily reports. I still appreciate personal feedback.
 
 [github.com/Blarks-de/radiosabbelnich/discussions/1](https://github.com/Blarks-de/radiosabbelnich/discussions/1)
 
@@ -148,6 +148,8 @@ nicht der Umbenennungsvorgang selbst der Inhalt eines Eintrags ist.
 - GPLv3-Lizenzierung, Inhaltsverzeichnisse für README.md/ARCHITECTURE.md
 
 ## 2027-01-01
+
+- v1.50.0 · Einmaliger Ping als Alternative zur Tagesmeldung. Beide gehen an radiosabbelnich.de, mit gesonderter Freigabe für Land und ungefähren Ort.
 
 - v1.49.0 · Einmalige Frage zur freiwilligen anonymen Tagesmeldung, jederzeit unter System änderbar.
 

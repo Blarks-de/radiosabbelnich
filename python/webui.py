@@ -1902,34 +1902,66 @@ _USAGE = usage_report.Reporter(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "usage", "state.json"),
     version_number())
 
+_USAGE_DIALOG = """
+<dialog id="usage-prompt" aria-labelledby="usage-question" style="box-sizing:border-box;width:min(92vw,30rem);max-height:88vh;overflow:auto;padding:1.2rem;border:1px solid #536474;color:#f5f7fb;background:#15202e;border-radius:16px;text-align:start;line-height:1.45">
+  <p data-i18n="usage_intro" style="margin:0 0 .8rem"></p>
+  <strong id="usage-question" data-i18n="usage_question" style="font-size:1.1rem"></strong>
+  <div data-i18n="usage_quote" style="color:#81e7c1;margin-top:.4rem"></div>
+  <p data-i18n="usage_detail" style="color:#c6d6e5;font-size:.92rem;overflow-wrap:anywhere"></p>
+  <label style="display:flex;align-items:start;gap:.45rem;margin-bottom:1rem;font-size:.92rem">
+    <input id="usage-geo" type="checkbox" autocomplete="off"><span data-i18n="usage_geo"></span>
+  </label>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <button type="button" value="no" autofocus data-i18n="usage_no" style="flex:1 1 6rem;background:#33475d;color:white;border:0;border-radius:9px;padding:.7rem;font:inherit;cursor:pointer"></button>
+    <button type="button" value="once" data-i18n="usage_once" style="flex:1 1 6rem;background:#81e7c1;color:#102220;border:0;border-radius:9px;padding:.7rem;font:inherit;cursor:pointer"></button>
+    <button type="button" value="yes" data-i18n="usage_yes" style="flex:1 1 6rem;background:#81e7c1;color:#102220;border:0;border-radius:9px;padding:.7rem;font:inherit;cursor:pointer"></button>
+  </div>
+  <div id="usage-message" role="status"></div>
+</dialog>"""
+
 _USAGE_JS = """
 (() => {
   const box = document.getElementById('usage-setting');
   const dialog = document.getElementById('usage-prompt');
   const message = document.getElementById('usage-message');
-  const toggle = document.getElementById('usage-enabled');
+  const geo = document.getElementById('usage-geo');
   async function preference(action) {
     const response = await fetch('/api/usage', {method:'POST',
-      headers:{'Content-Type':'application/json'}, body:JSON.stringify({action})});
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, geo:geo.checked && !geo.disabled})});
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return response.json();
   }
   function failed(e) { message.textContent = t('common_error', {msg:e.message}); }
   if (box) {
-    preference('status').then(data => {
-      toggle.checked = data.enabled;
-      toggle.disabled = false;
-    }).catch(failed);
-    toggle.onchange = async () => {
-      toggle.disabled = true;
+    const mode = document.getElementById('usage-mode');
+    const save = document.getElementById('usage-save');
+    const done = document.getElementById('usage-done');
+    let attempted = false;
+    function refresh() {
+      done.hidden = !(attempted && mode.value === 'single');
+      geo.disabled = mode.value === 'off' || !done.hidden;
+      message.textContent = '';
+    }
+    function render(data) {
+      mode.value = data.enabled ? 'on' : data.once ? 'single' : 'off';
+      geo.checked = data.geo;
+      attempted = data.attempted;
+      mode.disabled = save.disabled = false;
+      refresh();
+    }
+    preference('status').then(render).catch(failed);
+    mode.onchange = geo.onchange = refresh;
+    save.onclick = async () => {
+      mode.disabled = save.disabled = true;
+      const result = preference(mode.value);
+      geo.disabled = true;
       try {
-        const data = await preference(toggle.checked ? 'on' : 'off');
-        toggle.checked = data.enabled;
+        render(await result);
         message.textContent = t('cfg_saved');
-      } catch(e) { toggle.checked = !toggle.checked; failed(e); }
-      finally { toggle.disabled = false; }
+      } catch(e) { mode.disabled = save.disabled = false; refresh(); failed(e); }
     };
   } else if (dialog && window.self === window.top && typeof dialog.showModal === 'function') {
+    geo.checked = false;
     async function ask() {
       if (document.visibilityState !== 'visible') return;
       document.removeEventListener('visibilitychange', ask);
@@ -2396,16 +2428,7 @@ _PAGE_HTML = """<!doctype html>
 <img class="banner" src="/radiosabbelnich.webp" alt="RadioSabbelNich">
 <div class="version-tag">%%VERSION%%</div>
 %%UPDATE_BANNER%%
-<dialog id="usage-prompt" aria-labelledby="usage-question" style="box-sizing:border-box;width:min(92vw,30rem);max-height:88vh;overflow:auto;padding:1.35rem;border:1px solid #536474;color:#f5f7fb;background:#15202e;border-radius:16px;text-align:start;line-height:1.5">
-  <p data-i18n="usage_intro" style="margin:0 0 .8rem"></p>
-  <strong id="usage-question" data-i18n="usage_question" style="font-size:1.14rem"></strong>
-  <p data-i18n="usage_detail" style="color:#c6d6e5;font-size:.92rem"></p>
-  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-    <button type="button" value="no" autofocus data-i18n="usage_no" style="flex:1;min-width:7rem;background:#33475d;color:white;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
-    <button type="button" value="yes" data-i18n="usage_yes" style="flex:1;min-width:7rem;background:#81e7c1;color:#102220;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
-  </div>
-  <div id="usage-message" role="status"></div>
-</dialog>
+%%USAGE_DIALOG%%
 <h1 class="sr-only">RadioSabbelNich</h1>
 <div id="now-playing-box">
   <div id="current" data-i18n="common_loading">Lade …</div>
@@ -3912,16 +3935,7 @@ _MUSIC_PAGE_HTML = """<!doctype html>
 <body>
 <div class="version-tag">%%VERSION%%</div>
 %%UPDATE_BANNER%%
-<dialog id="usage-prompt" aria-labelledby="usage-question" style="box-sizing:border-box;width:min(92vw,30rem);max-height:88vh;overflow:auto;padding:1.35rem;border:1px solid #536474;color:#f5f7fb;background:#15202e;border-radius:16px;text-align:start;line-height:1.5">
-  <p data-i18n="usage_intro" style="margin:0 0 .8rem"></p>
-  <strong id="usage-question" data-i18n="usage_question" style="font-size:1.14rem"></strong>
-  <p data-i18n="usage_detail" style="color:#c6d6e5;font-size:.92rem"></p>
-  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-    <button type="button" value="no" autofocus data-i18n="usage_no" style="flex:1;min-width:7rem;background:#33475d;color:white;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
-    <button type="button" value="yes" data-i18n="usage_yes" style="flex:1;min-width:7rem;background:#81e7c1;color:#102220;border:0;border-radius:9px;padding:.8rem;font:inherit;cursor:pointer"></button>
-  </div>
-  <div id="usage-message" role="status"></div>
-</dialog>
+%%USAGE_DIALOG%%
 <div class="mode-toggle">
   <button id="mode-radio-btn" title="Radio" data-i18n-title="mode_radio_alt">
     <img class="nav-img" src="/icon-radio.webp?v=2" alt="Radio" data-i18n-alt="mode_radio_alt" width="256" height="246">
@@ -5287,8 +5301,17 @@ _CONFIG_PAGE_HTML = """<!doctype html>
 </section>
 
 <section class="card" id="usage-setting">
-  <label><input id="usage-enabled" type="checkbox" disabled> <span data-i18n="usage_toggle"></span></label>
+  <label><span data-i18n="usage_toggle"></span>
+    <select id="usage-mode" disabled>
+      <option value="off" data-i18n="usage_no"></option>
+      <option value="single" data-i18n="usage_once"></option>
+      <option value="on" data-i18n="usage_yes"></option>
+    </select>
+  </label>
   <p class="hint" data-i18n="usage_detail"></p>
+  <p id="usage-done" hidden data-i18n="usage_done"></p>
+  <label class="checkbox"><input type="checkbox" id="usage-geo" disabled> <span data-i18n="usage_geo"></span></label>
+  <button type="button" id="usage-save" disabled data-i18n="common_save"></button>
   <div id="usage-message" role="status"></div>
 </section>
 <section class="card" id="update-check-card">
@@ -7829,6 +7852,7 @@ _I18N_CSS = """
 
 def _render_i18n_variants(template: str, template_name: str) -> dict:
     template = (template.replace("%%UPDATE_BANNER%%", _UPDATE_BANNER_HTML)
+                .replace("%%USAGE_DIALOG%%", _USAGE_DIALOG)
                 .replace("%%UPDATE_JS%%", _UPDATE_JS + "\n" + _USAGE_JS)
                 .replace("%%MEDIA_SESSION_JS%%", _MEDIA_SESSION_JS))
     _check_i18n_coverage(template, template_name)
@@ -8193,7 +8217,7 @@ def make_handler(state: SwitcherState, icecast_cfg: dict, fingerprint_db_path: s
                 data = self._read_json_body()
                 if not isinstance(data, dict) or not isinstance(data.get("action"), str):
                     raise ValueError
-                result = _USAGE.preference(data["action"])
+                result = _USAGE.preference(data["action"], data.get("geo", False))
             except ValueError:
                 return self._send_json({"ok": False}, status=400)
             except OSError:

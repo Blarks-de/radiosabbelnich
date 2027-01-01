@@ -680,7 +680,11 @@ trl_err_invalid=Ugyldig angivelse.
 
 usage_intro=Jeg fik egentlig kun lavet RadioSabbelNich til mig selv. Men GitHub viser nogle gange næsten 100 downloads efter en opdatering.
 usage_question=Må din radio anonymt melde én gang om dagen, at den kører?
-usage_detail=blarks.de får kun versionen, dage siden sidste melding (op til 30), og om den første var for mindst 90 dage siden. Intet id eller lyttehistorik. Kan slås fra under System.
+usage_detail=radiosabbelnich.de får typen, versionen, dage siden sidste melding (op til 30), og om den første var for mindst 90 dage siden. Intet id eller lyttehistorik. Kan ændres under System.
 usage_no=Nej tak
-usage_yes=Ja tak
-usage_toggle=Tillad anonym daglig melding
+usage_yes=Ja, dagligt
+usage_toggle=Frivillig melding
+usage_quote=Eller, Vasili, kun ét ping.
+usage_once=Kun én gang
+usage_geo=Tillad at anslå land og område ud fra IP-adressen. Den gemmes ikke.
+usage_done=Radioen har allerede forsøgt at sende. Der kommer ikke flere meldinger.

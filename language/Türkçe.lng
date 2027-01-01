@@ -680,7 +680,11 @@ trl_err_invalid=Geçersiz giriş.
 
 usage_intro=RadioSabbelNich’i sadece kendim için yaptırmıştım. Ancak GitHub bazen güncelleme sonrası neredeyse 100 indirme gösteriyor.
 usage_question=Radyon günde bir kez çalıştığını anonim olarak bildirebilir mi?
-usage_detail=blarks.de adresine yalnızca sürüm, son bildirimden beri geçen gün (en fazla 30) ve ilk bildirimin en az 90 gün önce olup olmadığı gönderilir. Kimlik veya dinleme geçmişi yoktur. Sistem bölümünden kapatabilirsin.
+usage_detail=radiosabbelnich.de adresine bildirim türü, sürüm, son bildirimden beri geçen gün (en fazla 30) ve ilk bildirimin en az 90 gün önce olup olmadığı gönderilir. Kimlik veya dinleme geçmişi yoktur. Sistem bölümünden değiştirebilirsin.
 usage_no=Hayır, teşekkürler
-usage_yes=Evet, elbette
-usage_toggle=Günlük anonim bildirime izin ver
+usage_yes=Evet, her gün
+usage_toggle=İsteğe bağlı bildirim
+usage_quote=Ya da Vasili, tek bir ping.
+usage_once=Yalnızca bir kez
+usage_geo=IP adresinden ülke ve yaklaşık konum tahminine izin ver. IP adresi kaydedilmez.
+usage_done=Radyo zaten göndermeyi denedi. Başka bildirim gönderilmeyecek.

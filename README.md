@@ -5,7 +5,7 @@
 # RadioSabbelNich
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.49.0%20%C2%B7%202027-01-01%2014:42%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.50.0%20%C2%B7%202027-01-01%2016:22%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -20,6 +20,8 @@
 **📸 [Screenshots ansehen](screenshot/README.md)**
 
 ## Neu
+
+**v1.50.0 (01.01.2027)** „Vasili, nur ein Ping.“ Du kannst dich einmalig oder täglich melden. Land und ungefährer Ort sind freiwillig.
 
 **v1.49.0 (01.01.2027)** Das Radio fragt einmal, ob es sich freiwillig anonym melden darf. Die Entscheidung lässt sich unter „System“ ändern.
 
@@ -173,9 +175,15 @@ erreichbar machen" keine gute Idee ist.
 
 **Benutzt sonst noch jemand außer mir RadioSabbelNich?**
 
-Beim ersten sichtbaren Besuch der Radio- oder Musikseite erscheint einmal pro Installation eine Frage. Ohne ein ausdrückliches Ja bleibt die Tagesmeldung aus. Auch „Nein“, Schließen und ein Neuladen ohne Antwort lassen sie ausgeschaltet. Du kannst sie unter **Konfiguration → System** jederzeit ein- oder ausschalten. Die Einstellung gilt für das ganze Radio und bleibt im Ordner `data/usage/` über Neustarts und Updates erhalten.
+Beim ersten sichtbaren Besuch der Radio- oder Musikseite fragt das Radio einmal pro Installation, ob es sich melden darf. Unter **Konfiguration → System → Freiwillige Meldung** kannst du deine Wahl ändern und speichern. Sie bleibt im Ordner `data/usage/` über Neustarts und Updates erhalten.
 
-Mit Zustimmung meldet der laufende Docker-Dienst höchstens einmal pro UTC-Tag per HTTPS an `blarks.de/radio/aktiv`, dass er läuft. Er sendet die Programmversion, die Zahl der Tage seit der letzten bestätigten Meldung (höchstens 30, null bei der ersten) und ob die erste bestätigte Meldung mindestens 90 Tage zurückliegt. Keine Kennung, Sender, Titel, Hördauer oder Standortdaten. Die IP-Adresse ist für die Verbindung technisch sichtbar. Für diesen Pfad ist das Zugriffsprotokoll abgeschaltet. Der Empfänger führt nur Tageszähler. Auch ein Radio ohne Zuhörer kann mitgezählt werden. Es geht um laufende Installationen.
+- **Nein, danke** schaltet die Meldung aus. Auch ohne Antwort passiert nichts.
+- **Nur einmal** bedeutet genau einen Sendeversuch. Danach kommt kein weiterer Ping, auch bei einem Verbindungsfehler. Hat das Radio schon einmal eine Meldung versucht, endet der tägliche Versand ohne zusätzlichen Ping.
+- **Ja, täglich** erlaubt höchstens eine Meldung pro UTC-Tag, solange der Docker-Dienst läuft.
+
+Das Radio meldet sich per HTTPS bei `radiosabbelnich.de/radio/aktiv`. Es sendet Meldeart, Ortsfreigabe, Programmversion, Tage seit der letzten bestätigten Meldung (höchstens 30, null bei der ersten) und ob die erste bestätigte Meldung mindestens 90 Tage zurückliegt. Keine Kennung, Sender, Titel oder Hördauer. Auch ein Radio ohne Zuhörer kann mitgezählt werden.
+
+Nur mit einem zusätzlichen Häkchen schätzt der Server aus der Verbindungs-IP das Land und, soweit möglich, die Stadt oder Region. Das ist auch nach einem Update zunächst aus. Die Schätzung kann den Internetanbieter oder das VPN treffen. Der Server verwendet dafür eine lokale Datenbank und speichert nur Tagessummen. Die IP wird nicht gespeichert, das Zugriffsprotokoll für diesen Pfad ist aus.
 
 Wenn du mir direkt etwas erzählen möchtest, freue ich mich auch über einen Kommentar in der Diskussion.
 
@@ -1681,7 +1689,7 @@ Grafische Gesamtübersicht mit Diagrammen pro Subsystem: `ARCHITECTURE.md`.
 | `python/i18n.py` | Basissprache Englisch fürs Web-Interface + Lader für `language/*.lng`-Sprachpakete (siehe "Sprache des Web-Interfaces") |
 | `language/*.lng` | Externe Sprachpakete (z.B. `Deutsch.lng`, `Français.lng`), Key=Value-Format |
 | `python/resource_monitor.py` | Ressourcen-Verbrauch (RAM/CPU/DB-Größe) fürs "💾 Ressourcen-Verbrauch" auf der Config-Seite |
-| `python/usage_report.py` | Freiwillige Tagesmeldung, lokaler Zustand in `data/usage/state.json` |
+| `python/usage_report.py` | Einmalige oder tägliche Meldung, lokaler Zustand in `data/usage/state.json` |
 | `python/update_check.py` | Automatische Update-Prüfung: Hintergrund-Thread, prüft alle 24h `VERSION` gegen GitHub main (siehe "Automatische Update-Prüfung") |
 | `scripts/weltreise_csv.py` | Sucht Sender ferner Länder bei radio-browser.info, testet sie und schreibt eine CSV-Datei für den Import |
 | `scripts/update_helper.sh`, `data/update/` | Update auf Knopfdruck: Helfer auf dem Host und sein Austauschordner |
@@ -2157,7 +2165,7 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 # RadioSabbelNich (English version)
 
 <p align="center">
-  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.49.0%20%C2%B7%202027-01-01%2014:42%20Uhr&color=blue" alt="Release"></a>
+  <a href="VERSION"><img src="https://img.shields.io/static/v1?label=release&message=v1.50.0%20%C2%B7%202027-01-01%2016:22%20Uhr&color=blue" alt="Release"></a>
   <img src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <a href="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml"><img src="https://github.com/Blarks-de/radiosabbelnich/actions/workflows/checks.yml/badge.svg" alt="Checks"></a>
   <a href="https://github.com/Blarks-de/radiosabbelnich/releases"><img src="https://img.shields.io/github/downloads/Blarks-de/radiosabbelnich/total?label=downloads" alt="Downloads"></a>
@@ -2170,6 +2178,8 @@ Lizenziert unter der GNU General Public License v3.0 (GPLv3), siehe
 **📸 [View screenshots](screenshot/README.md)**
 
 ## What's new
+
+**v1.50.0 (2027-01-01)** Choose a single ping or daily reports. Sharing an approximate location is optional.
 
 **v1.49.0 (2027-01-01)** The radio asks once whether it may report anonymously. You can change your choice under System.
 
@@ -2321,9 +2331,15 @@ reachable" is a bad idea.
 
 **Is anyone besides me using RadioSabbelNich?**
 
-The radio or music page asks once per installation. Daily reporting is off unless you explicitly accept. Declining, closing or reloading without answering leaves it off. Change it anytime in **Configuration → System**. The choice applies to the whole installation and persists in `data/usage/` across updates and restarts.
+The radio or music page asks once per installation. Change your choice under **Configuration → System → Optional report** and save it. The choice persists in `data/usage/` across updates and restarts.
 
-When enabled, the running Docker service sends at most one HTTPS report per UTC day to `blarks.de/radio/aktiv`. It includes the software version, the number of days since the previous confirmed report (capped at 30, zero for the first) and whether the first confirmed report was at least 90 days ago. No identifier, stations, tracks, listening duration or location data. The IP address is visible during transport. Access logging is disabled for this route and only daily counters are stored. This counts running installations, including those without listeners.
+- **No, thanks** disables reporting. Closing the prompt without answering also leaves it off.
+- **Just once** allows one attempt with no retries, even on failure. If the radio has previously attempted a report, this stops daily reporting without another ping.
+- **Yes, daily** allows at most one report per UTC day while the Docker service is running.
+
+The radio sends the report type, location permission, software version, days since the previous confirmed report (up to 30, zero for the first) and whether the first confirmed report was at least 90 days ago to `radiosabbelnich.de/radio/aktiv` over HTTPS. No identifier, stations, tracks or listening duration. This includes running radios without listeners.
+
+A separate checkbox allows the server to estimate the country and, when available, the city or region from the connection IP using a local database. This defaults to off, including after an update. The estimate may reflect an ISP or VPN. Only daily totals are stored. The IP is never saved and access logging is disabled for this route.
 
 Feel free to leave a comment in the discussion too.
 
@@ -3673,7 +3689,7 @@ beyond the debug signing (see above).
 | `python/i18n.py` | English base language for the web interface + loader for `language/*.lng` language packs (see "Web interface language") |
 | `language/*.lng` | External language packs (e.g. `Deutsch.lng`, `Français.lng`), Key=Value format |
 | `python/resource_monitor.py` | Resource usage (RAM/CPU/DB size) for the "💾 Resource usage" section on the config page |
-| `python/usage_report.py` | Optional daily report, local state in `data/usage/state.json` |
+| `python/usage_report.py` | Optional single or daily report, local state in `data/usage/state.json` |
 | `python/update_check.py` | Automatic update check: background thread, checks `VERSION` against GitHub main every 24h (see "Automatic update check") |
 | `scripts/weltreise_csv.py` | Searches radio-browser.info for stations from distant countries, tests them and writes a CSV file for the import |
 | `scripts/update_helper.sh`, `data/update/` | Update at the press of a button: helper on the host and its exchange folder |

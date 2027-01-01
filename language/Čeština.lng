@@ -679,7 +679,11 @@ trl_err_invalid=Neplatný údaj.
 
 usage_intro=RadioSabbelNich jsem si nechal vytvořit jen pro sebe. GitHub ale někdy po aktualizaci ukazuje skoro 100 stažení.
 usage_question=Může tvoje rádio jednou denně anonymně hlásit, že běží?
-usage_detail=Na blarks.de se odesílá jen verze, počet dní od posledního hlášení (nejvýše 30) a zda od prvního uplynulo alespoň 90 dní. Bez identifikátoru a historie poslechu. Lze vypnout v sekci Systém.
+usage_detail=Na radiosabbelnich.de se odesílá typ hlášení, verze, počet dní od posledního hlášení (nejvýše 30) a zda od prvního uplynulo alespoň 90 dní. Bez identifikátoru a historie poslechu. Lze změnit v sekci Systém.
 usage_no=Ne, díky
-usage_yes=Ano, rád
-usage_toggle=Povolit anonymní denní hlášení
+usage_yes=Ano, denně
+usage_toggle=Dobrovolné hlášení
+usage_quote=Nebo, Vasili, jen jeden ping.
+usage_once=Jen jednou
+usage_geo=Povolit odhad země a oblasti z IP adresy. IP adresa se neukládá.
+usage_done=Rádio se už pokusilo o odeslání. Další hlášení nepošle.

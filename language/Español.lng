@@ -680,7 +680,11 @@ trl_err_invalid=Dato no válido.
 
 usage_intro=Encargué RadioSabbelNich solo para mí. Pero GitHub a veces muestra casi 100 descargas tras una actualización.
 usage_question=¿Puede tu radio avisar de forma anónima una vez al día de que está funcionando?
-usage_detail=Solo se envían a blarks.de la versión, los días desde el último aviso (hasta 30) y si el primero fue hace al menos 90 días. Sin identificador ni historial de escucha. Puedes desactivarlo en Sistema.
+usage_detail=Se envían a radiosabbelnich.de el tipo de aviso, la versión, los días desde el último aviso (hasta 30) y si el primero fue hace al menos 90 días. Sin identificador ni historial de escucha. Puedes cambiarlo en Sistema.
 usage_no=No, gracias
-usage_yes=Sí, claro
-usage_toggle=Permitir aviso diario anónimo
+usage_yes=Sí, a diario
+usage_toggle=Aviso voluntario
+usage_quote=O bien, Vasili, un solo ping.
+usage_once=Solo una vez
+usage_geo=Permitir estimar el país y la zona a partir de la IP. La IP no se guarda.
+usage_done=La radio ya intentó enviar un aviso. No enviará más.
